@@ -1,0 +1,54 @@
+..............................................................           [100%]
+================================ tests coverage ================================
+_______________ coverage: platform darwin, python 3.14.4-final-0 _______________
+
+Name                                    Stmts   Miss Branch BrPart  Cover
+-------------------------------------------------------------------------
+src/finsight/__init__.py                    0      0      0      0   100%
+src/finsight/accounts/__init__.py           0      0      0      0   100%
+src/finsight/accounts/models.py            53      0      0      0   100%
+src/finsight/accounts/service.py           81      1     22      0    99%
+src/finsight/cards/__init__.py              0      0      0      0   100%
+src/finsight/cards/models.py               47      0      0      0   100%
+src/finsight/cards/service.py             136      9     56      9    91%
+src/finsight/cli.py                        54     54      8      0     0%
+src/finsight/commitments/__init__.py        0      0      0      0   100%
+src/finsight/commitments/models.py         66      0      0      0   100%
+src/finsight/commitments/service.py       177      5     68      9    94%
+src/finsight/core/__init__.py               0      0      0      0   100%
+src/finsight/core/clock.py                  5      0      0      0   100%
+src/finsight/core/config.py                30      0      2      0   100%
+src/finsight/core/db.py                    41      1      6      1    96%
+src/finsight/core/errors.py                25      0      2      0   100%
+src/finsight/core/money.py                 31      8     12      4    72%
+src/finsight/funds/__init__.py              0      0      0      0   100%
+src/finsight/funds/service.py             220     15     96     20    89%
+src/finsight/income/__init__.py             0      0      0      0   100%
+src/finsight/income/models.py              47      0      0      0   100%
+src/finsight/income/service.py            228     11     94     17    91%
+src/finsight/ledger/__init__.py             0      0      0      0   100%
+src/finsight/ledger/chart.py                4      0      0      0   100%
+src/finsight/ledger/models.py              65      0      0      0   100%
+src/finsight/ledger/service.py            176      4     82      5    97%
+src/finsight/loans/__init__.py              0      0      0      0   100%
+src/finsight/loans/service.py              80      3     32      6    92%
+src/finsight/main.py                       44      1      2      1    96%
+src/finsight/models.py                      9      9      0      0     0%
+src/finsight/reports/__init__.py            0      0      0      0   100%
+src/finsight/reports/integrity.py          23      5     16      5    74%
+src/finsight/reports/service.py           144      4     70      5    96%
+src/finsight/routes.py                    588    175    102     11    64%
+src/finsight/security/__init__.py           0      0      0      0   100%
+src/finsight/security/deps.py              29      0      8      0   100%
+src/finsight/security/models.py            33      0      0      0   100%
+src/finsight/security/router.py            37      0      0      0   100%
+src/finsight/security/service.py          119      5     32      4    94%
+src/finsight/settings/__init__.py           0      0      0      0   100%
+src/finsight/settings/models.py            18      0      0      0   100%
+src/finsight/settings/service.py           76     15     30      6    76%
+src/finsight/transactions/__init__.py       0      0      0      0   100%
+src/finsight/transactions/models.py        44      0      0      0   100%
+src/finsight/transactions/service.py      261      5    106      6    97%
+-------------------------------------------------------------------------
+TOTAL                                    2991    330    846    109    87%
+62 passed in 191.67s (0:03:11)

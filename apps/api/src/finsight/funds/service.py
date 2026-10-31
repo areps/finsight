@@ -25,7 +25,7 @@ CLASSIFY_AS = ("held_for_others", "owned_gift_earmarked", "owned_gift_free", "in
 
 
 def get_fund(db: Session, fund_id: uuid.UUID) -> Fund:
-    f = db.get(Fund, fund_id)
+    f = db.get(Fund, fund_id, with_for_update=True)  # serialise concurrent use of the same money
     if f is None:
         raise NotFound("fund_not_found", "That money set aside doesn't exist.")
     return f
@@ -42,10 +42,25 @@ def cash_by_account(db: Session, fund_id: uuid.UUID) -> list[tuple[uuid.UUID, De
 
 
 def _maybe_resolve(db: Session, f: Fund) -> None:
+    """Fund status follows its balances: resolved when nothing is left, open again if a reversal restores money."""
     db.flush()
-    if ledger.fund_cash(db, f.id) == ZERO and ledger.fund_offset(db, f) == ZERO and f.status == "open":
+    empty = ledger.fund_cash(db, f.id) == ZERO and ledger.fund_offset(db, f) == ZERO
+    if empty and f.status == "open":
         f.status = "resolved"
         f.resolved_at = datetime.now(UTC)
+    elif not empty and f.status == "resolved":
+        f.status = "open"
+        f.resolved_at = None
+    db.flush()
+
+
+def refresh_fund_statuses(db: Session, fund_ids: set[uuid.UUID]) -> None:
+    for fid in fund_ids:
+        _maybe_resolve(db, db.get(Fund, fid))
+
+
+def _cash_in_account(db: Session, f: Fund, fa) -> Decimal:
+    return dict(cash_by_account(db, f.id)).get(fa.ledger_account_id, ZERO)
 
 
 def _retag(
@@ -119,6 +134,10 @@ def spend_from_fund(
     fa = get_account(db, from_account_id)
     if amount <= ZERO:
         raise Unprocessable("amount_invalid", "Amount must be more than RM0.00.")
+    if amount > _cash_in_account(db, f, fa):
+        raise Unprocessable(
+            "fund_overdrawn", f"Only RM{_cash_in_account(db, f, fa)} of this money is in {fa.nickname}."
+        )
     m = get_or_create_counterparty(db, merchant, "merchant") if merchant else None
     cash = ledger.Line(fa.ledger_account_id, -amount, "cash_movement", fund_id=f.id)
     if f.kind == "unresolved":  # T08b — nature decided at classification
@@ -165,9 +184,11 @@ def unattached_outflows(db: Session, f: Fund) -> list[Posting]:
             )
         )
     )
+    from finsight.transactions.service import is_event_reversed
+
     used: set[str] = set()
     for ev in db.scalars(select(TransactionEvent).where(TransactionEvent.kind == "classify_unresolved")):
-        if ev.payload.get("fund_id") == str(f.id):
+        if ev.payload.get("fund_id") == str(f.id) and not is_event_reversed(db, ev.id):
             used |= set(ev.payload.get("outflow_posting_ids", []))
     return [p for p in outs if str(p.id) not in used]
 
@@ -294,6 +315,10 @@ def release(db: Session, fund_id: uuid.UUID, *, on: date, amount: Decimal | None
 def return_money(db: Session, fund_id: uuid.UUID, *, on: date, amount: Decimal, from_account_id: uuid.UUID):
     f = get_fund(db, fund_id)
     fa = get_account(db, from_account_id)
+    if amount <= ZERO or amount > _cash_in_account(db, f, fa):
+        raise Unprocessable(
+            "fund_overdrawn", f"Only RM{_cash_in_account(db, f, fa)} of this money is in {fa.nickname}."
+        )
     cash = ledger.Line(fa.ledger_account_id, -amount, "cash_movement", fund_id=f.id)
     if f.kind == "held_for_others":
         lines = [ledger.Line("2400", amount, "accrual", fund_id=f.id, counterparty_id=f.counterparty_id), cash]
@@ -321,6 +346,7 @@ def earmark_own(db: Session, *, on: date, account_id: uuid.UUID, amount: Decimal
     fa = get_account(db, account_id)
     if not fa.is_liquid:
         raise Unprocessable("account_invalid", "Set aside money from a bank, cash or eWallet account.")
+    db.get(type(fa), fa.id, with_for_update=True)  # serialise concurrent earmarks on one account
     free = ledger.balance(db, fa.ledger_account_id, free_only=True)
     if amount <= ZERO or amount > free:
         raise Unprocessable("fund_overdrawn", f"Only RM{free} is free to set aside in {fa.nickname}.")

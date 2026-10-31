@@ -1,0 +1,43 @@
+
+> finsight-web@0.1.0 build /Users/arifafeef/Desktop/INFIN/apps/web
+> next build
+
+   ▲ Next.js 15.5.28
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 3.7s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/16) ...
+   Generating static pages (4/16) 
+   Generating static pages (8/16) 
+   Generating static pages (12/16) 
+ ✓ Generating static pages (16/16)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    6.38 kB         114 kB
+├ ○ /_not-found                            995 B         103 kB
+├ ○ /accounts                            1.07 kB         114 kB
+├ ƒ /accounts/[id]                        4.6 kB         112 kB
+├ ○ /cards                               8.07 kB         110 kB
+├ ○ /commitments                         8.63 kB         111 kB
+├ ○ /income                              9.49 kB         112 kB
+├ ○ /loans                               7.11 kB         109 kB
+├ ○ /login                               11.6 kB         114 kB
+├ ○ /reimbursements                      4.34 kB         112 kB
+├ ○ /set-aside                           8.18 kB         110 kB
+├ ○ /settings                            6.74 kB         109 kB
+├ ○ /setup                                2.7 kB         115 kB
+├ ○ /transactions                        5.87 kB         113 kB
+└ ○ /transactions/new                    4.56 kB         116 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/61-b46bb3398597d0a9.js          46 kB
+  ├ chunks/bc6d8c37-0b3b0522a5d19b6c.js  54.2 kB
+  └ other shared chunks (total)          1.92 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

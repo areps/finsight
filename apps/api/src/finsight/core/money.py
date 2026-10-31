@@ -7,6 +7,7 @@ from pydantic import BeforeValidator, PlainSerializer
 
 CENT = Decimal("0.01")
 ZERO = Decimal("0.00")
+MAX = Decimal("1e16")
 
 
 def to_money(value: Any) -> Decimal:
@@ -23,11 +24,15 @@ def to_money(value: Any) -> Decimal:
             raise ValueError("invalid money amount") from e
     else:
         raise ValueError("invalid money amount")
-    if not d.is_finite():
+    if not d.is_finite() or abs(d) >= MAX:  # NUMERIC(18,2) holds up to 16 digits before the point
         raise ValueError("invalid money amount")
-    if d != d.quantize(CENT):
+    try:
+        q = d.quantize(CENT)
+    except InvalidOperation as e:
+        raise ValueError("invalid money amount") from e
+    if d != q:
         raise ValueError("money has at most 2 decimal places")
-    return d.quantize(CENT)
+    return q
 
 
 def fmt(d: Decimal) -> str:

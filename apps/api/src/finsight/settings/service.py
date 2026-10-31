@@ -41,6 +41,12 @@ def patch_settings(db: Session, changes: dict) -> dict:
             raise Unprocessable("setting_unknown", f"Unknown setting {k}.")
         if k == "reporting_period" and v not in ("calendar", "salary_cycle"):
             raise Unprocessable("setting_invalid", "Reporting period is 'calendar' or 'salary_cycle'.")
+        if isinstance(DEFAULTS[k], bool) and not isinstance(v, bool):  # "false" must never read as True
+            raise Unprocessable("setting_invalid", f"{k} must be true or false.")
+        if k == "theme" and v not in ("system", "light", "dark"):
+            raise Unprocessable("setting_invalid", "Theme is 'system', 'light' or 'dark'.")
+        if k == "locale" and v != "en-MY":
+            raise Unprocessable("setting_invalid", "Only en-MY is supported.")
         row = db.get(AppSetting, k)
         if row is None:
             db.add(AppSetting(key=k, value=v))

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 0.4 (G0 candidate) — personal-only scope; lightweight security baseline; **deployment is not part of this lifecycle** |
+| Version | 0.5 — owner decision 2026-11-01: **no CI/CD** (no GitHub Actions, remote runners, deployment pipelines or CI-green gate); mandatory **local automated verification** (`make verify`) with retained evidence instead. 0.4: personal-only scope; lightweight security baseline; **deployment is not part of this lifecycle** |
 | Model | Iterative-incremental (phased), V-model verification per phase |
 | Roles | **Product owner / approver / UAT:** user · **Dev + QA:** Claude Code |
 
@@ -21,7 +21,7 @@ Requirements ─▶ Design ─▶ Build ─▶ Verify ─▶ UAT ─▶ Release 
 |---|---|---|---|
 | **G0 Requirements** | Sources collected | `SRS.md` + domain reference reviewed; no blocking open issues; accounting questions (SRS §7.3) decided or defaults accepted; SRS version signed off | User |
 | **G1 Design** (per phase) | G0 passed | Phase design doc: architecture/ADR, data model changes, API contracts, accounting journal rules, test plan listing AT/INV IDs covered; **every statutory/provider value the phase encodes is verified against its official source (OI-14) or explicitly flagged estimate-only** | User |
-| **G2 Verification** (per phase) | Phase features built | CI green; all phase AT-xx pass; invariants pass; coverage thresholds met; no open Sev-1/Sev-2 defects; security scans clean or waived with reason; code review done | Claude (evidence) |
+| **G2 Verification** (per phase) | Phase features built | Local verification suite (`make verify`) passes and its output is retained under `docs/qa/evidence/phase-N/`; all phase AT-xx pass; invariants pass; coverage thresholds met; no open Sev-1/Sev-2 defects; security scans clean or waived with reason; code review done | Claude (evidence) |
 | **G3 UAT** (per phase) | G2 passed | User walks through UAT script on running app; signs UAT record; defects logged | User |
 | **G4 Release** | G3 passed | Version tagged, CHANGELOG updated, migrations tested (upgrade + downgrade), release notes incl. data-migration/upgrade notes. No deployment checklist or sign-off. | User |
 
@@ -69,7 +69,7 @@ Requirements ─▶ Design ─▶ Build ─▶ Verify ─▶ UAT ─▶ Release 
 - Conventional Commits (`feat(ledger): …`), referencing req IDs.
 - Semantic versioning; tag per phase release (`v0.1.0` = Phase 1).
 - DB changes only via Alembic migrations; each migration has downgrade + test.
-- Secrets never committed: `.env` git-ignored, `.env.example` committed, gitleaks pre-commit + CI.
+- Secrets never committed: `.env` git-ignored, `.env.example` committed, gitleaks pre-commit + `make verify`.
 - Dependencies pinned (lockfiles); Renovate/Dependabot optional.
 
 ## 6. Environments
@@ -77,10 +77,26 @@ Requirements ─▶ Design ─▶ Build ─▶ Verify ─▶ UAT ─▶ Release 
 | Env | Purpose | Data |
 |---|---|---|
 | `dev` | Local Docker Compose in this repo | Synthetic fixtures only |
-| `ci` | GitHub Actions (or local `make ci`) | Synthetic; ephemeral Postgres |
+| `test` | Local automated verification (`make verify`, pytest on a throw-away `finsight_test` DB, isolated Playwright UAT stack) | Synthetic; ephemeral Postgres databases |
 | `uat` | Same compose stack, separate DB volume, on your machine | Your redacted/real samples (kept outside git) |
 
-Real statements and payslips **never** enter `dev`/`ci` or git. Where and how the app is deployed is the owner's decision and outside this plan.
+### Local automated verification (replaces CI, owner decision 2026-11-01)
+Finsight has **no CI/CD**: no GitHub Actions, remote runners, automated deployment pipelines or "CI green" criterion. The
+same checks are mandatory locally, run with `make verify`, and their output is kept as gate evidence:
+
+| Check | Command (inside `make verify`) |
+|---|---|
+| Backend unit, scenario, PostgreSQL integration and security tests | `pytest` (real Postgres; throw-away `finsight_test` DB) |
+| Financial invariants — Hypothesis property tests | `pytest tests/test_properties.py` (example count via `FINSIGHT_HYPOTHESIS_EXAMPLES`) |
+| Deterministic financial scenarios | S1–S8 in `tests/test_scenarios.py` + `docs/design/phase-1/verification/worked_examples.py` |
+| Lint / types | `ruff`, `tsc --noEmit` |
+| Security checks | `bandit`, `pip-audit`, `pnpm audit` |
+| Browser UAT | `scripts/uat.sh` (Playwright, isolated stack, ledger audit afterwards) |
+| Coverage | pytest + UAT combined (`coverage combine`) |
+
+Nothing may be described as "CI green". Evidence lives in `docs/qa/evidence/phase-N/`.
+
+Real statements and payslips **never** enter `dev`/`test` or git. Where and how the app is deployed is the owner's decision and outside this plan.
 
 ---
 
@@ -90,21 +106,21 @@ Real statements and payslips **never** enter `dev`/`ci` or git. Where and how th
 
 | Level | Tool | What | Gate |
 |---|---|---|---|
-| Static | ruff, mypy (strict on `accounting/`), ESLint, tsc strict, Prettier | Lint, types | CI blocker |
-| Unit | pytest, Vitest | Pure functions, journal builders, matchers, calculators | CI blocker |
-| **Property-based** | Hypothesis | INV-01..09 on random txn streams (entries balance, idempotent re-import, no double counting, salary counted once, posted entries never mutated, reconciled cash lines never touched by corrections) | CI blocker |
-| **Scenario / acceptance** | pytest + YAML fixtures | AT-01..136 as given→when→then with expected ledger + reports | CI blocker per phase scope |
-| Integration | pytest + real Postgres (testcontainers) | Repos, migrations, constraints, concurrency | CI blocker |
-| API contract | schemathesis vs OpenAPI | Every endpoint against schema, auth required | CI blocker |
-| E2E | Playwright | Login, core flows, mobile viewport, dark mode | CI blocker (smoke), nightly (full) |
+| Static | ruff, mypy (strict on `accounting/`), ESLint, tsc strict, Prettier | Lint, types | Gate blocker |
+| Unit | pytest, Vitest | Pure functions, journal builders, matchers, calculators | Gate blocker |
+| **Property-based** | Hypothesis | INV-01..09 on random txn streams (entries balance, idempotent re-import, no double counting, salary counted once, posted entries never mutated, reconciled cash lines never touched by corrections) | Gate blocker |
+| **Scenario / acceptance** | pytest + YAML fixtures | AT-01..136 as given→when→then with expected ledger + reports | Gate blocker per phase scope |
+| Integration | pytest + real Postgres (testcontainers) | Repos, migrations, constraints, concurrency | Gate blocker |
+| API contract | schemathesis vs OpenAPI | Every endpoint against schema, auth required | Gate blocker |
+| E2E | Playwright | Login, core flows, mobile viewport, dark mode | Gate blocker (full Playwright UAT run locally) |
 | Accessibility (light) | axe-core via Playwright | Contrast/labels on core screens | Non-blocking report |
-| **Parser tests** | pytest + synthetic per-bank fixture PDFs/CSVs/images | Each bank parser: detect, parse, reconcile; golden-file snapshots | CI blocker |
-| **Payslip parser & payroll validation** | pytest + synthetic payslips (PDF/PNG/JPEG) | Per-employer parser golden files; payroll validation rules (FR-INC-10); employer contributions never in cash (AT-85) | CI blocker |
-| **Statutory rules tests** | pytest, table-driven | Effective-date lookups, band tables (not %), ceilings, age categories, missing-rule behaviour (AT-98..102); each rule row carries source + review date | CI blocker |
+| **Parser tests** | pytest + synthetic per-bank fixture PDFs/CSVs/images | Each bank parser: detect, parse, reconcile; golden-file snapshots | Gate blocker |
+| **Payslip parser & payroll validation** | pytest + synthetic payslips (PDF/PNG/JPEG) | Per-employer parser golden files; payroll validation rules (FR-INC-10); employer contributions never in cash (AT-85) | Gate blocker |
+| **Statutory rules tests** | pytest, table-driven | Effective-date lookups, band tables (not %), ceilings, age categories, missing-rule behaviour (AT-98..102); each rule row carries source + review date | Gate blocker |
 | **Extraction eval** | Custom harness | Per bank **and per tier** (parser / OCR / Claude) on ground truth: txn recall, precision, exact-amount accuracy, sign/direction accuracy, balance reconciliation pass rate, null-instead-of-guess rate, cost/statement | G2 Ph2+: thresholds §7.3 |
 | AI behaviour eval | Golden Q&A set | Analyst answers cite records, no invented numbers, refuses when data missing | G2 Ph5 |
-| Security baseline (lightweight) | gitleaks, pip-audit, npm audit, bandit + integration tests | Secrets in git, vulnerable deps, obvious code issues; gate/session/CSRF/throttle/document-access tests AT-79..81, AT-125..128 | CI blocker; no High/Critical open |
-| **Reconciliation & completeness** | pytest + synthetic statements with planted faults | Component-subtotal mismatch, broken running balance, missing page, duplicate row, compensating errors (AT-117..119) — each must route to review even when the final balance reconciles; and formats lacking optional fields must still pass (AT-131/132, no false rejections) | CI blocker |
+| Security baseline (lightweight) | gitleaks, pip-audit, npm audit, bandit + integration tests | Secrets in git, vulnerable deps, obvious code issues; gate/session/CSRF/throttle/document-access tests AT-79..81, AT-125..128 | Gate blocker; no High/Critical open |
+| **Reconciliation & completeness** | pytest + synthetic statements with planted faults | Component-subtotal mismatch, broken running balance, missing page, duplicate row, compensating errors (AT-117..119) — each must route to review even when the final balance reconciles; and formats lacking optional fields must still pass (AT-131/132, no false rejections) | Gate blocker |
 | Performance | pytest-benchmark / Locust | NFR-PERF | G2 Ph5 |
 | Mutation (accounting core) | mutmut | Test strength on ledger + calculators | Score ≥ 80% (G2 Ph4+) |
 | Export/import round-trip | pytest | Export → fresh DB → import → identical ledger & invariants | G2 Ph5 |
@@ -164,7 +180,7 @@ Every Sev-1/Sev-2 fix ships with a regression test referencing the defect ID.
 ## 9. Definition of Done
 
 **Story / PR level**
-Code + tests (tagged req IDs) + CI green + review addressed + docs updated + no new Sev-1/2.
+Code + tests (tagged req IDs) + `make verify` passing + review addressed + docs updated + no new Sev-1/2.
 
 **Phase level**
 All in-scope `M` requirements traced to passing tests; invariants green; coverage met; security scans clean; test report written; UAT signed; release tagged.

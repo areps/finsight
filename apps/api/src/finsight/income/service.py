@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from finsight.accounts.service import add_reported_figure, get_account, get_or_create_counterparty, latest_reported
+from finsight.core import clock
 from finsight.core.errors import Conflict, NotFound, Unprocessable
 from finsight.core.money import ZERO
 from finsight.income.models import IncomeLine, IncomeRecord, IncomeSource, IncomeSourceStatus
@@ -239,14 +240,20 @@ def _post_deposit(db: Session, rec: IncomeRecord, src: IncomeSource, deposit: di
 
 
 def _post_breakdown(db: Session, rec: IncomeRecord, src: IncomeSource, bd: dict) -> None:
-    on = bd.get("date") or rec.pay_period_end
     has_deposit = rec.deposit_event_id is not None
     # provisional deposit (credited 4199) → breakdown clears 4199 (T12); otherwise net goes to salary due 1320 (T13)
     provisional_deposit = False
+    deposit_journal = None
     if has_deposit:
         from finsight.transactions.service import primary_journal
 
-        provisional_deposit = primary_journal(db, rec.deposit_event_id).kind == "salary_net"
+        deposit_journal = primary_journal(db, rec.deposit_event_id)
+        provisional_deposit = deposit_journal.kind == "salary_net"
+    # Effective date: an explicit date wins; a reclassification of a provisional deposit shares the deposit's date
+    # (salary lands in one period, EPF/PCB visible at once); a payslip on its own is never dated in the future.
+    on = bd.get("date") or (
+        deposit_journal.effective_date if provisional_deposit else min(rec.pay_period_end, clock.today())
+    )
     debit_net_to = "4199" if provisional_deposit else "1320"
     lines, gross, net, rows = _breakdown_lines(db, bd, src.employer_counterparty_id, debit_net_to)
     kind = "salary_breakdown"
@@ -259,12 +266,17 @@ def _post_breakdown(db: Session, rec: IncomeRecord, src: IncomeSource, bd: dict)
         rv = ledger.reverse_journal(
             db, rec.current_breakdown_journal_id, "payslip revised", on, correction_group_id=group
         )
-        if rec.deposit_event_id:
+        if provisional_deposit:
             link(db, rec.deposit_event_id, rv.id, "correction")
     j = ledger.post_journal(
         db, ledger.JournalDraft(on, kind, lines, memo=f"{src.name} payslip", correction_group_id=group)
     )
-    if rec.deposit_event_id:
+    payslip_ev = _payslip_event(db, rec)
+    if payslip_ev is not None:  # payslip came first: revisions stay on the payslip's own event
+        if kind == "salary_breakdown_revision":
+            link(db, payslip_ev.id, rv.id, "correction")
+        link(db, payslip_ev.id, j.id, "breakdown")
+    elif provisional_deposit:  # T12: the breakdown reclassifies the provisional deposit
         link(db, rec.deposit_event_id, j.id, "breakdown")
     else:
         ev = TransactionEvent(
@@ -283,6 +295,54 @@ def _post_breakdown(db: Session, rec: IncomeRecord, src: IncomeSource, bd: dict)
     rec.net_amount = net
     rec.status = "breakdown"
     _save_lines(db, rec, rows)
+
+
+def _payslip_event(db: Session, rec: IncomeRecord) -> TransactionEvent | None:
+    return db.scalar(
+        select(TransactionEvent).where(
+            TransactionEvent.kind == "payslip", TransactionEvent.payload["income_record_id"].astext == str(rec.id)
+        )
+    )
+
+
+def _record_for(db: Session, ev: TransactionEvent) -> IncomeRecord | None:
+    rid = (ev.payload or {}).get("income_record_id")
+    return db.get(IncomeRecord, uuid.UUID(rid)) if rid else None
+
+
+def before_reversal(db: Session, ev: TransactionEvent) -> tuple[str, ...] | None:
+    """Which of a salary/payslip event's journals a reversal covers; refuses reversals that would leave the
+    pay record inconsistent."""
+    from finsight.transactions.service import is_event_reversed, primary_journal
+
+    rec = _record_for(db, ev)
+    if rec is None:
+        return None
+    if ev.kind == "payslip" and rec.deposit_event_id and not is_event_reversed(db, rec.deposit_event_id):
+        raise Conflict("deposit_linked", "A bank deposit is linked to this payslip. Reverse the deposit first.")
+    if ev.kind == "salary" and primary_journal(db, ev.id).kind == "salary_deposit":
+        return ("primary",)  # payslip came first: undo only the deposit, keep the payslip
+    return None  # provisional deposit: undo the deposit and every breakdown that reclassified it
+
+
+def after_reversal(db: Session, ev: TransactionEvent) -> None:
+    """Keep the pay record in step: a reversed deposit is unlinked; a fully reversed record is removed so the
+    period can be entered again (the journals and event keep the history)."""
+    from finsight.transactions.service import is_event_reversed
+
+    rec = _record_for(db, ev)
+    if rec is None:
+        return
+    if rec.deposit_event_id == ev.id:
+        rec.deposit_event_id = None
+        rec.deposit_amount = None
+    payslip_ev = _payslip_event(db, rec)
+    payslip_live = payslip_ev is not None and not is_event_reversed(db, payslip_ev.id)
+    if rec.deposit_event_id is None and not payslip_live:
+        for line in db.scalars(select(IncomeLine).where(IncomeLine.income_record_id == rec.id)):
+            db.delete(line)
+        db.delete(rec)
+    db.flush()
 
 
 def add_breakdown(db: Session, record_id: uuid.UUID, bd: dict) -> IncomeRecord:

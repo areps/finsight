@@ -22,10 +22,13 @@ test: db       ## backend tests (scenarios S1-S8, security) + type check
 	cd $(API) && .venv/bin/pytest -q -p no:warnings && .venv/bin/ruff check src tests
 	cd $(WEB) && npx tsc --noEmit
 
+verify:        ## G2 gate: every local check (tests, properties, scans, UAT, coverage) with evidence kept
+	scripts/verify.sh
+
 check:         ## read-only ledger invariant audit on the dev database
 	$(ENV) && cd $(API) && .venv/bin/finsight check
 
 up:            ## full stack in Docker (web, api, db)
 	docker compose up -d --build
 
-.PHONY: db migrate password api web test check up
+.PHONY: db migrate password api web test verify check up

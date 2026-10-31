@@ -8,6 +8,7 @@ from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, SmallInteger
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
+import finsight.cards.models  # noqa: F401  (registers card_cycle for the occurrence foreign key)
 from finsight.core.db import MONEY, Base, CreatedMixin, IdMixin
 
 KINDS = (

@@ -1,0 +1,14 @@
+Finsight local verification — 2026-11-01 02:11 +08 — commit 7581516+uncommitted
+Hypothesis examples per property test: 300
+PASS  Secrets / real-data scan  (secrets.txt)
+PASS  Backend lint (ruff)  (ruff.txt)
+PASS  Backend tests + properties (pytest)  (pytest-coverage.txt)
+PASS  Worked examples S1-S8 (design)  (worked-examples.txt)
+PASS  Security: bandit  (bandit.txt)
+PASS  Security: pip-audit  (pip-audit.txt)
+PASS  Web type check (tsc)  (web-typecheck.txt)
+PASS  Web production build  (web-build.txt)
+PASS  Security: pnpm audit  (pnpm-audit.txt)
+PASS  Browser UAT (Playwright)  (uat.txt)
+PASS  Coverage (pytest + UAT combined)  (coverage-combined.txt)
+RESULT: all checks passed

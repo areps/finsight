@@ -1,0 +1,105 @@
+..                                                                       [100%]
+============================ Hypothesis Statistics =============================
+tests/test_properties.py::test_random_event_streams_keep_every_invariant:
+
+  - during generate phase (99.59 seconds):
+    - Typical runtimes: ~ 0-470 ms, of which ~ 0-1 ms in data generation
+    - 500 passing, 0 failing, and 55 invalid test cases
+    - Events:
+      * 27.93%, commitment: done
+      * 26.13%, fund_spend: refused as predicted
+      * 25.77%, loan_payment: done
+      * 21.98%, salary: done
+      * 21.98%, spend: done
+      * 21.08%, unknown: done
+      * 20.18%, classify: refused as predicted
+      * 20.18%, release: refused as predicted
+      * 18.02%, payback: refused as predicted
+      * 17.84%, refund: done
+      * 17.84%, reverse: done
+      * 17.66%, reverse: refused as predicted
+      * 17.30%, loan_allocate: refused as predicted
+      * 17.30%, reload: done
+      * 14.77%, card_repayment: done
+      * 14.77%, transfer: done
+      * 13.33%, shared: done
+      * 9.73%, earmark: refused as predicted
+      * 7.93%, transfer: refused as predicted
+      * 5.59%, reversed refund
+      * 5.05%, loan_allocate: done
+      * 4.32%, Retried draw from TupleStrategy((sampled_from(('Aina', 'Ben', 'Chong')), integers(1, 20000).map(lambda c: Decimal(c) / 100))).filter(not_yet_in_unique_list) to satisfy filter
+      * 3.60%, earmark: done
+      * 2.88%, reversed card_repayment
+      * 2.88%, reversed loan_payment
+      * 2.70%, salary: refused as predicted
+      * 1.98%, reversed transfer
+      * 1.80%, reversed ewallet_reload
+      * 1.80%, reversed salary
+      * 1.62%, classify: done
+      * 1.44%, reversed shared_purchase
+      * 1.26%, release: done
+      * 1.26%, reversed loan_allocation
+      * 1.26%, reversed money_received_unknown
+      * 0.72%, reversed fund_movement
+      * 0.54%, reversed spend
+      * 0.36%, payback: done
+
+  - Stopped because settings.max_examples=500
+
+
+tests/test_properties.py::test_lifecycles_with_reversals_keep_every_invariant:
+
+  - during generate phase (216.39 seconds):
+    - Typical runtimes: ~ 0-909 ms, of which ~ 0-1 ms in data generation
+    - 500 passing, 0 failing, and 32 invalid test cases
+    - Events:
+      * 88.53%, reverse_recent: refused as predicted
+      * 81.20%, reverse_recent: done
+      * 51.50%, release: refused as predicted
+      * 42.67%, unknown: done
+      * 42.11%, classify: done
+      * 41.73%, salary: done
+      * 37.59%, loan_payment: done
+      * 36.09%, fund_spend: refused as predicted
+      * 34.77%, loan_allocate: done
+      * 34.59%, shared: done
+      * 34.40%, earmark: refused as predicted
+      * 31.58%, payback: refused as predicted
+      * 31.58%, reversed salary
+      * 30.83%, reverse refused: fund_overdrawn
+      * 30.26%, reversed loan_allocation
+      * 30.08%, reversed classify_unresolved
+      * 23.31%, release: done
+      * 22.18%, reversed shared_purchase
+      * 19.74%, reversed loan_payment
+      * 18.61%, reversed fund_movement
+      * 18.61%, reversed money_received_unknown
+      * 16.35%, reverse refused: loan_payment_allocated
+      * 15.04%, earmark: done
+      * 6.95%, fund_spend: done
+      * 6.77%, spend: done
+      * 5.83%, reversed fund_spend
+      * 5.64%, Retried draw from TupleStrategy((sampled_from(('Aina', 'Ben', 'Chong')), integers(1, 20000).map(lambda c: Decimal(c) / 100))).filter(not_yet_in_unique_list) to satisfy filter
+      * 5.45%, card_repayment: done
+      * 5.45%, payback: done
+      * 5.26%, loan_allocate: refused as predicted
+      * 5.26%, reversed reimbursement_received
+      * 3.76%, reverse: refused as predicted
+      * 3.76%, transfer: done
+      * 3.38%, salary: refused as predicted
+      * 3.01%, reversed spend
+      * 1.88%, reverse refused: has_settlements
+      * 1.69%, classify: refused as predicted
+      * 1.50%, reversed card_repayment
+      * 1.32%, reload: done
+      * 1.13%, reversed transfer
+      * 1.13%, transfer: refused as predicted
+      * 0.94%, reverse: done
+      * 0.75%, reversed ewallet_reload
+      * 0.38%, refund: done
+      * 0.38%, reversed refund
+      * 0.19%, commitment: done
+
+  - Stopped because settings.max_examples=500
+
+

@@ -148,6 +148,10 @@ def refund(
 ):
     _positive(amount)
     fa = get_account(db, to_account_id)
+    if fa.kind not in {"bank", "cash", "ewallet", "credit_card", "bnpl"}:
+        raise Unprocessable(
+            "payment_account_invalid", "Refunds go back to a bank, cash, eWallet, card or BNPL account."
+        )
     cat = _category(category_code)
     lines = [ledger.Line(fa.ledger_account_id, amount, "cash_movement"), ledger.Line(cat, -amount, "accrual")]
     m = get_or_create_counterparty(db, merchant, "merchant") if merchant else None
@@ -319,16 +323,32 @@ def shared_purchase(
 
 
 # ------------------------------------------------------------------ T07 reimbursement received
-def portion_outstanding(db: Session, portion: EventPortion) -> Decimal:
-    settled = (
-        db.scalar(
-            select(func.coalesce(func.sum(ReimbursementSettlement.amount), 0)).where(
-                ReimbursementSettlement.portion_id == portion.id
-            )
+def settled_amount(db: Session, portion_id: uuid.UUID) -> Decimal:
+    """Paybacks recorded against a portion, ignoring paybacks that were later reversed."""
+    v = db.scalar(
+        select(func.coalesce(func.sum(ReimbursementSettlement.amount), 0))
+        .join(Posting, Posting.id == ReimbursementSettlement.posting_id)
+        .where(
+            ReimbursementSettlement.portion_id == portion_id,
+            Posting.journal_id.not_in(ledger.reversed_journals()),
         )
-        or 0
     )
-    return (portion.amount - Decimal(settled)).quantize(Decimal("0.01"))
+    return Decimal(v or 0).quantize(Decimal("0.01"))
+
+
+def portion_outstanding(db: Session, portion: EventPortion) -> Decimal:
+    return (portion.amount - settled_amount(db, portion.id)).quantize(Decimal("0.01"))
+
+
+def is_event_reversed(db: Session, event_id: uuid.UUID) -> bool:
+    return (
+        db.scalar(
+            select(EventJournalLink.journal_id)
+            .where(EventJournalLink.event_id == event_id, EventJournalLink.role == "reversal")
+            .limit(1)
+        )
+        is not None
+    )
 
 
 def open_portions(db: Session, counterparty_id: uuid.UUID) -> list[EventPortion]:
@@ -338,7 +358,9 @@ def open_portions(db: Session, counterparty_id: uuid.UUID) -> list[EventPortion]
         .where(EventPortion.counterparty_id == counterparty_id, EventPortion.portion == "reimbursable")
         .order_by(TransactionEvent.effective_date, EventPortion.id)
     )
-    return [p for p in db.scalars(q) if portion_outstanding(db, p) > ZERO]
+    return [
+        p for p in db.scalars(q) if not is_event_reversed(db, p.event_id) and portion_outstanding(db, p) > ZERO
+    ]
 
 
 def reimbursement_received(
@@ -354,11 +376,12 @@ def reimbursement_received(
     fa = get_account(db, to_account_id)
     if not fa.is_liquid:
         raise Unprocessable("account_invalid", "Paybacks arrive in a bank, cash or eWallet account.")
+    db.get(Counterparty, counterparty_id, with_for_update=True)  # serialise paybacks per person
     plan: list[tuple[EventPortion, Decimal]] = []
     if settles:
         for s in settles:
             p = db.get(EventPortion, s["portion_id"])
-            if p is None or p.counterparty_id != counterparty_id:
+            if p is None or p.counterparty_id != counterparty_id or is_event_reversed(db, p.event_id):
                 raise Unprocessable("portion_invalid", "That share doesn't belong to this person.")
             if s["amount"] > portion_outstanding(db, p):
                 raise Unprocessable("exceeds_outstanding", "That's more than they still owe for this purchase.")
@@ -371,7 +394,8 @@ def reimbursement_received(
             left -= take
             if left == ZERO:
                 break
-    if sum((a for _, a in plan), ZERO) != amount:
+    owed = ledger.balance(db, ledger.account_by_code(db, "1310").id, counterparty_id=counterparty_id)
+    if sum((a for _, a in plan), ZERO) != amount or amount > owed:
         raise Unprocessable("exceeds_outstanding", "That's more than this person still owes you.")
     lines = [
         ledger.Line(fa.ledger_account_id, amount, "cash_movement"),
@@ -412,30 +436,75 @@ def income_other(
 
 
 # ------------------------------------------------------------------ corrections
-def reverse_event(db: Session, event_id: uuid.UUID, reason: str, on: date) -> Journal:
-    """INV-09c: audited mirror of the primary journal and every later linked journal (newest first)."""
-    get_event(db, event_id)
-    links = db.execute(
-        select(EventJournalLink.journal_id, EventJournalLink.role).where(EventJournalLink.event_id == event_id)
-    ).all()
-    if any(r == "reversal" for _, r in links):
-        raise Conflict("already_reversed", "This transaction has already been reversed.")
-    if any(r == "settlement" for _, r in links):
-        raise Conflict("has_settlements", "Paybacks were recorded against this purchase. Reverse those first.")
-    group = uuid.uuid7()
-    jids = sorted(
-        (jid for jid, r in links if r != "settlement"), key=lambda x: db.get(Journal, x).posted_at, reverse=True
+def _live_journals(db: Session, event_id: uuid.UUID, roles: tuple[str, ...] | None = None) -> list[Journal]:
+    """Journals of an event that still count: not settlements, not reversals, not already reversed. Newest first."""
+    q = select(EventJournalLink.journal_id).where(
+        EventJournalLink.event_id == event_id, EventJournalLink.role.not_in(("settlement", "reversal"))
     )
+    if roles:
+        q = q.where(EventJournalLink.role.in_(roles))
+    out = []
+    for (jid,) in db.execute(q):
+        j = db.get(Journal, jid)
+        if j.kind != "reversal" and not ledger.is_reversed(db, jid):
+            out.append(j)
+    return sorted(out, key=lambda j: (j.posted_at, j.id), reverse=True)
+
+
+def _has_live_settlements(db: Session, event_id: uuid.UUID) -> bool:
+    portions = db.scalars(select(EventPortion.id).where(EventPortion.event_id == event_id))
+    return any(settled_amount(db, pid) > ZERO for pid in portions)
+
+
+def reverse_event(db: Session, event_id: uuid.UUID, reason: str, on: date) -> Journal:
+    """INV-09c: audited mirror of every journal of the event that still counts (newest first), plus the
+    bookkeeping that depends on it (paybacks, set-aside money status, pay records, loan allocations)."""
+    from finsight.commitments.service import refresh_for_journals as refresh_commitments
+    from finsight.funds.service import refresh_fund_statuses
+    from finsight.income.service import after_reversal as income_after
+    from finsight.income.service import before_reversal as income_before
+
+    ev = get_event(db, event_id)
+    if is_event_reversed(db, event_id):
+        raise Conflict("already_reversed", "This transaction has already been reversed.")
+    if _has_live_settlements(db, event_id):
+        raise Conflict("has_settlements", "Paybacks were recorded against this purchase. Reverse those first.")
+    roles = None
+    if ev.kind == "loan_payment":
+        pj = primary_journal(db, event_id)
+        if pj.kind == "loan_payment_unallocated":
+            from finsight.loans.service import awaiting
+
+            loan = get_account(db, uuid.UUID(ev.payload["loan_account_id"]))
+            if awaiting(db, loan) < ev.gross_amount:
+                raise Conflict(
+                    "loan_payment_allocated",
+                    "Part of this payment has been split into principal and interest. Reverse the breakdown first.",
+                )
+    if ev.kind in ("salary", "payslip"):
+        roles = income_before(db, ev)
+    jids = _live_journals(db, event_id, roles)
+    if not jids:
+        raise Conflict("nothing_to_reverse", "Nothing on this transaction is left to reverse.")
+    group = uuid.uuid7()
+    touched_funds: set[uuid.UUID] = set()
     last = None
-    for jid in jids:
-        last = ledger.reverse_journal(db, jid, reason, on, correction_group_id=group)
+    for j in jids:
+        touched_funds |= {f for (f,) in db.execute(select(Posting.fund_id).where(Posting.journal_id == j.id)) if f}
+        last = ledger.reverse_journal(db, j.id, reason, on, correction_group_id=group)
         link(db, event_id, last.id, "reversal")
+    refresh_fund_statuses(db, touched_funds)
+    refresh_commitments(db, [j.id for j in jids])
+    if ev.kind in ("salary", "payslip"):
+        income_after(db, ev)
     return last
 
 
 def recategorise(db: Session, event_id: uuid.UUID, category_code: str, on: date) -> Journal:
     new = _category(category_code)
     ev = get_event(db, event_id)
+    if is_event_reversed(db, event_id):
+        raise Conflict("already_reversed", "This transaction has been reversed, so it can't be recategorised.")
     pj = primary_journal(db, event_id)
     exp = [
         p

@@ -18,9 +18,9 @@ Core problem: user lives on credit card float (salary pays last month's card, cu
 - Don't overengineer: modular monolith, simple, documented, testable.
 
 ## Process (mandatory)
-- **SRS:** `docs/SRS.md` (v0.5, G0 final candidate) — `FR-*`, `NFR-*`, `AT-*`, `INV-*`; open issues & accounting questions in §7.
+- **SRS:** `docs/SRS.md` (v0.6) — `FR-*`, `NFR-*`, `AT-*`, `INV-*`; open issues & accounting questions in §7.
 - **Domain rules:** `docs/domain/malaysia-personal-finance.md` — `BR-*` business rules, official sources, effective dates, confidence labels [O]/[S]/[P].
-- **SDLC/QA:** `docs/SDLC.md` — gates G0–G4, test levels, coverage, severities, PR checklist, DoD.
+- **SDLC/QA:** `docs/SDLC.md` v0.5 — gates G0–G4 (no CI; `make verify`), test levels, coverage, severities, PR checklist, DoD.
 - **No implementation until user approves G0.** Then: no code for a phase before its G1 design is approved; no phase starts before previous passes UAT (G3).
 - Every test tagged with requirement IDs; every PR lists IDs. Report real test output; never claim done without evidence.
 - Requirement changes via change control (CR, user approval). Never remove/weaken approved requirements.
@@ -100,7 +100,8 @@ Maybank (savings + AMEX/Mastercard) first, then UOB, Alliance, CIMB, RHB, TNG eW
 
 ## Status
 - **G0 approved 2026-10-31** (SRS v0.5, SDLC v0.4, domain v0.3, AQ-01..06 accepted; OI-07/OI-14 non-blocking).
-- **Phase 1 G1 design package rev 1.1** in `docs/design/phase-1/README.md` (+ `docs/architecture.md`, `docs/accounting-model.md` v1.1, `docs/design/commitments.md`, `docs/adr/`, `docs/qa/phase-1-test-plan.md`). **G1 APPROVED 2026-10-31** (CR-001..008 approved). **Phase 1 implemented**: backend 31 tests, automated Playwright UAT 14/14 (`scripts/uat.sh`), Docker stack verified. G2 report `docs/qa/phase-1-test-report.md` (open: waiver W-01 money-module coverage 93% vs 95%). Awaiting owner G2/G3 sign-off before Phase 2.
+- **Phase 1 G1 design package rev 1.1** in `docs/design/phase-1/README.md` (+ `docs/architecture.md`, `docs/accounting-model.md` v1.1, `docs/design/commitments.md`, `docs/adr/`, `docs/qa/phase-1-test-plan.md`). **G1 APPROVED 2026-10-31** (CR-001..008 approved). **Phase 1 implemented.** G2 **conditionally approved** 2026-11-01 (Option A): code review, property tests, session/cookie tests, local evidence and RM500 reconciliation done — `docs/qa/phase-1-test-report.md` rev 2, `docs/qa/phase-1-code-review.md`, evidence `docs/qa/evidence/phase-1/`. **W-01 temporary waiver**: money-module coverage 94%, must reach ≥95% before Phase 2 G2 exit. G3: automated UAT passed; **owner acceptance pending** (never sign for the owner). Phase 2: design-light, then build approved scope; split `routes.py` early.
+- **No CI/CD** (owner decision 2026-11-01): no GitHub Actions, remote runners, deploy pipelines or "CI green" claims. Mandatory local verification instead: `make verify` (pytest + Postgres integration, Hypothesis properties, S1–S8, ruff/tsc, bandit/pip-audit/pnpm audit, secrets scan, Playwright UAT, combined coverage); keep output in `docs/qa/evidence/phase-N/` as G2 evidence.
 - UAT is automated with Playwright (owner preference). Set `PYTHONPATH=apps/api/src` when running Python tools (macOS hides .pth files; Python 3.14 skips them).
 - Executable numerical spec: `docs/design/phase-1/verification/worked_examples.py` (S1–S8) — must keep passing; port to tests in Phase 1.
 - Unknown loan split → 9200 *payments awaiting allocation*, never principal (INV-12). Commitments never post to the ledger (INV-10). Gross merchant spending comes from events (`gross_amount` + portions), not expense postings (INV-11). INV-09 is split: 09a classification (no cash lines), 09b reconciled cash never reversed, 09c audited reversal of wrong manual entries allowed.

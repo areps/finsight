@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 from finsight.accounts.models import FinancialAccount
 from finsight.core.money import ZERO
 from finsight.ledger.models import Fund, Journal, LedgerAccount, Posting
-from finsight.transactions.models import EventPortion, ReimbursementSettlement, TransactionEvent
+from finsight.transactions.models import EventPortion, TransactionEvent
+from finsight.transactions.service import settled_amount
 
 PURCHASE_EVENTS = ("spend", "shared_purchase", "fund_spend")
 
@@ -136,26 +137,37 @@ def period_report(db: Session, start: date, end: date) -> dict:
                 employer_noncash += -p.amount
             else:
                 other_income += -p.amount
+    debt_kinds = ("card_repayment", "loan_payment", "loan_payment_unallocated", "bnpl_instalment")
     for j, lines in per_journal.values():
-        liquid = [(p, a) for p, a in lines if a.is_liquid and p.line_role == "cash_movement"]
-        both_liquid = len(liquid) == len([x for x in lines if x[0].line_role == "cash_movement"]) and len(liquid) >= 2
-        if not both_liquid:  # own-account transfers eliminated in consolidated cash flow (FR-CF-03)
-            for p, _ in liquid:
-                if p.amount > 0:
-                    cash_in += p.amount
-                else:
-                    cash_out += -p.amount
-        if j.kind in ("card_repayment", "loan_payment", "loan_payment_unallocated", "bnpl_instalment"):
-            debt_service += sum((p.amount for p, a in lines if a.is_liquid and p.amount < 0), ZERO) * -1
-    take_home = Decimal(
-        db.scalar(
-            select(func.coalesce(func.sum(TransactionEvent.gross_amount), 0)).where(
-                TransactionEvent.kind == "salary",
-                TransactionEvent.effective_date >= start,
-                TransactionEvent.effective_date <= end,
+        # consolidated cash flow (FR-CF-03): own-account transfers net to zero inside a journal, so only the
+        # journal's net movement on liquid accounts counts (a transfer fee still shows as cash out)
+        net = sum((p.amount for p, a in lines if a.is_liquid and p.line_role == "cash_movement"), ZERO)
+        kind = j.kind
+        if j.kind == "reversal":  # a reversal cancels the original's flow instead of adding the opposite flow
+            kind = db.get(Journal, j.reverses_journal_id).kind
+            if net > 0:
+                cash_out -= net
+            else:
+                cash_in -= -net
+        elif net > 0:
+            cash_in += net
+        else:
+            cash_out += -net
+        if kind in debt_kinds:
+            debt_service += -sum((p.amount for p, a in lines if a.is_liquid and p.line_role == "cash_movement"), ZERO)
+    take_home = sum(
+        (
+            ev.gross_amount
+            for ev in db.scalars(
+                select(TransactionEvent).where(
+                    TransactionEvent.kind == "salary",
+                    TransactionEvent.effective_date >= start,
+                    TransactionEvent.effective_date <= end,
+                )
             )
-        )
-        or 0
+            if not _is_reversed(db, ev.id)
+        ),
+        ZERO,
     )
     # gross merchant spending from events (CR-006), never from expense postings
     gross_total = ZERO
@@ -241,14 +253,7 @@ def reimbursements(db: Session, start: date | None = None, end: date | None = No
         if _is_reversed(db, ev.id):
             continue
         reimbursable += p.amount
-        settled += Decimal(
-            db.scalar(
-                select(func.coalesce(func.sum(ReimbursementSettlement.amount), 0)).where(
-                    ReimbursementSettlement.portion_id == p.id
-                )
-            )
-            or 0
-        )
+        settled += settled_amount(db, p.id)
     return {"reimbursable": reimbursable, "reimbursed": settled, "outstanding": reimbursable - settled}
 
 
@@ -264,14 +269,7 @@ def people_owing(db: Session) -> list[dict]:
     ):
         if _is_reversed(db, ev.id):
             continue
-        paid = Decimal(
-            db.scalar(
-                select(func.coalesce(func.sum(ReimbursementSettlement.amount), 0)).where(
-                    ReimbursementSettlement.portion_id == p.id
-                )
-            )
-            or 0
-        )
+        paid = settled_amount(db, p.id)
         person = out.setdefault(
             p.counterparty_id,
             {

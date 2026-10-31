@@ -85,6 +85,7 @@ def awaiting(db: Session, loan: FinancialAccount) -> Decimal:
 def allocate(db: Session, *, on: date, loan_account_id: uuid.UUID, split: dict, note: str | None = None):
     """T14b: no cash lines; moves 9200 → principal / accrued / interest / fees."""
     loan = _loan(db, loan_account_id)
+    db.get(FinancialAccount, loan.id, with_for_update=True)  # serialise allocations against the same loan
     lines, total = _split_lines(db, loan, split, "reclassification")
     pending = awaiting(db, loan)
     if total <= ZERO or total > pending:

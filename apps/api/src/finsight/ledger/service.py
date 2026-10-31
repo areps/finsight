@@ -142,7 +142,9 @@ def post_journal(db: Session, draft: JournalDraft, event_id: uuid.UUID | None = 
                 raise Unprocessable("fund_not_allowed", f"Money set aside cannot be tagged on {acc.code}.")
         if acc.code == "9200" and ln.ref_account_id is None:
             raise Unprocessable("loan_reference_required", "Payments awaiting allocation need a loan.")
-        if draft.kind in CLASSIFICATION_KINDS and ln.role == "cash_movement":  # INV-09a
+        if draft.kind in CLASSIFICATION_KINDS and (
+            ln.role == "cash_movement" or (acc.is_liquid and ln.role != "fund_movement")
+        ):  # INV-09a: classification only relabels money in place
             raise Unprocessable(
                 "cash_line_in_classification", "Classifications and corrections of this kind cannot move cash."
             )
@@ -246,6 +248,15 @@ def reverse_journal(
             allow_reconciled_reversal=allow_reconciled_reversal,
         ),
     )
+
+
+def reversed_journals():
+    """Subquery of journal ids that have been reversed."""
+    return select(Journal.reverses_journal_id).where(Journal.reverses_journal_id.is_not(None))
+
+
+def is_reversed(db: Session, journal_id: uuid.UUID) -> bool:
+    return db.scalar(select(Journal.id).where(Journal.reverses_journal_id == journal_id).limit(1)) is not None
 
 
 def evidence_status(db: Session, posting_id: uuid.UUID) -> str | None:

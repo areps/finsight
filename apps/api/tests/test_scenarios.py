@@ -521,3 +521,48 @@ def test_db_enforces_ledger_rules(db):
             ),
         )
     assert e.value.code == "journal_unbalanced"
+
+
+@pytest.mark.req("AT-152", "AT-166", "INV-06", "UAT-10")
+def test_uat_dataset_reconciles_to_s1(db, s1):
+    """The automated UAT uses S1 with a different Father's-money branch (S2/AT-152 partial classification,
+    RM2,000 paid to the law firm instead of RM2,800). Same engine, different fixture: net worth −259,154.65 in UAT
+    vs −259,654.65 in S1. The RM500 is exactly the part of Father's money classified as a free gift (owned)."""
+    mb, tng, amex, hl = s1["mb"], s1["tng"], s1["amex"], s1["hl"]
+    tx.ewallet_reload(db, on=OCT(3), amount=D(200), ewallet_account_id=tng.id, funding_account_id=amex.id)
+    tx.spend(db, on=OCT(4), amount=D(8), from_account_id=tng.id, category_code="5340", description="Parking")
+    tx.shared_purchase(
+        db, on=OCT(8), total=D(60), paid_from_account_id=amex.id, category_code="5120", my_share=D(12),
+        merchant="ZUS Coffee",
+        others=[{"name": n, "amount": D(a)} for n, a in (("Aina", 12), ("Ben", 18), ("Chong", 18))],
+    )
+    ben = accounts.get_or_create_counterparty(db, "Ben")
+    tx.reimbursement_received(db, on=OCT(9), amount=D(18), to_account_id=mb.id, counterparty_id=ben.id)
+    f, _, _ = funds.receive_unknown(db, on=OCT(12), amount=D(3000), to_account_id=mb.id, from_name="Father", note=None)
+    _, _, held = funds.classify(db, f.id, on=OCT(13), as_="held_for_others", amount=D(2500), person="Father",
+                                purpose_label="Legal fees")
+    funds.spend_from_fund(db, held.id, on=OCT(15), amount=D(2000), from_account_id=mb.id, description="Law firm")
+    funds.classify(db, f.id, on=OCT(16), as_="owned_gift_free")  # remaining RM500
+    src = income.create_source(db, name="Acme salary", employer="Acme Sdn Bhd", deposit_account_id=mb.id)
+    rec = income.create_record(db, source_id=src.id, period_start=OCT(1), period_end=OCT(31),
+                               deposit={"account_id": mb.id, "date": OCT(25), "amount": D("4295.35")})
+    tx.card_repayment(db, on=OCT(26), amount=D(1000), card_account_id=amex.id, from_account_id=mb.id)
+    loans.loan_payment(db, on=OCT(27), amount=D(1300), loan_account_id=hl.id, from_account_id=mb.id)  # split later
+    loans.allocate(db, on=OCT(27), loan_account_id=hl.id, split={"principal": D(820), "interest_profit": D(480)})
+    income.add_breakdown(db, rec.id, {
+        "earnings": [{"type": "basic", "amount": D(4500)}, {"type": "fixed_allowance", "amount": D(500)}],
+        "employee_deductions": [{"type": "employee_epf", "amount": D(550)}, {"type": "socso", "amount": D("24.75")},
+                                {"type": "eis", "amount": D("9.90")}, {"type": "pcb", "amount": D(120)}],
+    })
+    db.commit()
+    p = reports.position(db, OCT(31))
+    assert p["cash_and_bank"] == D("5205.35") and p["spendable_cash"] == D("4705.35")  # UAT-10
+    assert p["card_outstanding"] == D(260) and p["holding_for_others"] == D(500)
+    assert p["net_worth"]["amount"] == D("-259154.65") and not p["net_worth"]["provisional"]
+    # reconciliation to S1 (−259,654.65): cash +800 (law firm 2,000 not 2,800), held liability +300 (500 not 200)
+    # ⇒ net worth +500, which is the RM500 free gift recognised as income (4400)
+    assert (D("5205.35") - D("4405.35")) - (D(500) - D(200)) == D(500)
+    assert code_bal(db, "4400") == D(-500)
+    assert p["net_worth"]["amount"] - D("-259654.65") == D(500)
+    r = reports.period_report(db, OCT(1), OCT(31))
+    assert r["gross_merchant_spending"]["total"] == D(2068)  # 8 + 60 + 2,000 law firm (UAT-10)

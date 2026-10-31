@@ -5,10 +5,13 @@
 import { expect, Page, test } from "@playwright/test";
 
 const PW = process.env.UAT_PASSWORD || "uat-password-12345";
+// All UAT activity happens in the previous calendar month so every entry is in the past whatever day the
+// suite runs (balances are "as of today"; future-dated entries are correctly excluded).
 const now = new Date();
-const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+const base = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+const ym = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, "0")}`;
 const d = (day: number) => `${ym}-${String(day).padStart(2, "0")}`;
-const next = new Date(now.getFullYear(), now.getMonth() + 1, 14);
+const next = new Date(base.getFullYear(), base.getMonth() + 1, 14);
 const nextDue = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-14`;
 
 test.describe.configure({ mode: "serial" });

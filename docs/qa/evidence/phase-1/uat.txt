@@ -1,0 +1,23 @@
+ Container finsight-db-1 Running 
+
+Running 14 tests using 1 worker
+
+  ✓   1 [desktop] › tests/uat/phase1.uat.spec.ts:44:5 › UAT-01 · password gate: protected pages redirect to login; correct password signs in (1.5s)
+  ✓   2 [desktop] › tests/uat/phase1.uat.spec.ts:55:5 › UAT-02 · guided setup: bank, eWallet, card, salary source, first salary (1.9s)
+  ✓   3 [desktop] › tests/uat/phase1.uat.spec.ts:98:5 › UAT-03 · TNG top-up from AMEX is not spending; parking is (2.0s)
+  ✓   4 [desktop] › tests/uat/phase1.uat.spec.ts:115:5 › UAT-04 · ZUS split RM60 on AMEX (my share RM12) and Ben pays back RM18 (2.6s)
+  ✓   5 [desktop] › tests/uat/phase1.uat.spec.ts:140:5 › UAT-05 · card payment RM1,000 and AMEX statement: separate figures (1.6s)
+  ✓   6 [desktop] › tests/uat/phase1.uat.spec.ts:161:5 › UAT-06 · Father's RM3,000: unknown → RM2,500 held (RM2,000 paid to lawyer) → RM500 gift (2.7s)
+  ✓   7 [desktop] › tests/uat/phase1.uat.spec.ts:192:5 › UAT-07 · payslip breakdown added later never changes the bank deposit (922ms)
+  ✓   8 [desktop] › tests/uat/phase1.uat.spec.ts:212:5 › UAT-08 · housing loan payment with unknown split stays provisional until breakdown (2.4s)
+  ✓   9 [desktop] › tests/uat/phase1.uat.spec.ts:238:5 › UAT-09 · Netflix commitment on AMEX is a plan, not a transaction (997ms)
+  ✓  10 [desktop] › tests/uat/phase1.uat.spec.ts:254:5 › UAT-10 · dashboard shows the expected figures (790ms)
+  ✓  11 [desktop] › tests/uat/phase1.uat.spec.ts:267:5 › UAT-11 · switching reporting period changes reports only (765ms)
+  ✓  12 [desktop] › tests/uat/phase1.uat.spec.ts:280:5 › UAT-12 · reversing a mistaken entry keeps history and restores the balance (1.9s)
+  ✓  13 [desktop] › tests/uat/phase1.uat.spec.ts:296:5 › UAT-13 · logout ends the session (174ms)
+  ✓  14 [desktop] › tests/uat/phase1.uat.spec.ts:302:5 › UAT-14 · repeated wrong passwords lock the login (1.8s)
+
+  14 passed (24.0s)
+All ledger invariants hold.
+/Users/arifafeef/Desktop/INFIN/scripts/uat.sh: line 32: 10899 Terminated: 15          ( cd "$API" && COVERAGE_FILE="$API/.coverage.uat" .venv/bin/coverage run --branch --source=finsight -m uvicorn finsight.main:app --host 127.0.0.1 --port 8001 > "$LOG/api.log" 2>&1 )  (wd: ~/Desktop/INFIN)
+/Users/arifafeef/Desktop/INFIN/scripts/uat.sh: line 32: 10900 Terminated: 15          ( cd "$WEB" && FINSIGHT_API_INTERNAL_URL=http://127.0.0.1:8001 NEXT_DIST_DIR=.next-uat pnpm exec next dev -p 3001 > "$LOG/web.log" 2>&1 )  (wd: ~/Desktop/INFIN)

@@ -20,6 +20,7 @@ from finsight.commitments.models import (
 )
 from finsight.core.errors import NotFound, Unprocessable
 from finsight.core.money import ZERO
+from finsight.ledger import service as ledger
 from finsight.ledger.models import Posting
 
 HORIZON_MONTHS = 12
@@ -238,9 +239,12 @@ def update(db: Session, cid: uuid.UUID, *, effective_from: date, changes: dict) 
 def _occ_paid(db: Session, o: CommitmentOccurrence) -> Decimal:
     return Decimal(
         db.scalar(
-            select(func.coalesce(func.sum(CommitmentPaymentLink.amount), 0)).where(
+            select(func.coalesce(func.sum(CommitmentPaymentLink.amount), 0))
+            .join(Posting, Posting.id == CommitmentPaymentLink.posting_id)
+            .where(
                 CommitmentPaymentLink.occurrence_id == o.id,
                 CommitmentPaymentLink.link_kind.in_(("charge", "payment", "early_settlement")),
+                Posting.journal_id.not_in(ledger.reversed_journals()),  # a reversed payment no longer pays it
             )
         )
         or 0
@@ -256,6 +260,17 @@ def _refresh_status(db: Session, o: CommitmentOccurrence) -> None:
     else:
         o.status = "partially_paid"
     db.flush()
+
+
+def refresh_for_journals(db: Session, journal_ids: list[uuid.UUID]) -> None:
+    """A reversed payment no longer pays its occurrence: recompute the status of every occurrence it was linked to."""
+    occ_ids = db.scalars(
+        select(CommitmentPaymentLink.occurrence_id)
+        .join(Posting, Posting.id == CommitmentPaymentLink.posting_id)
+        .where(Posting.journal_id.in_(journal_ids))
+    )
+    for oid in set(occ_ids):
+        _refresh_status(db, db.get(CommitmentOccurrence, oid))
 
 
 def link_payment(

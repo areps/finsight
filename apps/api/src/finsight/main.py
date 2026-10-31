@@ -37,8 +37,8 @@ def create_app(check_credential: bool = True) -> FastAPI:
         title="Finsight API",
         version="0.1.0",
         lifespan=lifespan if check_credential else None,
-        docs_url="/api/docs",
-        openapi_url="/api/openapi.json",
+        docs_url=None,  # no unauthenticated routes besides health and auth (FR-AUTH-01)
+        openapi_url=None,
         redoc_url=None,
     )
     app.add_exception_handler(AppError, app_error_handler)

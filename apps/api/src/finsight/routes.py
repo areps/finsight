@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Header, Query
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from finsight.accounts import service as accounts
@@ -19,7 +19,7 @@ from finsight.cards import service as cards
 from finsight.commitments import service as commitments
 from finsight.commitments.models import Commitment
 from finsight.core.db import get_db
-from finsight.core.errors import Conflict, NotFound
+from finsight.core.errors import Conflict, NotFound, Unprocessable
 from finsight.core.money import ZERO, Money
 from finsight.funds import service as funds
 from finsight.income import service as income
@@ -503,8 +503,9 @@ def _idempotent(db: Session, key: str | None, body: dict, fn):
     try:
         k = uuid.UUID(key)
     except ValueError:
-        return fn()
+        raise Unprocessable("idempotency_key_invalid", "Idempotency-Key must be a UUID.") from None
     h = hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": str(k)})  # same key: one at a time
     rec = db.get(IdempotencyRecord, k)
     if rec:
         if rec.request_hash != h:
@@ -796,8 +797,19 @@ class CyclePatch(In):
     reason: str | None = None
 
 
+def _cycle_of(db: Session, card_id: uuid.UUID, cycle_id: uuid.UUID):
+    """The statement must belong to the card in the URL (code review CR-F19)."""
+    from finsight.cards.models import CardCycle
+
+    c = db.get(CardCycle, cycle_id)
+    if c is None or c.card_account_id != card_id:
+        raise NotFound("cycle_not_found", "That statement doesn't exist for this card.")
+    return c
+
+
 @router.patch("/cards/{card_id}/cycles/{cycle_id}")
 def patch_cycle(card_id: uuid.UUID, cycle_id: uuid.UUID, body: CyclePatch, db: DB):
+    _cycle_of(db, card_id, cycle_id)
     changes = body.model_dump(exclude={"reason"})
     c = cards.update_cycle(db, cycle_id, changes, body.reason)
     return cards.cycle_status(db, c, today())
@@ -805,10 +817,9 @@ def patch_cycle(card_id: uuid.UUID, cycle_id: uuid.UUID, body: CyclePatch, db: D
 
 @router.put("/cards/{card_id}/cycles/{cycle_id}/components")
 def put_components(card_id: uuid.UUID, cycle_id: uuid.UUID, body: dict[str, Money], db: DB):
+    c = _cycle_of(db, card_id, cycle_id)
     cards.set_components(db, cycle_id, body)
-    from finsight.cards.models import CardCycle
-
-    return cards.cycle_status(db, db.get(CardCycle, cycle_id), today())
+    return cards.cycle_status(db, c, today())
 
 
 class IssuerIn(In):
@@ -832,6 +843,7 @@ class PlannedIn(In):
 
 @router.post("/cards/{card_id}/cycles/{cycle_id}/planned-payments", status_code=201)
 def add_planned(card_id: uuid.UUID, cycle_id: uuid.UUID, body: PlannedIn, db: DB):
+    _cycle_of(db, card_id, cycle_id)
     cards.add_planned(db, cycle_id, **body.model_dump())
     return cards.card_view(db, accounts.get_account(db, card_id), today())
 

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Lightweight stand-in for gitleaks: tracked files must not contain secrets, password hashes or real-looking
+# account/card numbers (CLAUDE.md conventions). Fixtures are synthetic; test-only dev passwords are allowed.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FILES=$(git ls-files | grep -vE '(^|/)(pnpm-lock\.yaml|.*\.png|.*\.ttf|.*\.ico|.*\.pdf)$')
+found=0
+check() {  # check <label> <regex>
+  local hits
+  hits=$(echo "$FILES" | xargs grep -nIE "$2" 2>/dev/null | grep -vE 'check-secrets\.sh' || true)
+  if [ -n "$hits" ]; then echo "== $1"; echo "$hits"; found=1; fi
+}
+check "private keys" '-----BEGIN [A-Z ]*PRIVATE KEY-----'
+check "argon2 password hashes" '\$argon2(id|i|d)\$v='
+check "API keys" '(sk-ant-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36})'
+check "card-like 16-digit numbers" '(^|[^0-9])[3-6][0-9]{3}[ -]?[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}([^0-9]|$)'
+check "account-like 12+ digit runs" '(^|[^0-9.])[0-9]{12,}([^0-9]|$)'
+for f in .env .env.local apps/api/.env apps/web/.env.local; do
+  git ls-files --error-unmatch "$f" >/dev/null 2>&1 && { echo "== tracked env file: $f"; found=1; }
+done
+if [ "$found" = 0 ]; then echo "No secrets, password hashes or account-like numbers in $(echo "$FILES" | wc -l | tr -d ' ') tracked files."; fi
+exit "$found"

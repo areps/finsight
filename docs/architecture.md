@@ -58,7 +58,7 @@ Browser ──HTTPS──▶ Next.js web (apps/web)
 ├── tests/fixtures/               # synthetic Malaysian fixtures (shared)
 ├── docker-compose.yml            # web, api, db (worker added Phase 2)
 ├── .env.example
-└── Makefile                      # make dev | test | ci | lint | migrate
+└── Makefile                      # make db | migrate | test | verify | up
 ```
 
 ## 3. Backend module rules
@@ -75,7 +75,7 @@ Each module in `src/finsight/<module>/` has the same shape:
   rules.py       # pure functions (no I/O), e.g. posting templates, derivations
 ```
 
-**Dependency direction (enforced by an import-linter contract in CI):**
+**Dependency direction (to be enforced by an import-linter contract in `make verify`):**
 
 ```
 routers ─▶ services ─▶ rules (pure)
