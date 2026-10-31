@@ -1,0 +1,77 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+export type Problem = { code: string; detail: string; status: number; errors?: { field: string; message: string }[]; retry_after?: number };
+
+export class ApiError extends Error {
+  problem: Problem;
+  constructor(p: Problem) {
+    super(p.detail);
+    this.problem = p;
+  }
+}
+
+function cookie(name: string): string | null {
+  const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+async function ensureCsrf(): Promise<string> {
+  let t = cookie("finsight_csrf");
+  if (!t) {
+    const r = await fetch("/api/v1/auth/csrf", { credentials: "same-origin" });
+    t = (await r.json()).csrf_token as string;
+  }
+  return t;
+}
+
+export async function api<T = any>(path: string, init: { method?: string; body?: unknown; idempotent?: boolean } = {}): Promise<T> {
+  const method = init.method || "GET";
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (method !== "GET") {
+    headers["Content-Type"] = "application/json";
+    headers["X-CSRF-Token"] = await ensureCsrf();
+    if (init.idempotent) headers["Idempotency-Key"] = crypto.randomUUID();
+  }
+  const r = await fetch(`/api/v1${path}`, {
+    method,
+    headers,
+    credentials: "same-origin",
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  if (r.status === 204) return undefined as T;
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401 && !path.startsWith("/auth/login") && typeof window !== "undefined") {
+      if (!window.location.pathname.startsWith("/login")) window.location.href = "/login";
+    }
+    if (r.status === 403 && data.code === "csrf_failed") {
+      document.cookie = "finsight_csrf=; Max-Age=0; path=/";
+    }
+    throw new ApiError({ status: r.status, code: data.code || "error", detail: data.detail || "Something went wrong.", ...data });
+  }
+  return data as T;
+}
+
+export function useApi<T = any>(path: string | null) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [loading, setLoading] = useState(!!path);
+  const reload = useCallback(async () => {
+    if (!path) return;
+    setLoading(true);
+    try {
+      setData(await api<T>(path));
+      setError(null);
+    } catch (e) {
+      setError(e as ApiError);
+    } finally {
+      setLoading(false);
+    }
+  }, [path]);
+  useEffect(() => {
+    reload();
+  }, [reload]);
+  return { data, error, loading, reload, setData };
+}

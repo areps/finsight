@@ -1,0 +1,31 @@
+# Finsight local commands (Docker via Colima).
+API=apps/api
+WEB=apps/web
+ENV=set -a && . ./.env && set +a
+
+db:            ## start Postgres
+	docker compose up -d db
+
+migrate: db    ## apply migrations + seed
+	$(ENV) && cd $(API) && .venv/bin/alembic upgrade head && .venv/bin/finsight seed
+
+password:      ## set or change the Finsight password (signs out all sessions)
+	$(ENV) && cd $(API) && .venv/bin/finsight set-password
+
+api:           ## run the API on :8000
+	$(ENV) && cd $(API) && .venv/bin/uvicorn finsight.main:app --reload --host 127.0.0.1 --port 8000
+
+web:           ## run the web app on :3000
+	cd $(WEB) && pnpm dev
+
+test: db       ## backend tests (scenarios S1-S8, security) + type check
+	cd $(API) && .venv/bin/pytest -q -p no:warnings && .venv/bin/ruff check src tests
+	cd $(WEB) && npx tsc --noEmit
+
+check:         ## read-only ledger invariant audit on the dev database
+	$(ENV) && cd $(API) && .venv/bin/finsight check
+
+up:            ## full stack in Docker (web, api, db)
+	docker compose up -d --build
+
+.PHONY: db migrate password api web test check up

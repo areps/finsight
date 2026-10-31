@@ -246,12 +246,13 @@ def account_ledger(account_id: uuid.UUID, db: DB, limit: int = Query(200, le=100
     sign = -1 if accounts.is_liability(fa) else 1
     for p, j in rows:
         running += p.amount * sign
+        ev = db.get(TransactionEvent, p.event_id) if p.event_id else None
         out.append(
             {
                 "date": j.effective_date.isoformat(),
                 "journal_id": str(j.id),
                 "kind": j.kind,
-                "memo": j.memo,
+                "memo": ev.description if ev else j.memo,
                 "amount": p.amount * sign,
                 "running_balance": running,
                 "line_role": p.line_role,

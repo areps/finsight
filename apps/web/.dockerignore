@@ -1,0 +1,3 @@
+node_modules
+.next
+tests/e2e/shots
