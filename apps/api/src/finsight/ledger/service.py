@@ -219,6 +219,8 @@ def reverse_journal(
     """INV-09c: full mirror journal, once only, reason recorded."""
     if not reason or not reason.strip():
         raise Unprocessable("reason_required", "Please give a reason for reversing this entry.")
+    if db.get(Journal, journal_id) is None:
+        raise NotFound("journal_not_found", "Journal to reverse does not exist.")
     lines = [
         Line(
             p.ledger_account_id,

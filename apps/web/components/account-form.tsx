@@ -43,6 +43,7 @@ export function AccountForm({ defaultKind = "bank", onDone }: { defaultKind?: st
     }
     try {
       const acc = await api("/accounts", { method: "POST", body });
+      setF({ kind: defaultKind, opening_date: todayISO() }); // never carry values into the next account
       onDone(acc);
     } catch (e2) {
       const p = (e2 as ApiError).problem;

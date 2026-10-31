@@ -255,6 +255,7 @@ def _refresh_status(db: Session, o: CommitmentOccurrence) -> None:
         o.status = "paid"
     else:
         o.status = "partially_paid"
+    db.flush()
 
 
 def link_payment(

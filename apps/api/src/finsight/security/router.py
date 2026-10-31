@@ -40,6 +40,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
 def logout(request: Request, response: Response, db: Session = Depends(get_db)) -> Response:
     service.logout(db, request.cookies.get(service.SESSION_COOKIE))
     response.delete_cookie(service.SESSION_COOKIE, path="/")
+    _set_cookie(response, service.CSRF_COOKIE, service.issue_csrf(None), http_only=False)  # fresh pre-login token
     response.status_code = 204
     return response
 

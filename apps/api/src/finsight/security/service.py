@@ -69,9 +69,10 @@ def lockout_remaining(db: Session, ip: str | None) -> int:
     q = select(LoginAttempt).where(LoginAttempt.at >= window_start).order_by(LoginAttempt.at.desc())
     failures = []
     for a in db.scalars(q):
-        if a.success and (ip is None or a.ip == ip):
+        same_ip = ip is None or (a.ip is not None and str(a.ip) == str(ip))  # inet comes back as IPv4Address
+        if a.success and same_ip:
             break
-        if not a.success and (ip is None or a.ip == ip):
+        if not a.success and same_ip:
             failures.append(a)
     global_failures = (
         db.scalar(

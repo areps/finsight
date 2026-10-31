@@ -55,6 +55,11 @@ def reallocate(db: Session, card: FinancialAccount) -> None:
         db.scalars(select(CardCycle).where(CardCycle.card_account_id == card.id).order_by(CardCycle.statement_date))
     )
     cycle_ids = [c.id for c in cycles]
+    reversed_journals = select(Journal.reverses_journal_id).where(Journal.reverses_journal_id.is_not(None))
+    dead = select(Posting.id).where(Posting.journal_id.in_(reversed_journals))
+    if cycle_ids:  # allocations of reversed payments no longer count, whoever made them
+        db.execute(delete(CardPaymentAllocation).where(CardPaymentAllocation.card_cycle_id.in_(cycle_ids),
+                                                       CardPaymentAllocation.posting_id.in_(dead)))
     if cycle_ids:
         db.execute(
             delete(CardPaymentAllocation).where(

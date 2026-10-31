@@ -68,7 +68,7 @@ class CardPaymentAllocation(IdMixin, CreatedMixin, Base):
     amount: Mapped[Decimal] = mapped_column(MONEY)
     method: Mapped[str] = mapped_column(String(20), default="auto_oldest_open")
     __table_args__ = (
-        UniqueConstraint("card_cycle_id", "posting_id"),
+        UniqueConstraint("card_cycle_id", "posting_id", "method", name="uq_card_alloc_cycle_posting_method"),
         CheckConstraint("amount > 0", name="ck_alloc_positive"),
         CheckConstraint("method in ('auto_oldest_open','user')", name="ck_alloc_method"),
     )

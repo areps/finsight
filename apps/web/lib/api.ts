@@ -26,7 +26,7 @@ async function ensureCsrf(): Promise<string> {
   return t;
 }
 
-export async function api<T = any>(path: string, init: { method?: string; body?: unknown; idempotent?: boolean } = {}): Promise<T> {
+export async function api<T = any>(path: string, init: { method?: string; body?: unknown; idempotent?: boolean; _retried?: boolean } = {}): Promise<T> {
   const method = init.method || "GET";
   const headers: Record<string, string> = { Accept: "application/json" };
   if (method !== "GET") {
@@ -48,6 +48,7 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
     }
     if (r.status === 403 && data.code === "csrf_failed") {
       document.cookie = "finsight_csrf=; Max-Age=0; path=/";
+      if (!init._retried) return api<T>(path, { ...init, _retried: true }); // stale token: refresh once
     }
     throw new ApiError({ status: r.status, code: data.code || "error", detail: data.detail || "Something went wrong.", ...data });
   }

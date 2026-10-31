@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", weight: ["400", "500", "600", "700", "800"] });
+// Self-hosted (SIL OFL, see app/fonts/OFL.txt) — no request to Google at build or run time.
+const figtree = localFont({ src: "./fonts/Figtree-Variable.ttf", variable: "--font-figtree", weight: "300 900", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Finsight",

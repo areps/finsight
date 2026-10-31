@@ -189,3 +189,20 @@ def test_salary_cycle_needs_payday(client):
     client.post("/api/v1/income-sources", json={"name": "Acme", "payday_day": 25}, headers=h)
     r = client.get("/api/v1/reports/period?period=salary_cycle&anchor=2026-10").json()
     assert r["period"] == {"start": "2026-10-25", "end": "2026-11-24"}
+
+
+@pytest.mark.req("AT-126", "FR-AUTH-06")
+def test_lockout_counts_failures_per_real_ip(db):
+    """Regression: inet values come back as IPv4Address objects; per-IP counting must still work."""
+    from finsight.core.errors import AppError
+    from finsight.security.service import login, set_password
+
+    set_password(db, PW)
+    db.commit()
+    for _ in range(5):
+        with pytest.raises(AppError):
+            login(db, "wrong password!!", "192.168.1.20", "ua")
+    with pytest.raises(AppError) as e:
+        login(db, PW, "192.168.1.20", "ua")
+    assert e.value.code == "locked_out"
+    assert login(db, PW, "192.168.1.21", "ua")  # another device is not locked out

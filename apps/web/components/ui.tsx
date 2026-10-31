@@ -103,12 +103,14 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 
 export function Field({ label, children, hint, error }: { label: string; children: ReactNode; hint?: string; error?: string }) {
   return (
-    <label className="block">
-      <span className="mb-1 block text-sm font-medium">{label}</span>
-      {children}
+    <div>
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium">{label}</span>
+        {children}
+      </label>
       {hint && !error && <span className="mt-1 block text-xs text-muted">{hint}</span>}
       {error && <span className="mt-1 block text-xs text-danger">{error}</span>}
-    </label>
+    </div>
   );
 }
 
@@ -119,7 +121,7 @@ export function Input(p: React.InputHTMLAttributes<HTMLInputElement>) {
 export function MoneyInput({ value, onChange, ...p }: { value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">RM</span>
+      <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">RM</span>
       <input
         {...p}
         inputMode="decimal"

@@ -1,7 +1,7 @@
 # Finsight local commands (Docker via Colima).
 API=apps/api
 WEB=apps/web
-ENV=set -a && . ./.env && set +a
+ENV=set -a && . ./.env && set +a && export PYTHONPATH=$(CURDIR)/$(API)/src
 
 db:            ## start Postgres
 	docker compose up -d db

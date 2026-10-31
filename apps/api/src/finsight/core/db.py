@@ -40,7 +40,8 @@ def engine():
 
 def session_factory() -> sessionmaker[Session]:
     engine()
-    assert _SessionLocal is not None
+    if _SessionLocal is None:
+        raise RuntimeError("database not configured")
     return _SessionLocal
 
 
