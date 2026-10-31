@@ -1,0 +1,33 @@
+# secrets & local data
+.env
+.env.*
+!.env.example
+data/
+*.pem
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# os / editors
+.DS_Store
+.idea/
+.vscode/
+
+# never commit real financial documents
+**/real-statements/
+**/*.statement.pdf

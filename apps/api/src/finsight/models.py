@@ -1,0 +1,11 @@
+"""Import every model so metadata is complete (Alembic, tests)."""
+
+from finsight.accounts.models import *  # noqa: F403
+from finsight.cards.models import *  # noqa: F403
+from finsight.commitments.models import *  # noqa: F403
+from finsight.core.db import Base  # noqa: F401
+from finsight.income.models import *  # noqa: F403
+from finsight.ledger.models import *  # noqa: F403
+from finsight.security.models import *  # noqa: F403
+from finsight.settings.models import *  # noqa: F403
+from finsight.transactions.models import *  # noqa: F403

@@ -1,0 +1,41 @@
+from functools import lru_cache
+from urllib.parse import urlparse
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """All configuration comes from environment variables (NFR-DEP-02)."""
+
+    model_config = SettingsConfigDict(env_prefix="FINSIGHT_", env_file=None, extra="ignore")
+
+    database_url: str
+    migration_database_url: str | None = None
+    session_secret: str = Field(min_length=32)
+    public_base_url: str = "http://localhost:3000"
+    cookie_secure: bool = True
+    password_hash: str | None = None
+    session_idle_min: int = 60
+    session_absolute_hours: int = 24
+    login_max_failures: int = 5
+    login_lockout_min: int = 15
+    tz: str = "Asia/Kuala_Lumpur"
+    ai_enabled: bool = False
+
+    @model_validator(mode="after")
+    def _cookie_secure_only_relaxed_on_localhost(self) -> Settings:
+        host = urlparse(self.public_base_url).hostname or ""
+        if not self.cookie_secure and host not in {"localhost", "127.0.0.1"}:
+            raise ValueError("FINSIGHT_COOKIE_SECURE=false is only allowed with a localhost base URL")
+        return self
+
+    @property
+    def public_origin(self) -> str:
+        u = urlparse(self.public_base_url)
+        return f"{u.scheme}://{u.netloc}"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]

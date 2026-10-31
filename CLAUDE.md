@@ -1,0 +1,107 @@
+# Finsight — Personal Financial Health & Intelligence (Malaysia)
+
+## What this is
+**Finsight** is a **personal-only** (no customers), password-gated, web-based financial health and intelligence app for one Malaysian user. It is built around Malaysian financial products, institutions, payroll and spending, and must feel like one complete, ready-to-use app.
+
+It is not an expense tracker. It must understand the **economic meaning** of every transaction across salary, banks, credit cards, eWallets, loans and BNPL.
+
+Core problem: user lives on credit card float (salary pays last month's card, current spending goes back on card). Existing apps miscount things like card → Touch 'n Go reloads as spending.
+
+**Final principle:** distinguish money I *receive*, *own*, *temporarily hold*, *spend*, *am owed*, and *owe*.
+
+**Priority order:** Financial correctness > Security > Reliability > Explainability > UX > AI sophistication.
+
+## Scope boundaries
+- **In scope:** build + test the app in this repo; one command runs the full stack locally for dev/UAT.
+- **Deployment is not a product requirement.** Don't ask about it, don't add deployment open issues/checklists/sign-offs, don't target Cloudflare Workers. Owner decides later.
+- Personal app: no hardening programme (no TOTP, threat models, encryption-at-rest, PDPA work) — but keep the **lightweight security baseline**: CSRF on state-changing requests, `Secure`+`HttpOnly`+`SameSite` session cookies (Secure relaxable only for localhost dev), mandatory login throttling/lockout, documents only via authenticated `no-store` endpoints with opaque IDs.
+- Don't overengineer: modular monolith, simple, documented, testable.
+
+## Process (mandatory)
+- **SRS:** `docs/SRS.md` (v0.5, G0 final candidate) — `FR-*`, `NFR-*`, `AT-*`, `INV-*`; open issues & accounting questions in §7.
+- **Domain rules:** `docs/domain/malaysia-personal-finance.md` — `BR-*` business rules, official sources, effective dates, confidence labels [O]/[S]/[P].
+- **SDLC/QA:** `docs/SDLC.md` — gates G0–G4, test levels, coverage, severities, PR checklist, DoD.
+- **No implementation until user approves G0.** Then: no code for a phase before its G1 design is approved; no phase starts before previous passes UAT (G3).
+- Every test tagged with requirement IDs; every PR lists IDs. Report real test output; never claim done without evidence.
+- Requirement changes via change control (CR, user approval). Never remove/weaken approved requirements.
+
+## Raw requirement sources
+`docs/requirements/` (from ChatGPT share; superseded by SRS where they conflict):
+- `00-consolidated-summary.md` (start here), `01-master-spec.md`, `02-loans-financing-bnpl.md`, `03-spending-wellness.md`, `04-claude-extraction-notes.md`, `05-master-spec-v1-baseline.md` (still holds unique reqs).
+
+## Brand
+- Logo `docs/brand/finsight-logo.png` (2000×667, transparent). Preserve aspect ratio.
+- Colours: ink `#1A2024` ("Fin"), green gradient `#168663 → #0E7053` ("sight"). The "g" holds a 3-bar chart mark, used for the favicon/app icon.
+- CLI and env prefix: `finsight`, `FINSIGHT_*`.
+
+## Stack
+- **Frontend:** Next.js, TypeScript, Tailwind, shadcn/ui, Lucide, Recharts. Responsive, light/dark, optional PWA.
+- **Backend:** Python + FastAPI, SQLAlchemy, Alembic, background worker. PostgreSQL.
+- **AI:** Anthropic Claude API (default Sonnet; Haiku for cheap classification; configurable). Structured outputs + schema validation. Global AI on/off.
+- **Documents:** PDF (incl. password-protected — priority), CSV, PNG, JPEG. pdfplumber/PyMuPDF; OCRmyPDF + Tesseract (eng+msa).
+- **Auth:** single password gate over every page, API route and uploaded file. Set/changed **on the server** via `finsight set-password` (Argon2id) or `FINSIGHT_PASSWORD_HASH`; no rebuild; change kills sessions; no default password.
+
+## Document extraction — deterministic first, AI last
+- Tiers: **T0** CSV → **T1** PDF text layer + per-bank/per-employer parser plugin (`detect()`/`parse()`) → **T2** local OCR + same parser → **T3** Claude vision (validated like parsers) → **T4** manual review.
+- Validation decides pass/fail, not model confidence:
+  - **Statements:** balance equation **and** component subtotals (fees, interest, refunds, reversals, BT, cash advances, instalments, adjustments) **and** running-balance continuity **and** completeness (pages, row counts, duplicates). Balance equation alone is insufficient; extraction accuracy is measured separately. Checks run **only for fields the issuer prints** (profile declares them); missing fields never reject a valid format; no balance anchor at all → user-confirmed review ("unanchored").
+  - **Payslips:** Σ earnings = gross; Σ deductions = stated total; gross − deductions ± adjustments = net; YTD continuity.
+- Works fully with **AI disabled** for any layout with a parser; AI off = zero outbound calls.
+- Unknown layout → Claude only if AI on (`ask` by default). **Known layout that fails (drift) → never sent to Claude without explicit per-document user approval.**
+- Target: ≥90% of routine monthly statements from supported banks with zero runtime AI calls (FR-IMP-22).
+- Parser golden tests; layout-drift detection; no support claim until tests pass. Claude helps *write* parsers at dev time.
+
+## Income & payslips (first-class)
+- Payslip = evidence of gross + deductions; bank deposit = evidence of cash. Link them; **salary counted once**. Handles split deposits, timing, adjustments.
+- Employee deductions (EPF, SOCSO, Lindung 24 Jam/SKBBK, EIS, PCB, zakat, advance recovery) are distinct from **employer contributions**, which are **never** spendable/cash/take-home.
+- **Employee EPF always → `Asset:Retirement:EPF`** (never an expense, even with EPF tracking off; untracked = "unverified", outside liquid assets).
+- **PCB = income tax withheld → tax expense**, not a recoverable asset; never inflates net worth; never final annual tax. Refund only when assessed.
+- Payslip arriving after a provisional salary posting → **non-cash reclassification journal** under one correction ID; the reconciled bank deposit line is never reversed/duplicated/removed (INV-09); never edit history (INV-08); salary once (INV-07).
+- Lindung 24 Jam (SKBBK): foreign workers mandatory; local workers voluntary from 2026-07-08 — never auto-apply to locals; payslip figure is truth. Forecasts and affordability use **expected net cash salary**, never gross.
+- Manual income allowed for any month; multiple and irregular income sources.
+
+## Statutory rules
+- All rates, tables, ceilings, tax bands, reliefs: **effective-dated data with source + review date**, never hardcoded, never one year assumed.
+- EPF = Third Schedule bands; SOCSO/SKBBK/EIS = PERKESO band tables (ceiling RM6,000 from 2024-10-01; SKBBK from 2026-06-01, voluntary for locals from 2026-07-08). **Never plain %.**
+- Unverified items (YA2026 tax table, KWSP table rows, EIS table, provider fees) stay flagged and are not loaded — never guess (OI-14).
+- Missing table or personal inputs → use the actual payslip value, or label the figure **Estimate**.
+- Never infer tax-relief eligibility from merchant names. Zakat = tax rebate (not relief).
+
+## Non-negotiable accounting rules
+- Double-entry ledger; every entry balances; Decimal/NUMERIC only, never floats.
+- Posted entries immutable; corrections via reversals; source provenance (document, page, raw text).
+- Imports idempotent; reconciliation errors never silently accepted; no auto-plug of differences.
+- **LLM never computes balances or posts entries.** Claude extracts/suggests; deterministic engine calculates; uncertain items → review queue. `null` for unknowns.
+- Three reconciling views: accounting, personal-economic, cash-flow.
+- Foreign currency: ledger uses **settled MYR** from statement; never invent FX rates; FX fee separate.
+- Islamic financing: track economic principal, contractual obligation, unearned profit, ibra', lender settlement balance separately; ledger liability = economic principal + accrued profit due; treatment by contract type; no universal "= principal" rule; gaps vs lender figures shown, never plugged.
+- Credit card minimum: verified statement figure wins; estimate = 5% of outstanding **+ EPP/BTP instalments + ABC instalment** (BNM PD 19 Dec 2025 para 13.1). Never 5%-only. Forecast keeps *actual payable* / *estimated minimum* / *planned payment* separate; billed instalments are inside the card payable and never added again.
+- Money not yours vs yours-but-earmarked: third-party funds = liability (out of net worth); owned earmarked = asset sub-ledger (in net worth); unresolved incoming = cash **stays in bank asset**, offset in `Suspense:Unresolved-Ownership` (not income, no invented liability), net worth shown **provisional**. All excluded from spendable.
+- Reporting period: default calendar month; salary-cycle optional; payday configurable, **never invented** (detect → suggest). Period changes never alter ledger.
+
+## Canonical scenarios (must be tests)
+- Card RM200 → TNG RM200: eWallet asset +200, card liability +200, **expense 0**. TNG parking RM8 → expense 8.
+- Bank RM200 → card repayment: asset −200, liability −200, **no new expense**.
+- Father sends RM3,000, law firm paid RM2,800: until classified the cash stays in the bank and ownership is **unresolved** (suspense, net worth provisional); once classified, either third-party held (liability) or owned earmarked gift (asset). The RM200 is excluded from spendable cash and never auto-income. User picks: return / retain / reclassify.
+- ZUS RM60 on card, colleagues repay RM48: gross 60, reimbursement 48, **net personal 12**. Card liability stays 60 until repaid. The RM48 raises cash but is **not** auto-reserved for the card (optional allocation rules, default off).
+- RM2,400 purchase → 12-month EPP at RM200: purchase recognised once; no double count.
+- BNPL paid via credit card: liability moves to card, no second expense.
+- SLoan disbursement = loan proceeds (fees deducted upfront = financing cost), not income. Mortgage instalment = principal + interest.
+- Payslip + bank deposit = one salary. Employer EPF/SOCSO/EIS ≠ cash.
+- Equal amounts alone never force a match.
+
+## Banks / providers
+Maybank (savings + AMEX/Mastercard) first, then UOB, Alliance, CIMB, RHB, TNG eWallet. Parsers are added as redacted samples arrive (OI-07, non-blocking).
+
+## Conventions
+- Never commit secrets, `.env`, real statements/payslips or real account numbers. Synthetic or redacted fixtures only.
+- Currency MYR; locale en-MY.
+- Small, tested milestones. No mock data or placeholder calculations presented as done.
+
+## Status
+- **G0 approved 2026-10-31** (SRS v0.5, SDLC v0.4, domain v0.3, AQ-01..06 accepted; OI-07/OI-14 non-blocking).
+- **Phase 1 G1 design package rev 1.1** in `docs/design/phase-1/README.md` (+ `docs/architecture.md`, `docs/accounting-model.md` v1.1, `docs/design/commitments.md`, `docs/adr/`, `docs/qa/phase-1-test-plan.md`). **G1 APPROVED 2026-10-31** (CR-001..008 approved). **Phase 1 implementation in progress** — follow the approved design; keep docs lean, focus on a working app.
+- Executable numerical spec: `docs/design/phase-1/verification/worked_examples.py` (S1–S8) — must keep passing; port to tests in Phase 1.
+- Unknown loan split → 9200 *payments awaiting allocation*, never principal (INV-12). Commitments never post to the ledger (INV-10). Gross merchant spending comes from events (`gross_amount` + portions), not expense postings (INV-11). INV-09 is split: 09a classification (no cash lines), 09b reconciled cash never reversed, 09c audited reversal of wrong manual entries allowed.
+- Key design choices: modular monolith; only `ledger.service` writes journals; DB triggers enforce balance + immutability; fund-tag dimension on liquid postings for earmarks/held/unresolved (9100 suspense, net worth provisional); card figures stored/derived separately.
+- Phase 3 now includes basic spending categorisation, monthly spending breakdown and actual cash flow; Phase 5 = advanced forecasting, insights, coaching, simulations.

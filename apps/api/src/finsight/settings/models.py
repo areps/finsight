@@ -1,0 +1,36 @@
+from datetime import datetime
+
+from sqlalchemy import CheckConstraint, DateTime, String, func
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from finsight.core.db import Base
+
+DEFAULTS = {
+    "reporting_period": "calendar",
+    "locale": "en-MY",
+    "card_remaining_due_counts_credits": False,
+    "epf_tracking_enabled": False,
+    "theme": "system",
+}
+
+ONBOARDING_STEPS = ("accounts", "cards", "salary", "first_salary", "done")
+
+
+class AppSetting(Base):
+    __tablename__ = "app_setting"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[dict | str | bool | int | None] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class OnboardingState(Base):
+    __tablename__ = "onboarding_state"
+    step: Mapped[str] = mapped_column(String(24), primary_key=True)
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+    __table_args__ = (CheckConstraint("status in ('pending','done','skipped')", name="ck_onboarding_status"),)

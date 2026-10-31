@@ -1,0 +1,98 @@
+import calendar
+from datetime import date, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from finsight.core.errors import Conflict, Unprocessable
+from finsight.settings.models import DEFAULTS, ONBOARDING_STEPS, AppSetting, OnboardingState
+
+
+def seed_all(db: Session) -> int:
+    from finsight.accounts.service import seed_institutions
+    from finsight.ledger.service import seed_chart
+
+    n = seed_chart(db) + seed_institutions(db)
+    have = {s for (s,) in db.execute(select(OnboardingState.step))}
+    for step in ONBOARDING_STEPS:
+        if step not in have:
+            db.add(OnboardingState(step=step, status="pending"))
+            n += 1
+    db.flush()
+    return n
+
+
+def get_setting(db: Session, key: str):
+    row = db.get(AppSetting, key)
+    return row.value if row else DEFAULTS.get(key)
+
+
+def all_settings(db: Session) -> dict:
+    out = dict(DEFAULTS)
+    for row in db.scalars(select(AppSetting)):
+        out[row.key] = row.value
+    out["ai_enabled"] = False  # Phase 2+
+    return out
+
+
+def patch_settings(db: Session, changes: dict) -> dict:
+    for k, v in changes.items():
+        if k not in DEFAULTS:
+            raise Unprocessable("setting_unknown", f"Unknown setting {k}.")
+        if k == "reporting_period" and v not in ("calendar", "salary_cycle"):
+            raise Unprocessable("setting_invalid", "Reporting period is 'calendar' or 'salary_cycle'.")
+        row = db.get(AppSetting, k)
+        if row is None:
+            db.add(AppSetting(key=k, value=v))
+        else:
+            row.value = v
+    db.flush()
+    return all_settings(db)
+
+
+def onboarding(db: Session) -> list[dict]:
+    rows = {r.step: r.status for r in db.scalars(select(OnboardingState))}
+    return [{"step": s, "status": rows.get(s, "pending")} for s in ONBOARDING_STEPS]
+
+
+def set_onboarding(db: Session, step: str, status: str) -> list[dict]:
+    if step not in ONBOARDING_STEPS or status not in ("pending", "done", "skipped"):
+        raise Unprocessable("onboarding_invalid", "Unknown setup step or status.")
+    row = db.get(OnboardingState, step)
+    if row is None:
+        db.add(OnboardingState(step=step, status=status))
+    else:
+        row.status = status
+    db.flush()
+    return onboarding(db)
+
+
+# ------------------------------------------------------------------ reporting periods (FR-PER)
+def _payday_on(year: int, month: int, rule: dict) -> date:
+    last = calendar.monthrange(year, month)[1]
+    return date(year, month, min(int(rule.get("day", last)), last))
+
+
+def resolve_period(db: Session, kind: str, anchor: str) -> tuple[date, date]:
+    """anchor = 'YYYY-MM'. Salary cycle runs from payday in that month to the day before next payday."""
+    try:
+        y, m = (int(x) for x in anchor.split("-"))
+        date(y, m, 1)
+    except (ValueError, TypeError) as e:
+        raise Unprocessable("anchor_invalid", "Use YYYY-MM.") from e
+    if kind == "calendar":
+        return date(y, m, 1), date(y, m, calendar.monthrange(y, m)[1])
+    if kind != "salary_cycle":
+        raise Unprocessable("period_invalid", "Period is 'calendar' or 'salary_cycle'.")
+    from finsight.income.models import IncomeSource
+
+    src = db.scalar(
+        select(IncomeSource)
+        .where(IncomeSource.kind == "salary", IncomeSource.payday_rule.is_not(None), IncomeSource.archived.is_(False))
+        .limit(1)
+    )
+    if src is None:
+        raise Conflict("payday_not_configured", "Set your payday in Settings to use the salary-cycle view.")
+    start = _payday_on(y, m, src.payday_rule)
+    ny, nm = (y + 1, 1) if m == 12 else (y, m + 1)
+    return start, _payday_on(ny, nm, src.payday_rule) - timedelta(days=1)
