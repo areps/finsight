@@ -27,7 +27,9 @@ def csrf(request: Request, response: Response) -> dict:
 
 
 @router.post("/login", status_code=204, dependencies=[Depends(require_csrf)])
-def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)) -> Response:
+def login(
+    body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db, scope="function")
+) -> Response:
     token = service.login(db, body.password, client_ip(request), request.headers.get("user-agent"))
     s = get_settings()
     _set_cookie(response, service.SESSION_COOKIE, token, http_only=True, max_age=s.session_absolute_hours * 3600)
@@ -37,7 +39,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
 
 
 @router.post("/logout", status_code=204, dependencies=[Depends(require_csrf)])
-def logout(request: Request, response: Response, db: Session = Depends(get_db)) -> Response:
+def logout(request: Request, response: Response, db: Session = Depends(get_db, scope="function")) -> Response:
     service.logout(db, request.cookies.get(service.SESSION_COOKIE))
     response.delete_cookie(service.SESSION_COOKIE, path="/")
     _set_cookie(response, service.CSRF_COOKIE, service.issue_csrf(None), http_only=False)  # fresh pre-login token
@@ -46,6 +48,6 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
 
 
 @router.get("/session")
-def session(request: Request, db: Session = Depends(get_db)) -> dict:
+def session(request: Request, db: Session = Depends(get_db, scope="function")) -> dict:
     sess = service.validate_session(db, request.cookies.get(service.SESSION_COOKIE))
     return {"authenticated": sess is not None, "expires_at": sess.absolute_expiry.isoformat() if sess else None}

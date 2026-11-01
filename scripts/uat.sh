@@ -38,7 +38,7 @@ cleanup() { kill -TERM $WORKER_PID 2>/dev/null || true; wait $WORKER_PID 2>/dev/
 trap cleanup EXIT
 until curl -sf http://127.0.0.1:8001/api/v1/health >/dev/null; do sleep 1; done
 until curl -sf -o /dev/null http://localhost:3001/login; do sleep 1; done
-for p in / /setup /transactions /transactions/new /accounts /income /cards /loans /set-aside /reimbursements /commitments /settings /imports; do
+for p in / /setup /transactions /transactions/new /accounts /income /cards /loans /set-aside /reimbursements /commitments /settings /imports /imports/warmup /imports/payslips/warmup; do
   curl -s -o /dev/null "http://localhost:3001$p"   # warm up dev compilation
 done
 

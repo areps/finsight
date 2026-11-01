@@ -21,7 +21,6 @@ step() {  # step <name> <evidence-file> <command...>
 colima status >/dev/null 2>&1 || colima start
 docker compose -f "$ROOT/docker-compose.yml" up -d db >/dev/null
 
-step "Secrets / real-data scan" secrets.txt "$ROOT/scripts/check-secrets.sh"
 step "Backend lint (ruff)" ruff.txt bash -c "cd '$API' && .venv/bin/ruff check src tests"
 step "Backend tests + properties (pytest)" pytest-coverage.txt bash -c \
   "cd '$API' && COVERAGE_FILE=.coverage.pytest .venv/bin/pytest -p no:warnings --cov=finsight --cov-branch --cov-report=term"
@@ -49,6 +48,9 @@ step "Coverage (pytest + UAT combined)" coverage-combined.txt bash -c "set -o pi
   COVERAGE_FILE=.coverage.combined .venv/bin/coverage report --include='$MONEY' --omit='*/router.py' --fail-under=95 | tail -1 && \
   echo '== HTTP routers (were routes.py; outside W-01 scope)' && \
   COVERAGE_FILE=.coverage.combined .venv/bin/coverage report --include='src/finsight/*/router.py,src/finsight/routes.py' | tail -1"
+
+# last, so it also checks the evidence this run just wrote (not a previous run's)
+step "Secrets / real-data scan" secrets.txt "$ROOT/scripts/check-secrets.sh"
 
 {
   echo "Finsight local verification — $(date '+%Y-%m-%d %H:%M %Z') — commit $(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --quiet || echo '+uncommitted')"

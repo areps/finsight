@@ -880,10 +880,12 @@ def test_identical_rows_on_a_boundary_day_without_balances_are_never_silently_dr
     """Two identical RM12.00 coffees on 10 Oct: the first export ends on 10 Oct with one of them, the second
     starts on 10 Oct with the other. Without printed balances the second can't be proven a duplicate."""
     coffee = lambda: s.Row(OCT(10), "ZUS COFFEE", D(12), "debit")  # noqa: E731
-    a = s.Spec(rows=[s.Row(OCT(9), "AEON", D(30), "debit"), coffee()], opening=D(0), period_start=OCT(9),
-               period_end=OCT(10))
-    b = s.Spec(rows=[coffee(), s.Row(OCT(11), "SHELL", D(50), "debit")], opening=D(0), period_start=OCT(10),
-               period_end=OCT(11))
+    a = s.Spec(
+        rows=[s.Row(OCT(9), "AEON", D(30), "debit"), coffee()], opening=D(0), period_start=OCT(9), period_end=OCT(10)
+    )
+    b = s.Spec(
+        rows=[coffee(), s.Row(OCT(11), "SHELL", D(50), "debit")], opening=D(0), period_start=OCT(10), period_end=OCT(11)
+    )
     _, sa = import_doc(api, s.bank_csv(a, balances=False), "a.csv", account_id=accts["cimb"])
     for ln in sa["lines"]:
         api.put(f"/statement-lines/{ln['id']}/decision", {"action": "spend", "params": {}})
@@ -893,8 +895,10 @@ def test_identical_rows_on_a_boundary_day_without_balances_are_never_silently_dr
     assert c["state"] == "duplicate" and c["proposal"]["needs_decision"]  # asked, not assumed
     assert "can't be told apart" in c["proposal"]["why"]
     # the owner knows it was a second coffee
-    api.put(f"/statement-lines/{c['id']}/decision",
-            {"action": "spend", "params": {}, "override_reason": "second coffee for a colleague"})
+    api.put(
+        f"/statement-lines/{c['id']}/decision",
+        {"action": "spend", "params": {}, "override_reason": "second coffee for a colleague"},
+    )
     api.put(f"/statement-lines/{line(sb, 'SHELL')['id']}/decision", {"action": "spend", "params": {}})
     api.post(f"/statements/{sb['id']}/post", {"confirm_unanchored": True})
     db.expire_all()
@@ -903,10 +907,12 @@ def test_identical_rows_on_a_boundary_day_without_balances_are_never_silently_dr
 
 @pytest.mark.req("D-12", "C3")
 def test_identical_rows_with_different_balances_are_different_transactions(api, accts, db):
-    a = s.Spec(rows=[s.Row(OCT(10), "ZUS COFFEE", D(12), "debit")], opening=D(100), period_start=OCT(1),
-               period_end=OCT(10))
-    b = s.Spec(rows=[s.Row(OCT(10), "ZUS COFFEE", D(12), "debit")], opening=D(88), period_start=OCT(10),
-               period_end=OCT(20))
+    a = s.Spec(
+        rows=[s.Row(OCT(10), "ZUS COFFEE", D(12), "debit")], opening=D(100), period_start=OCT(1), period_end=OCT(10)
+    )
+    b = s.Spec(
+        rows=[s.Row(OCT(10), "ZUS COFFEE", D(12), "debit")], opening=D(88), period_start=OCT(10), period_end=OCT(20)
+    )
     _, sa = import_doc(api, s.bank_csv(a), "a.csv", account_id=accts["cimb"])
     api.put(f"/statement-lines/{sa['lines'][0]['id']}/decision", {"action": "spend", "params": {}})
     api.post(f"/statements/{sa['id']}/post", {})
@@ -916,9 +922,17 @@ def test_identical_rows_with_different_balances_are_different_transactions(api, 
 
 @pytest.mark.req("AT-103", "FR-FX")
 def test_foreign_card_row_posts_settled_myr_and_fx_fee_separately(api, accts, db):
-    spec = s.Spec(rows=[s.Row(OCT(3), "AMAZON US USD 10.00", D("47.20"), "debit", "purchase"),
-                        s.Row(OCT(3), "FX FEE", D("0.47"), "debit")],
-                  opening=D(0), period_start=OCT(1), period_end=OCT(25), kind="card", last4="5678")
+    spec = s.Spec(
+        rows=[
+            s.Row(OCT(3), "AMAZON US USD 10.00", D("47.20"), "debit", "purchase"),
+            s.Row(OCT(3), "FX FEE", D("0.47"), "debit"),
+        ],
+        opening=D(0),
+        period_start=OCT(1),
+        period_end=OCT(25),
+        kind="card",
+        last4="5678",
+    )
     _, st = import_doc(api, s.render(spec), "fx.pdf")
     amz, fee = line(st, "AMAZON"), line(st, "FX FEE")
     assert (amz["original_currency"], amz["original_amount"], amz["amount"]) == ("USD", "10.00", "47.20")
@@ -928,3 +942,45 @@ def test_foreign_card_row_posts_settled_myr_and_fx_fee_separately(api, accts, db
     db.expire_all()
     assert code_bal(db, "5599") == D("47.20")  # spending at settled MYR, never an invented rate
     assert code_bal(db, "5960") == D("0.47")  # FX fee separate, a financing cost
+
+
+@pytest.mark.req("D-16", "C3", "INV-02")
+@pytest.mark.parametrize("overlap", [0, 1])
+def test_repeated_purchase_at_the_same_balance_is_not_a_duplicate(api, db, overlap):
+    """D-16 (found by the property test): buy 0.01, refund 0.01, buy 0.01 on one day. The second purchase repeats
+    the first's date, amount, description AND running balance. Only the balance-anchored overlap may count as
+    duplicate, so the second purchase must be posted."""
+    rows = [
+        s.Row(OCT(1), "GRAB FOOD KL", D("0.01"), "debit"),
+        s.Row(OCT(1), "GRAB FOOD KL", D("0.01"), "credit"),
+        s.Row(OCT(1), "GRAB FOOD KL", D("0.01"), "debit"),
+    ]
+    full = s.Spec(rows=rows, opening=D(0), period_start=OCT(1), period_end=OCT(1))
+    acct = api.post("/accounts", {"kind": "bank", "nickname": "Repeat test"})["id"]
+    a = s.Spec(rows=rows[:1], opening=D(0), period_start=OCT(1), period_end=OCT(1))
+    b = s.Spec(
+        rows=rows[1 - overlap :],
+        opening=D(0) if overlap else full.balances()[0],
+        period_start=OCT(1),
+        period_end=OCT(1),
+    )
+    for spec, name in ((a, "a.csv"), (b, "b.csv")):
+        _, st = import_doc(api, s.bank_csv(spec), name, account_id=acct)
+        assert st["readiness"] == "ready", st["validation"]
+        for i, ln in enumerate(st["lines"]):
+            if ln["proposal"].get("action") and not ln["proposal"].get("needs_decision"):
+                continue
+            body = {"action": "unknown_money" if ln["direction"] == "credit" else "spend", "params": {}}
+            if ln["state"] == "duplicate":  # ambiguous on one day: Finsight asks; the owner knows
+                assert name == "b.csv"
+                if i < overlap:
+                    body = {"action": "attach", "params": ln["proposal"]["params"]}
+                else:
+                    body["override_reason"] = "second purchase, not the same one"
+            api.put(f"/statement-lines/{ln['id']}/decision", body)
+        out = api.post(f"/statements/{st['id']}/post", {})
+        assert out["ledger_check"]["status"] == "agrees", out["ledger_check"]
+        if name == "b.csv":
+            assert sum(1 for ln in out["lines"] if ln["link"]["kind"] == "duplicate") == overlap
+    db.expire_all()
+    assert balance(db, acct) == full.closing == D("-0.01")

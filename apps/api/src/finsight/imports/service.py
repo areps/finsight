@@ -324,9 +324,10 @@ def refresh(db: Session, st: Statement) -> Statement:
     lines = lines_of(db, st)
     proposals.assign_fingerprints(st, lines)
     db.flush()
+    alignment = proposals.align_duplicates(db, st, lines) if fa else None
     for ln in lines:
         if st.status == "staged" and ln.state in ("staged", "duplicate"):
-            ln.proposal = proposals.propose(db, st, ln, fa)
+            ln.proposal = proposals.propose(db, st, ln, fa, alignment)
     st.probable_redownload_of = None
     if fa and st.period_start and st.period_end:
         st.probable_redownload_of = db.scalar(

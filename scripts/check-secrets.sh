@@ -7,7 +7,8 @@ FILES=$(git ls-files | grep -vE '(^|/)(pnpm-lock\.yaml|.*\.png|.*\.ttf|.*\.ico|.
 found=0
 check() {  # check <label> <regex>
   local hits
-  hits=$(echo "$FILES" | xargs grep -nIE "$2" 2>/dev/null | grep -vE 'check-secrets\.sh' || true)
+  # Hypothesis replay seeds (long numbers printed by failing property tests) are not account numbers
+  hits=$(echo "$FILES" | xargs grep -nIE "$2" 2>/dev/null | grep -vE 'check-secrets\.sh|hypothesis-seed=|@seed\(' || true)
   if [ -n "$hits" ]; then echo "== $1"; echo "$hits"; found=1; fi
 }
 check "private keys" '-----BEGIN [A-Z ]*PRIVATE KEY-----'

@@ -16,7 +16,10 @@ from finsight.core.db import get_db
 from finsight.core.errors import Conflict, Unprocessable
 from finsight.transactions.models import IdempotencyRecord
 
-DB = Annotated[Session, Depends(get_db)]
+# scope="function": the request's transaction is committed BEFORE the response is sent (D-15). FastAPI's default
+# ("request") runs the commit after the response, so a client re-fetching immediately could read stale or
+# half-committed data, and a commit failure would follow a 200.
+DB = Annotated[Session, Depends(get_db, scope="function")]
 
 
 class In(BaseModel):

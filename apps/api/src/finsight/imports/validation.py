@@ -249,9 +249,9 @@ def _duplicates(st: ExtractedStatement, profile: Profile) -> Check:
     dupes = [k for k, n in Counter(key(ln) for ln in st.lines).items() if n > 1]
     if not dupes:
         return Check("duplicate_rows", "pass", "No repeated rows.")
-    if profile.running_balance:  # identical rows incl. balance can only be a read error
-        return Check("duplicate_rows", "fail", f"{len(dupes)} row(s) read twice.")
-    return Check("duplicate_rows", "warn", f"{len(dupes)} identical row(s): check they are separate purchases.")
+    # Identical rows — even with the same running balance (buy, refund, buy again) — can be genuine. A row read
+    # twice breaks the running-balance chain, which that check catches; here it is a warning only (D-16).
+    return Check("duplicate_rows", "warn", f"{len(dupes)} identical row(s): check they are separate transactions.")
 
 
 def readiness(checks: list[Check]) -> str:

@@ -20,7 +20,7 @@ def client_ip(request: Request) -> str | None:
         return None
 
 
-def require_session(request: Request, db: Session = Depends(get_db)) -> UserSession:
+def require_session(request: Request, db: Session = Depends(get_db, scope="function")) -> UserSession:
     sess = service.validate_session(db, request.cookies.get(service.SESSION_COOKIE))
     if sess is None:
         raise AppError("unauthenticated", "Please log in.", status=401)

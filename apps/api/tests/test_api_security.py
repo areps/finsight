@@ -206,3 +206,32 @@ def test_lockout_counts_failures_per_real_ip(db):
         login(db, PW, "192.168.1.20", "ua")
     assert e.value.code == "locked_out"
     assert login(db, PW, "192.168.1.21", "ua")  # another device is not locked out
+
+
+@pytest.mark.req("D-15", "NFR-REL")
+def test_transaction_commits_before_the_response_is_sent(client):
+    """D-15: a write's commit must be finished when the client receives the response, so an immediate
+    re-fetch never sees stale or half-committed data. Every route's DB session uses scope='function'."""
+    from fastapi.routing import APIRoute
+
+    from finsight.core.db import get_db
+
+    def db_deps(dep):
+        for d in dep.dependencies:
+            if d.call is get_db:
+                yield d
+            yield from db_deps(d)
+
+    def routes(container):
+        for r in container.routes:
+            if isinstance(r, APIRoute):
+                yield r
+            elif hasattr(r, "original_router"):  # FastAPI ≥0.15x includes routers lazily
+                yield from routes(r.original_router)
+
+    seen = 0
+    for route in routes(client.app):
+        for d in db_deps(route.dependant):
+            seen += 1
+            assert d.scope == "function", f"{route.path}: get_db must be scope='function'"
+    assert seen > 50

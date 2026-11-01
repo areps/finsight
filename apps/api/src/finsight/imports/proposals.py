@@ -82,25 +82,83 @@ def assign_fingerprints(st: Statement, lines: list[StatementLine]) -> None:
         ln.fingerprint = fingerprint(st.financial_account_id, ln)
 
 
-def _linked_elsewhere(db: Session, st: Statement, ln: StatementLine):
-    """→ (link, earlier line, earlier statement, certain) when this row is already evidenced by another live
-    statement (C3), else None.
-    - Running balances printed on both rows: the same transaction exactly when the balances agree.
-    - No balances to compare: the n-th identical row here is the n-th identical row there. That is certain only
-      on days the earlier statement fully covers (strictly inside its period); on its first/last day the earlier
-      statement may hold only part of that day, so the owner confirms (D-12)."""
-    olds = db.execute(
-        select(StatementLineLink, StatementLine, Statement)
-        .join(StatementLine, StatementLine.id == StatementLineLink.statement_line_id)
-        .join(Statement, Statement.id == StatementLine.statement_id)
-        .where(StatementLine.fingerprint == ln.fingerprint, Statement.id != st.id, Statement.status != "rejected")
-        .order_by(Statement.created_at, StatementLine.line_no)
+def _same_row(a: StatementLine, b: StatementLine) -> bool:
+    return a.fingerprint == b.fingerprint and a.running_balance == b.running_balance
+
+
+def align_duplicates(db: Session, st: Statement, lines: list[StatementLine]):
+    """Balance-anchored overlap (D-16): rows are duplicates only inside the contiguous run where this statement
+    and an earlier one line up, anchored by the printed balance before the first shared row. Content and even the
+    running balance can repeat (buy 0.01, refund 0.01, buy 0.01 → the balance returns), so rows are never matched
+    one by one.
+    → (duplicates {line_id: (link, earlier line, earlier statement, certain)}, statement ids aligned this way),
+      or None when this statement lacks an opening balance or running balances (then the ordinal rule applies)."""
+    if not lines or st.opening_balance is None or any(ln.running_balance is None for ln in lines):
+        return None
+    out: dict = {}
+    aligned: set = set()
+    earlier = db.scalars(
+        select(Statement).where(
+            Statement.financial_account_id == st.financial_account_id,
+            Statement.id != st.id,
+            Statement.status != "rejected",
+        )
     ).all()
+    for a in earlier:
+        a_lines = list(db.scalars(select(StatementLine).where(
+            StatementLine.statement_id == a.id, StatementLine.state != "removed").order_by(StatementLine.line_no)))
+        if not a_lines or a.opening_balance is None or any(x.running_balance is None for x in a_lines):
+            continue
+        aligned.add(a.id)
+        before_a = [a.opening_balance] + [x.running_balance for x in a_lines]  # balance before A's row j
+        before_b = [st.opening_balance] + [x.running_balance for x in lines]
+        fits = []
+        known = a.period_start is not None and st.period_start is not None
+        b_after_a = not known or a.period_start <= st.period_start  # chronology rules out impossible alignments
+        a_after_b = not known or st.period_start <= a.period_start
+        a_closing = a_lines[-1].running_balance
+        # "no overlap at all" is a valid reading when this statement simply continues A
+        continues = st.opening_balance == a_closing and (
+            not known or a.period_end is None or st.period_start >= a.period_end
+        )
+        for j in range(len(a_lines) if b_after_a else 0):  # this statement starts inside A, at A's row j
+            n = min(len(a_lines) - j, len(lines))
+            if before_a[j] == st.opening_balance and all(_same_row(a_lines[j + i], lines[i]) for i in range(n)):
+                fits.append([(i, j + i) for i in range(n)])
+        for t in range(1, len(lines) if a_after_b else 1):  # A starts inside this statement, at our row t
+            n = min(len(lines) - t, len(a_lines))
+            if before_b[t] == a.opening_balance and all(_same_row(a_lines[i], lines[t + i]) for i in range(n)):
+                fits.append([(t + i, i) for i in range(n)])
+        if not fits:
+            continue
+        longest = max(len(f) for f in fits)
+        best = [f for f in fits if len(f) == longest]
+        # two equally long alignments, or "no overlap" equally possible → never assume: the owner confirms
+        certain = len(best) == 1 and not continues
+        for bi, ai in best[0]:
+            lk = db.get(StatementLineLink, a_lines[ai].id)
+            if lk is not None and lines[bi].id not in out:
+                out[lines[bi].id] = (lk, a_lines[ai], a, certain)
+    return out, aligned
+
+
+def _linked_elsewhere(db: Session, st: Statement, ln: StatementLine, skip: set | None = None):
+    """Ordinal rule for statements WITHOUT running balances (C3, D-12): the n-th identical row here is the n-th
+    identical row of the earlier statement; certain only on days strictly inside that statement's period, otherwise
+    the owner confirms. Statements already compared by balance alignment are skipped."""
+    olds = [
+        row
+        for row in db.execute(
+            select(StatementLineLink, StatementLine, Statement)
+            .join(StatementLine, StatementLine.id == StatementLineLink.statement_line_id)
+            .join(Statement, Statement.id == StatementLine.statement_id)
+            .where(StatementLine.fingerprint == ln.fingerprint, Statement.id != st.id, Statement.status != "rejected")
+            .order_by(Statement.created_at, StatementLine.line_no)
+        ).all()
+        if not skip or row[2].id not in skip
+    ]
     if not olds:
         return None
-    if ln.running_balance is not None and any(o.running_balance is not None for _, o, _ in olds):
-        hit = next(((lk, o, ost) for lk, o, ost in olds if o.running_balance == ln.running_balance), None)
-        return (*hit, True) if hit else None
     mine = db.scalars(
         select(StatementLine.id)
         .where(
@@ -189,10 +247,17 @@ def _hint(db: Session, desc: str, fa: FinancialAccount) -> tuple[str, str, dict]
     return None
 
 
-def propose(db: Session, st: Statement, ln: StatementLine, fa: FinancialAccount | None) -> dict:
+def propose(
+    db: Session, st: Statement, ln: StatementLine, fa: FinancialAccount | None, alignment=None
+) -> dict:
     if fa is None:
         return {"action": None, "needs_decision": True, "why": "Choose which account this statement belongs to."}
-    dup = _linked_elsewhere(db, st, ln)
+    dup = None
+    if alignment is not None:
+        dups, aligned = alignment
+        dup = dups.get(ln.id) or _linked_elsewhere(db, st, ln, skip=aligned)
+    else:
+        dup = _linked_elsewhere(db, st, ln)
     if dup:
         lk, other, ost, certain = dup
         ln.state = "duplicate"

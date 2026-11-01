@@ -82,6 +82,7 @@ test("UAT-P2-02 · upload a bank PDF: read locally, reconciled, nothing posted y
   await expect(row.getByText("Ready to review")).toBeVisible({ timeout: 30_000 });
   await expect(row.getByText("PDF text")).toBeVisible();
   await row.getByRole("button", { name: "Review" }).click();
+  await expect(page).toHaveURL(/\/imports\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   await expect(page.getByText("Reconciled", { exact: true })).toBeVisible();
   await expect(page.getByText("Not posted yet")).toBeVisible();
   await expect(page.getByText("Opening + movements = closing.")).toBeVisible();
@@ -133,6 +134,7 @@ test("UAT-P2-07 · password-protected PDF: asked for the password, then read", a
   await expect(row.getByText("Ready to review")).toBeVisible({ timeout: 30_000 });
   // same October rows as the posted statement → all flagged as already imported, nothing new to post
   await row.getByRole("button", { name: "Review" }).click();
+  await expect(page).toHaveURL(/\/imports\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   await expect(page.getByText("10 already imported")).toBeVisible();
 });
 
@@ -142,6 +144,7 @@ test("UAT-P2-08 · scanned card statement goes through local OCR and reconciles"
   await expect(row.getByText("Ready to review")).toBeVisible({ timeout: 90_000 });
   await expect(row.getByText("Local OCR")).toBeVisible();
   await row.getByRole("button", { name: "Review" }).click();
+  await expect(page).toHaveURL(/\/imports\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   await expect(page.getByText("Reconciled", { exact: true })).toBeVisible();
   await expect(page.getByText(/5 printed subtotals match the rows/)).toBeVisible();
 });
@@ -161,6 +164,7 @@ test("UAT-P2-10 · payslip PDF: read locally, adds up, linked to the September s
   const row = docRow("sep.pdf");
   await expect(row.getByText("Ready to review")).toBeVisible({ timeout: 30_000 });
   await row.getByRole("button", { name: "Review payslip" }).click();
+  await expect(page).toHaveURL(/\/imports\/payslips\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   await expect(page.getByText("Gross − deductions = 5225.35; payslip says net 5225.35.")).toBeVisible();
   await choose("Income source", "P2 Acme");
   await expect(page.getByText("Adds up")).toBeVisible();
