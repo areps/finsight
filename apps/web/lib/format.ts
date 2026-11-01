@@ -74,4 +74,6 @@ export const EVENT_LABEL: Record<string, string> = {
   fund_movement: "Set aside",
   fund_return: "Returned",
   epf_reconciliation: "EPF",
+  charge: "Bank/card charge",
+  charge_reversal: "Charge refunded",
 };

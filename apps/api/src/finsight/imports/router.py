@@ -57,6 +57,8 @@ def doc_out(db, d: Document) -> dict:
         "uploaded_at": d.uploaded_at.isoformat() if d.uploaded_at else None,
         "statement_id": str(st.id) if st else None,
         "jobs": [job_out(j) for j in jl],
+        # page image pixels per bbox point: PDFs render at 1.5×; photos are shown as-is (OCR'd at 300 dpi)
+        "bbox_scale": 1.5 if d.mime == "application/pdf" else 300 / 72,
     }
 
 
@@ -330,6 +332,18 @@ def decide(line_id: uuid.UUID, body: DecisionIn, db: DB):
     ln = _line(db, line_id)
     svc.decide(db, ln, body.action, body.params, body.override_reason)
     return line_out(db, ln)
+
+
+class CorrectIn(In):
+    action: str
+    params: dict = Field(default_factory=dict)
+    reason: str = Field(min_length=5)
+
+
+@router.post("/statement-lines/{line_id}/correct")
+def correct(line_id: uuid.UUID, body: CorrectIn, db: DB):
+    ln = svc.correct_line(db, _line(db, line_id), body.action, body.params, body.reason)
+    return statement_out(db, svc.get_statement(db, ln.statement_id))
 
 
 class PostIn(In):

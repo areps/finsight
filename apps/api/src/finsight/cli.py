@@ -78,14 +78,27 @@ def check() -> None:
 
 
 @app.command()
-def worker(once: bool = typer.Option(False, help="Process queued jobs, then exit.")) -> None:
+def worker(
+    once: bool = typer.Option(False, help="Process queued jobs, then exit."),
+    uat: bool = typer.Option(False, hidden=True, help="Marker so the UAT script can find its own worker."),
+) -> None:
     """Run the document-extraction worker (one job at a time)."""
     import logging
 
     from finsight.imports.jobs import worker_loop
 
+    import signal
+
+    def _stop(*_):  # SIGTERM (compose / scripts) and SIGINT stop between jobs' polls, cleanly
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGINT, _stop)  # background jobs start with SIGINT ignored
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    worker_loop(once=once)
+    try:
+        worker_loop(once=once, idle_s=0.5 if uat else 2.0)
+    except KeyboardInterrupt:  # graceful stop (lets coverage write its data)
+        pass
 
 
 @app.command("eval-extraction")

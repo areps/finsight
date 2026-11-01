@@ -55,6 +55,19 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
   return data as T;
 }
 
+/** Multipart upload (documents). The browser sets the multipart boundary; CSRF as for every write. */
+export async function upload<T = any>(path: string, form: FormData): Promise<T> {
+  const r = await fetch(`/api/v1${path}`, {
+    method: "POST",
+    headers: { Accept: "application/json", "X-CSRF-Token": await ensureCsrf() },
+    credentials: "same-origin",
+    body: form,
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ApiError({ status: r.status, code: data.code || "error", detail: data.detail || "Upload failed.", ...data });
+  return data as T;
+}
+
 export function useApi<T = any>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);

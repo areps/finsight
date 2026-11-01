@@ -189,3 +189,7 @@ def test_money_parsing_is_exact():
     for bad in ("12.5", "abc", "1.234"):
         with pytest.raises(ParseError):
             money(bad)
+    # CSV exports drop trailing zeros; still exact, never more than 2 decimals
+    assert money("113.5", strict=False) == Decimal("113.50") and money("20", strict=False) == Decimal("20.00")
+    with pytest.raises(ParseError):
+        money("1.234", strict=False)

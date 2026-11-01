@@ -58,8 +58,11 @@ def reallocate(db: Session, card: FinancialAccount) -> None:
     reversed_journals = select(Journal.reverses_journal_id).where(Journal.reverses_journal_id.is_not(None))
     dead = select(Posting.id).where(Posting.journal_id.in_(reversed_journals))
     if cycle_ids:  # allocations of reversed payments no longer count, whoever made them
-        db.execute(delete(CardPaymentAllocation).where(CardPaymentAllocation.card_cycle_id.in_(cycle_ids),
-                                                       CardPaymentAllocation.posting_id.in_(dead)))
+        db.execute(
+            delete(CardPaymentAllocation).where(
+                CardPaymentAllocation.card_cycle_id.in_(cycle_ids), CardPaymentAllocation.posting_id.in_(dead)
+            )
+        )
     if cycle_ids:
         db.execute(
             delete(CardPaymentAllocation).where(
@@ -160,6 +163,85 @@ def update_cycle(db: Session, cycle_id: uuid.UUID, changes: dict, reason: str | 
     return c
 
 
+LINE_TYPE_COMPONENT = {
+    "purchase": "purchases",
+    "cash_advance": "cash_advances",
+    "fee": "fees",
+    "fx_fee": "fees",
+    "interest_charge": "finance_charges",
+    "instalment": "instalments_billed",
+    "balance_transfer": "balance_transfers_in",
+    "payment": "payments",
+    "refund": "refunds",
+    "reversal": "reversals",
+    "cashback": "rebates",
+}
+
+
+def record_statement(
+    db: Session,
+    card_id: uuid.UUID,
+    *,
+    statement_date: date,
+    due_date: date,
+    statement_balance: Decimal,
+    minimum_due: Decimal,
+    previous_balance: Decimal | None,
+    components: dict[str, Decimal],
+    document_id: uuid.UUID | None,
+) -> CardCycle:
+    """An imported, reconciled card statement becomes the cycle's figures (AT-136): the statement minimum and
+    balance are actuals; a manual cycle for the same date is replaced with its old figures kept as a revision
+    (the variance stays visible). Statement figures are also kept as reported figures, never posted."""
+    from finsight.accounts.service import add_reported_figure
+
+    card = _card(db, card_id)
+    c = db.scalar(
+        select(CardCycle).where(CardCycle.card_account_id == card.id, CardCycle.statement_date == statement_date)
+    )
+    if c is None:
+        c = create_cycle(
+            db,
+            card.id,
+            statement_date=statement_date,
+            due_date=due_date,
+            statement_balance=statement_balance,
+            minimum_due=minimum_due,
+            previous_balance=previous_balance,
+        )
+    else:
+        snapshot = {
+            k: str(getattr(c, k))
+            for k in (
+                "statement_date",
+                "due_date",
+                "statement_balance",
+                "minimum_due",
+                "previous_balance",
+                "verified",
+                "source",
+            )
+        }
+        db.add(CardCycleRevision(card_cycle_id=c.id, previous=snapshot, reason="Replaced by imported statement"))
+        c.due_date, c.statement_balance, c.minimum_due = due_date, statement_balance, minimum_due
+        c.previous_balance = previous_balance
+    c.source, c.verified = "statement", True
+    db.flush()
+    set_components(db, c.id, components)
+    add_reported_figure(
+        db,
+        kind="statement_balance",
+        amount=statement_balance,
+        as_of=statement_date,
+        account_id=card.id,
+        note="From imported statement",
+        source="statement",
+        document_id=document_id,
+    )
+    reallocate(db, card)
+    return c
+
+
 def set_components(db: Session, cycle_id: uuid.UUID, components: dict[str, Decimal]) -> None:
     for k in components:
         if k not in COMPONENTS:
@@ -192,9 +274,15 @@ def cycle_status(db: Session, c: CardCycle, today: date) -> dict:
             Journal.effective_date <= today,
         )
     )
-    for p, _ in rows:
+    for p, j in rows:
+        if j.reverses_journal_id or ledger.is_reversed(db, j.id):  # CR-F12: undone credits never reduce what's due
+            continue
         credits += p.amount
-    counts_credits = bool(profile and profile.remaining_due_counts_credits)
+    from finsight.settings.service import get_setting
+
+    counts_credits = bool(profile and profile.remaining_due_counts_credits) or bool(
+        get_setting(db, "card_remaining_due_counts_credits")
+    )
     reduce_by = allocated + (credits if counts_credits else ZERO)
     planned = list(
         db.scalars(

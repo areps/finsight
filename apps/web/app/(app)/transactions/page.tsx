@@ -22,7 +22,7 @@ function Transactions() {
   const [account, setAccount] = useState("");
   const accounts = useAccounts();
   const list = useApi<any[]>(`/transactions?limit=300${q ? `&q=${encodeURIComponent(q)}` : ""}${account ? `&account_id=${account}` : ""}`);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(params.get("open"));
 
   return (
     <>

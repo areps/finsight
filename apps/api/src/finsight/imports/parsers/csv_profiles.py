@@ -52,6 +52,7 @@ class CsvProfile:
         for n, row in enumerate(doc.rows[start + 1 :], start + 2):
             if not any(c.strip() for c in row):
                 continue
+
             def cell(role: str, row=row) -> str:
                 return row[idx[role]].strip() if role in idx and idx[role] < len(row) else ""
 
@@ -60,14 +61,14 @@ class CsvProfile:
                 st.orphan_lines.append(f"row {n}: {','.join(row)[:80]}")
                 continue
             if "amount" in idx:
-                v = money(cell("amount"))
+                v = money(cell("amount"), strict=False)
                 direction, amt = ("credit", v) if v > 0 else ("debit", -v)
             else:
                 dr, cr = cell("debit"), cell("credit")
                 if bool(dr) == bool(cr):
                     st.orphan_lines.append(f"row {n}: {','.join(row)[:80]}")
                     continue
-                direction, amt = ("debit", money(dr)) if dr else ("credit", money(cr))
+                direction, amt = ("debit", money(dr, strict=False)) if dr else ("credit", money(cr, strict=False))
             if amt <= 0:
                 st.orphan_lines.append(f"row {n}: zero amount")
                 continue
@@ -80,13 +81,22 @@ class CsvProfile:
                     description=cell("description") or "(no description)",
                     amount=amt,
                     direction=direction,
-                    running_balance=money(bal) if bal else None,
+                    running_balance=money(bal, strict=False) if bal else None,
                     line_type="other",
                 )
             )
         if st.lines:
             st.period_start = min(ln.txn_date for ln in st.lines)
             st.period_end = max(ln.txn_date for ln in st.lines)
+            first, last = st.lines[0], st.lines[-1]
+            if first.running_balance is not None and last.running_balance is not None:
+                # the last printed balance is the closing balance; the opening follows from the first printed
+                # balance and its row (used for continuity with the previous statement, not as its own check)
+                st.closing_balance = last.running_balance
+                delta = first.amount if first.direction == "credit" else -first.amount
+                st.opening_balance = (
+                    first.running_balance - delta if self.statement_type != "card" else (first.running_balance + delta)
+                )
         return st
 
 

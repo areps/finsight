@@ -425,6 +425,7 @@ def remove_line(db: Session, ln: StatementLine, reason: str) -> None:
 
 ACTIONS = {
     "attach",
+    "replace",
     "spend",
     "refund",
     "charge",
@@ -506,12 +507,44 @@ def post_statement(
             failing=[c["check"] for c in st.validation if c["status"] == "fail"],
         )
     st.ledger_check = ledger_check(db, st, fa)
+    if fa.kind == "credit_card":
+        st.ledger_check["card_cycle"] = _card_cycle(db, st, fa, lines)
     doc = db.get(Document, st.document_id) if st.document_id else None
     if doc:
         doc.status = "posted"
         drop_work_copy(doc)  # C1: no longer needed
     db.flush()
     return st
+
+
+def _card_cycle(db: Session, st: Statement, fa: FinancialAccount, lines: list[StatementLine]) -> str:
+    """Card statement → card cycle figures (CR-001/AT-136), only from a statement whose figures were checked."""
+    from finsight.cards import service as cards
+
+    minimum = st.printed.get("minimum_payment")
+    if st.reconciliation_status not in ("reconciled", "unanchored_confirmed"):
+        return "not recorded: statement not reconciled"
+    if not (st.issue_date and st.due_date and st.closing_balance is not None and minimum is not None):
+        return "not recorded: statement date, due date, balance or minimum not printed"
+    comps: dict[str, Decimal] = {}
+    for ln in lines:
+        key = cards.LINE_TYPE_COMPONENT.get(ln.line_type)
+        if ln.line_type == "adjustment":
+            key = "adjustments_debit" if ln.direction == "debit" else "adjustments_credit"
+        if key:
+            comps[key] = comps.get(key, Decimal("0.00")) + ln.amount
+    cards.record_statement(
+        db,
+        fa.id,
+        statement_date=st.issue_date,
+        due_date=st.due_date,
+        statement_balance=st.closing_balance,
+        minimum_due=Decimal(str(minimum)),
+        previous_balance=st.opening_balance,
+        components=comps,
+        document_id=st.document_id,
+    )
+    return "recorded"
 
 
 def _treatment(ln: StatementLine) -> dict | None:
@@ -528,7 +561,9 @@ def _post_line(db: Session, st: Statement, fa: FinancialAccount, ln: StatementLi
 
     t = _treatment(ln)
     action, params = t["action"], dict(t.get("params") or {})
-    if action == "attach":
+    if action == "replace":
+        _replace(db, st, fa, ln, params, t.get("override_reason"))
+    elif action == "attach":
         posting_id = uuid.UUID(params["posting_id"])
         _check_attach(db, st, fa, ln, posting_id)
         kind = params.get("link_kind") if params.get("link_kind") in ("matched", "duplicate") else "matched"
@@ -542,6 +577,34 @@ def _post_line(db: Session, st: Statement, fa: FinancialAccount, ln: StatementLi
         if ln.decision and not ln.decision.get("override_reason"):
             _remember(db, fa, ln, {"action": action, "params": params})
     ln.state = "posted"
+
+
+def _replace(db: Session, st: Statement, fa: FinancialAccount, ln: StatementLine, params: dict, reason) -> None:
+    """The owner's manual entry was wrong (e.g. RM12.50 typed, statement says RM12.80): reverse the manual entry
+    (INV-09c — allowed, it was never statement-reconciled) and post the statement row, in one correction group."""
+    from finsight.imports.actions import execute
+    from finsight.transactions.service import reverse_event
+
+    try:
+        old = db.get(Posting, uuid.UUID(params["posting_id"]))
+    except KeyError, ValueError:
+        old = None
+    if old is None or old.ledger_account_id != fa.ledger_account_id or old.event_id is None:
+        raise Unprocessable("replace_invalid", f"Row {ln.line_no}: choose the entry on this account to replace.")
+    if ledger.evidence_status(db, old.id) == "statement_reconciled":
+        raise Conflict(
+            "replace_reconciled", f"Row {ln.line_no}: that entry is backed by a statement; correct it there."
+        )
+    then = params.get("then") or {}
+    if then.get("action") in (None, "attach", "replace") or then["action"] not in ACTIONS:
+        raise Unprocessable("replace_invalid", f"Row {ln.line_no}: say what the corrected entry is.")
+    group = uuid.uuid7()
+    reverse_event(db, old.event_id, f"Replaced by statement row {ln.line_no}", ln.txn_date, correction_group_id=group)
+    ev = execute(db, then["action"], then.get("params") or {}, fa, ln)
+    p = _leg(db, ev.id, fa.ledger_account_id, proposals.signed(ln))
+    _link(db, st, ln, p.id, "created", reason)
+    ln.event_id = ev.id
+    audit(db, "manual_entry_replaced", line_id=ln.id, old_posting_id=old.id, correction_group_id=group)
 
 
 def _check_attach(db: Session, st: Statement, fa: FinancialAccount, ln: StatementLine, posting_id: uuid.UUID) -> None:
@@ -559,7 +622,7 @@ def _check_attach(db: Session, st: Statement, fa: FinancialAccount, ln: Statemen
     for lk in other:
         if lk.statement_id == st.id:
             raise Conflict("attach_used", f"Row {ln.line_no}: another row of this statement already uses that entry.")
-        if db.get(StatementLine, lk.statement_line_id).fingerprint != ln.fingerprint:
+        if not proposals.same_transaction(ln, db.get(StatementLine, lk.statement_line_id)):
             raise Conflict(
                 "attach_other_transaction",
                 f"Row {ln.line_no}: that entry is already evidence for a different statement row.",
@@ -647,3 +710,88 @@ def reject_statement(db: Session, st: Statement, reason: str) -> Statement:
         drop_work_copy(doc)  # C1
     db.flush()
     return st
+
+
+# ================================================================== controlled correction (INV-09b, AT-154)
+def correct_line(db: Session, ln: StatementLine, action: str, params: dict, reason: str) -> StatementLine:
+    """Repair an imported row after posting, in one audited step:
+    - row ATTACHED to an existing entry (matched/duplicate) → unmatch, then apply the new decision (rematch or new);
+    - row that CREATED its entry → reverse that entry and post the corrected replacement in one correction group.
+    A plain reversal of statement-reconciled cash stays refused everywhere else."""
+    from finsight.imports.actions import execute
+    from finsight.transactions.service import reverse_event
+
+    if not reason or len(reason.strip()) < 5:
+        raise Unprocessable("reason_required", "Say what was wrong with this row.")
+    if action not in ACTIONS:
+        raise Unprocessable("action_invalid", "Choose what this row really is.")
+    st = get_statement(db, ln.statement_id)
+    if st.status != "posted" or ln.state != "posted":
+        raise Conflict("line_not_posted", "Only posted rows are corrected this way; edit staged rows directly.")
+    lk = db.get(StatementLineLink, ln.id)
+    fa = db.get(FinancialAccount, st.financial_account_id)
+    old_posting = db.get(Posting, lk.posting_id)
+    group = uuid.uuid7()
+    if lk.link_kind == "created":
+        ev_id = old_posting.event_id
+        jids = select(EventJournalLink.journal_id).where(EventJournalLink.event_id == ev_id)
+        others = db.scalars(
+            select(StatementLineLink).where(
+                StatementLineLink.posting_id.in_(select(Posting.id).where(Posting.journal_id.in_(jids))),
+                StatementLineLink.statement_id != st.id,
+            )
+        ).all()
+        if others:
+            raise Conflict(
+                "evidenced_elsewhere",
+                "Another statement also points at this transaction. Correct the "
+                "row there first (unmatch it), then correct this one.",
+            )
+        db.delete(lk)
+        db.flush()
+        reverse_event(
+            db, ev_id, f"Statement correction: {reason}", ln.txn_date, correction_group_id=group, allow_reconciled=True
+        )
+    else:
+        db.delete(lk)
+        db.flush()
+        _restore_evidence(db, old_posting.id, reason)
+    with ledger.posting_source("import"):
+        ln.decision = {"action": action, "params": params, "override_reason": None}
+        if action == "attach":
+            pid = uuid.UUID(params["posting_id"])
+            _check_attach(db, st, fa, ln, pid)
+            _link(
+                db, st, ln, pid, params.get("link_kind") if params.get("link_kind") == "duplicate" else "matched", None
+            )
+            ln.event_id = db.get(Posting, pid).event_id
+        else:
+            ev = execute(db, action, params, fa, ln)
+            p = _leg(db, ev.id, fa.ledger_account_id, proposals.signed(ln))
+            _link(db, st, ln, p.id, "created", None)
+            ln.event_id = ev.id
+    audit(
+        db,
+        "statement_line_corrected",
+        line_id=ln.id,
+        old_posting_id=old_posting.id,
+        old_link=lk.link_kind,
+        new_action=action,
+        reason=reason,
+        correction_group_id=group,
+    )
+    st.ledger_check = ledger_check(db, st, fa)
+    db.flush()
+    return ln
+
+
+def _restore_evidence(db: Session, posting_id: uuid.UUID, reason: str) -> None:
+    """After unmatching: still evidenced by another statement → stays reconciled; otherwise back to unverified."""
+    still = db.scalar(select(StatementLineLink.statement_line_id).where(StatementLineLink.posting_id == posting_id))
+    ledger.add_evidence(
+        db,
+        posting_id,
+        "statement_reconciled" if still else "unverified_manual",
+        statement_line_id=still,
+        reason=f"unmatched: {reason}",
+    )

@@ -18,22 +18,26 @@ export FINSIGHT_MIGRATION_DATABASE_URL="postgresql+psycopg://finsight_owner:fins
 export FINSIGHT_SESSION_SECRET="$(python3 -c 'import secrets;print(secrets.token_hex(32))')"
 export FINSIGHT_PUBLIC_BASE_URL="http://localhost:3001" FINSIGHT_COOKIE_SECURE=false FINSIGHT_LOGIN_LOCKOUT_MIN=1
 export PYTHONPATH="$API/src"   # macOS may hide .pth files (Python 3.14 skips them)
+export FINSIGHT_UPLOAD_DIR="$(mktemp -d -t finsight-uat-uploads)"
 (cd "$API" && .venv/bin/alembic upgrade head >/dev/null && .venv/bin/finsight seed >/dev/null \
   && FINSIGHT_NEW_PASSWORD="$UAT_PASSWORD" .venv/bin/finsight set-password >/dev/null)
 
-cleanup_stale() { pkill -f "uvicorn finsight.main:app --host 127.0.0.1 --port 8001" 2>/dev/null || true; pkill -f "next dev -p 3001" 2>/dev/null || true; sleep 1; }
+WORKER_PAT="finsight.cli worker --uat"
+cleanup_stale() { pkill -f "uvicorn finsight.main:app --host 127.0.0.1 --port 8001" 2>/dev/null || true; pkill -f "next dev -p 3001" 2>/dev/null || true; pkill -f "$WORKER_PAT" 2>/dev/null || true; sleep 1; }
 cleanup_stale
 if [ "${UAT_COVERAGE:-0}" = "1" ]; then   # measure API coverage while the UI is exercised
   (cd "$API" && COVERAGE_FILE="$API/.coverage.uat" .venv/bin/coverage run --branch --source=finsight -m uvicorn finsight.main:app --host 127.0.0.1 --port 8001 >"$LOG/api.log" 2>&1) & API_PID=$!
+  (cd "$API" && COVERAGE_FILE="$API/.coverage.uat-worker" .venv/bin/coverage run --branch --source=finsight -m finsight.cli worker --uat >"$LOG/worker.log" 2>&1) & WORKER_PID=$!
 else
   (cd "$API" && .venv/bin/uvicorn finsight.main:app --host 127.0.0.1 --port 8001 >"$LOG/api.log" 2>&1) & API_PID=$!
+  (cd "$API" && .venv/bin/python -m finsight.cli worker --uat >"$LOG/worker.log" 2>&1) & WORKER_PID=$!
 fi
 (cd "$WEB" && FINSIGHT_API_INTERNAL_URL=http://127.0.0.1:8001 NEXT_DIST_DIR=.next-uat pnpm exec next dev -p 3001 >"$LOG/web.log" 2>&1) & WEB_PID=$!
-cleanup() { kill $API_PID $WEB_PID 2>/dev/null || true; pkill -INT -f "uvicorn finsight.main:app --host 127.0.0.1 --port 8001" 2>/dev/null || true; sleep 2; pkill -f "uvicorn finsight.main:app --host 127.0.0.1 --port 8001" 2>/dev/null || true; pkill -f "next dev -p 3001" 2>/dev/null || true; }
+cleanup() { kill -TERM $WORKER_PID 2>/dev/null || true; wait $WORKER_PID 2>/dev/null || true; kill $API_PID $WEB_PID 2>/dev/null || true; pkill -INT -f "uvicorn finsight.main:app --host 127.0.0.1 --port 8001" 2>/dev/null || true; sleep 2; pkill -f "uvicorn finsight.main:app --host 127.0.0.1 --port 8001" 2>/dev/null || true; pkill -f "next dev -p 3001" 2>/dev/null || true; pkill -f "$WORKER_PAT" 2>/dev/null || true; rm -rf "$FINSIGHT_UPLOAD_DIR"; }
 trap cleanup EXIT
 until curl -sf http://127.0.0.1:8001/api/v1/health >/dev/null; do sleep 1; done
 until curl -sf -o /dev/null http://localhost:3001/login; do sleep 1; done
-for p in / /setup /transactions /transactions/new /accounts /income /cards /loans /set-aside /reimbursements /commitments /settings; do
+for p in / /setup /transactions /transactions/new /accounts /income /cards /loans /set-aside /reimbursements /commitments /settings /imports; do
   curl -s -o /dev/null "http://localhost:3001$p"   # warm up dev compilation
 done
 

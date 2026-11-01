@@ -23,6 +23,9 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
+import finsight.accounts.models  # noqa: F401  (FK targets: institution, financial_account)
+import finsight.ledger.models  # noqa: F401  (posting)
+import finsight.transactions.models  # noqa: F401  (transaction_event)
 from finsight.core.db import MONEY, Base, CreatedMixin, IdMixin
 
 DOC_KINDS = ("bank_statement", "card_statement", "ewallet_statement", "payslip", "other", "unknown")

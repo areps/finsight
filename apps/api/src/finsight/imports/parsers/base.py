@@ -52,8 +52,10 @@ def is_amount(s: str) -> bool:
     return bool(_AMOUNT.match(s.replace(" ", "")))
 
 
-def money(s: str) -> Decimal:
-    """'1,234.50' → 1234.50; '(12.00)', '12.00-' and '-12.00' are negative. Never a float."""
+def money(s: str, strict: bool = True) -> Decimal:
+    """'1,234.50' → 1234.50; '(12.00)', '12.00-' and '-12.00' are negative. Never a float.
+    strict (PDF/OCR text): exactly 2 decimals, so a misread never passes as money. CSV exports often drop
+    trailing zeros ('113.5', '20'), so CSV uses strict=False: 0–2 decimals."""
     t = s.strip().replace(",", "").replace("RM", "").replace(" ", "")
     neg = False
     if t.startswith("(") and t.endswith(")"):
@@ -66,8 +68,10 @@ def money(s: str) -> Decimal:
         v = Decimal(t)
     except InvalidOperation as e:
         raise ParseError(f"not an amount: {s!r}") from e
-    if v.as_tuple().exponent != -2:
-        raise ParseError(f"amount must have exactly 2 decimals: {s!r}")
+    exp = v.as_tuple().exponent
+    if (strict and exp != -2) or (not strict and not -2 <= exp <= 0):
+        raise ParseError(f"amount must have {'exactly' if strict else 'at most'} 2 decimals: {s!r}")
+    v = v.quantize(Decimal("0.01"))
     return -v if neg else v
 
 

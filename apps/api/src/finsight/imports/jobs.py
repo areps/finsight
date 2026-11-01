@@ -228,9 +228,15 @@ def sweep(db: Session, now: datetime | None = None) -> int:
 
 
 def worker_loop(once: bool = False, idle_s: float = 2.0) -> None:
+    import finsight.models  # noqa: F401  every table registered before the first query (cf. D-10)
+
     last_sweep = 0.0
     while True:
-        did = run_one()
+        try:
+            did = run_one()
+        except Exception:  # a broken job must never stop the worker; the job keeps its lease and is retried
+            log.exception("worker iteration failed")
+            did = False
         if time.monotonic() - last_sweep > 3600:
             db = session_factory()()
             try:

@@ -4,6 +4,7 @@ import clsx from "clsx";
 import {
   CalendarClock,
   CreditCard,
+  FileUp,
   HandCoins,
   Landmark,
   LayoutDashboard,
@@ -24,6 +25,7 @@ import { Logo } from "./ui";
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/transactions", label: "Transactions", icon: ListOrdered },
+  { href: "/imports", label: "Statements & imports", icon: FileUp },
   { href: "/accounts", label: "Accounts", icon: Wallet },
   { href: "/income", label: "Income", icon: HandCoins },
   { href: "/cards", label: "Cards", icon: CreditCard },

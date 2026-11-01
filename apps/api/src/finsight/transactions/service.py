@@ -489,9 +489,19 @@ def _has_live_settlements(db: Session, event_id: uuid.UUID) -> bool:
     return any(settled_amount(db, pid) > ZERO for pid in portions)
 
 
-def reverse_event(db: Session, event_id: uuid.UUID, reason: str, on: date) -> Journal:
+def reverse_event(
+    db: Session,
+    event_id: uuid.UUID,
+    reason: str,
+    on: date,
+    *,
+    correction_group_id: uuid.UUID | None = None,
+    allow_reconciled: bool = False,
+) -> Journal:
     """INV-09c: audited mirror of every journal of the event that still counts (newest first), plus the
-    bookkeeping that depends on it (paybacks, set-aside money status, pay records, loan allocations)."""
+    bookkeeping that depends on it (paybacks, set-aside money status, pay records, loan allocations).
+    `allow_reconciled` is used ONLY by the statement correction workflow (INV-09b), always together with a
+    corrected replacement in the same correction group."""
     from finsight.commitments.service import refresh_for_journals as refresh_commitments
     from finsight.funds.service import refresh_fund_statuses
     from finsight.income.service import after_reversal as income_after
@@ -519,12 +529,14 @@ def reverse_event(db: Session, event_id: uuid.UUID, reason: str, on: date) -> Jo
     jids = _live_journals(db, event_id, roles)
     if not jids:
         raise Conflict("nothing_to_reverse", "Nothing on this transaction is left to reverse.")
-    group = uuid.uuid7()
+    group = correction_group_id or uuid.uuid7()
     touched_funds: set[uuid.UUID] = set()
     last = None
     for j in jids:
         touched_funds |= {f for (f,) in db.execute(select(Posting.fund_id).where(Posting.journal_id == j.id)) if f}
-        last = ledger.reverse_journal(db, j.id, reason, on, correction_group_id=group)
+        last = ledger.reverse_journal(
+            db, j.id, reason, on, allow_reconciled_reversal=allow_reconciled, correction_group_id=group
+        )
         link(db, event_id, last.id, "reversal")
     refresh_fund_statuses(db, touched_funds)
     refresh_commitments(db, [j.id for j in jids])

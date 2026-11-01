@@ -57,9 +57,19 @@ def normalise(desc: str) -> str:
     return re.sub(r"[^A-Z0-9]+", " ", desc.upper()).strip()
 
 
-def fingerprint(account_id: uuid.UUID | None, ln: StatementLine, ordinal: int) -> str:
-    key = f"{account_id}|{ln.txn_date}|{ln.amount}|{ln.direction}|{normalise(ln.description)}|{ordinal}"
+def fingerprint(account_id: uuid.UUID | None, ln: StatementLine) -> str:
+    """Content key of a row. Two rows with the same key are the same transaction only if their printed running
+    balances agree (when printed) — identical purchases on one day differ by balance (D-12)."""
+    key = f"{account_id}|{ln.txn_date}|{ln.amount}|{ln.direction}|{normalise(ln.description)}"
     return hashlib.sha256(key.encode()).hexdigest()
+
+
+def same_transaction(a: StatementLine, b: StatementLine) -> bool:
+    if a.fingerprint != b.fingerprint:
+        return False
+    if a.running_balance is not None and b.running_balance is not None:
+        return a.running_balance == b.running_balance
+    return True
 
 
 def signed(ln: StatementLine) -> Decimal:
@@ -68,22 +78,48 @@ def signed(ln: StatementLine) -> Decimal:
 
 
 def assign_fingerprints(st: Statement, lines: list[StatementLine]) -> None:
-    seen: dict[tuple, int] = {}
     for ln in lines:
-        k = (ln.txn_date, ln.amount, ln.direction, normalise(ln.description))
-        seen[k] = seen.get(k, 0) + 1
-        ln.fingerprint = fingerprint(st.financial_account_id, ln, seen[k])
+        ln.fingerprint = fingerprint(st.financial_account_id, ln)
 
 
-def _linked_elsewhere(db: Session, st: Statement, fp: str):
-    """A line with the same fingerprint, in another live statement, already backs a posting → duplicate (C3)."""
-    return db.execute(
+def _linked_elsewhere(db: Session, st: Statement, ln: StatementLine):
+    """→ (link, earlier line, earlier statement, certain) when this row is already evidenced by another live
+    statement (C3), else None.
+    - Running balances printed on both rows: the same transaction exactly when the balances agree.
+    - No balances to compare: the n-th identical row here is the n-th identical row there. That is certain only
+      on days the earlier statement fully covers (strictly inside its period); on its first/last day the earlier
+      statement may hold only part of that day, so the owner confirms (D-12)."""
+    olds = db.execute(
         select(StatementLineLink, StatementLine, Statement)
         .join(StatementLine, StatementLine.id == StatementLineLink.statement_line_id)
         .join(Statement, Statement.id == StatementLine.statement_id)
-        .where(StatementLine.fingerprint == fp, Statement.id != st.id, Statement.status != "rejected")
-        .limit(1)
-    ).first()
+        .where(StatementLine.fingerprint == ln.fingerprint, Statement.id != st.id, Statement.status != "rejected")
+        .order_by(Statement.created_at, StatementLine.line_no)
+    ).all()
+    if not olds:
+        return None
+    if ln.running_balance is not None and any(o.running_balance is not None for _, o, _ in olds):
+        hit = next(((lk, o, ost) for lk, o, ost in olds if o.running_balance == ln.running_balance), None)
+        return (*hit, True) if hit else None
+    mine = db.scalars(
+        select(StatementLine.id)
+        .where(
+            StatementLine.statement_id == st.id,
+            StatementLine.fingerprint == ln.fingerprint,
+            StatementLine.state != "removed",
+        )
+        .order_by(StatementLine.line_no)
+    ).all()
+    ordinal = mine.index(ln.id) + 1 if ln.id in mine else 1
+    by_stmt: dict[uuid.UUID, list] = {}
+    for row in olds:
+        by_stmt.setdefault(row[2].id, []).append(row)
+    group = max(by_stmt.values(), key=len)
+    if ordinal > len(group):
+        return None
+    lk, o, ost = group[ordinal - 1]
+    certain = bool(ost.period_start and ost.period_end and ost.period_start < ln.txn_date < ost.period_end)
+    return lk, o, ost, certain
 
 
 def candidates(db: Session, st: Statement, ln: StatementLine, fa: FinancialAccount) -> list[dict]:
@@ -107,10 +143,8 @@ def candidates(db: Session, st: Statement, ln: StatementLine, fa: FinancialAccou
         links = db.scalars(select(StatementLineLink).where(StatementLineLink.posting_id == p.id)).all()
         if any(lk.statement_id == st.id and lk.statement_line_id != ln.id for lk in links):
             continue  # another row of this statement already uses it
-        other_fps = {
-            db.get(StatementLine, lk.statement_line_id).fingerprint for lk in links if lk.statement_id != st.id
-        }
-        if other_fps and ln.fingerprint not in other_fps:
+        others = [db.get(StatementLine, lk.statement_line_id) for lk in links if lk.statement_id != st.id]
+        if others and not any(same_transaction(ln, o) for o in others):
             continue  # it is evidence for a different transaction
         ev = db.get(TransactionEvent, p.event_id) if p.event_id else None
         out.append(
@@ -158,17 +192,22 @@ def _hint(db: Session, desc: str, fa: FinancialAccount) -> tuple[str, str, dict]
 def propose(db: Session, st: Statement, ln: StatementLine, fa: FinancialAccount | None) -> dict:
     if fa is None:
         return {"action": None, "needs_decision": True, "why": "Choose which account this statement belongs to."}
-    dup = _linked_elsewhere(db, st, ln.fingerprint)
+    dup = _linked_elsewhere(db, st, ln)
     if dup:
-        lk, other, ost = dup
+        lk, other, ost, certain = dup
         ln.state = "duplicate"
+        where = (
+            f"the statement for {ost.period_start} – {ost.period_end} (page {other.page or '–'}, row {other.line_no})"
+        )
         return {
             "action": "attach",
             "params": {"posting_id": str(lk.posting_id), "link_kind": "duplicate"},
-            "needs_decision": False,
+            "needs_decision": not certain,
             "source": "duplicate",
-            "why": f"Already imported from the statement for {ost.period_start} – {ost.period_end} "
-            f"(page {other.page or '–'}, row {other.line_no}). Kept as extra evidence; nothing new is posted.",
+            "why": f"Already imported from {where}. Kept as extra evidence; nothing new is posted."
+            if certain
+            else f"Looks already imported from {where}, but identical rows on that statement's first or last day "
+            "can't be told apart without a printed balance. Confirm it's the same, or record it as separate.",
         }
     ln.state = "staged"
     cands = candidates(db, st, ln, fa)

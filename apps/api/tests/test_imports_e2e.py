@@ -678,3 +678,237 @@ def test_documents_need_a_session_and_opaque_ids(api, accts, client):  # noqa: F
         assert r.status_code == 401 and r.headers["cache-control"] == "no-store", path
     r = client.post(f"{API}/documents", files={"file": ("x.pdf", b"%PDF-1.4", "application/pdf")})
     assert r.status_code in (401, 403)
+
+
+# ------------------------------------------------------------------ E2E-13 controlled correction (INV-09b, AT-154)
+def _post_all_default(api, st):
+    st = api.get(f"/statements/{st['id']}")  # current decisions
+    for ln in st["lines"]:
+        if ln["proposal"].get("needs_decision") and not ln["decision"]:
+            api.put(
+                f"/statement-lines/{ln['id']}/decision",
+                {"action": "unknown_money" if ln["direction"] == "credit" else "spend", "params": {}},
+            )
+    return api.post(f"/statements/{st['id']}/post", {})
+
+
+@pytest.mark.req("AT-154", "INV-09b", "INV-08")
+def test_wrong_imported_row_is_corrected_by_reversal_plus_replacement(api, accts, db):
+    _, st = import_doc(api, (FIX / "reference_bank/oct_balances.csv").read_bytes(), "a.csv", account_id=accts["mb"])
+    out = _post_all_default(api, st)  # "TNG EWALLET RELOAD" wrongly posted as spending
+    row = line(out, "TNG EWALLET")
+    assert api.post(f"/transactions/{row['event_id']}/reverse", {"reason": "oops"}, expect=409)["code"] == (
+        "reconciled_cash"
+    )
+    db.expire_all()
+    mb_before, spend_before = balance(db, accts["mb"]), spending(db)
+    fixed = api.post(
+        f"/statement-lines/{row['id']}/correct",
+        {
+            "action": "ewallet_reload",
+            "params": {"other_account_id": accts["tng"]},
+            "reason": "this was a TNG reload, not spending",
+        },
+    )
+    db.expire_all()
+    new = line(fixed, "TNG EWALLET")
+    assert new["event_id"] != row["event_id"] and new["link"]["kind"] == "created"
+    assert balance(db, accts["mb"]) == mb_before  # the bank line is exactly as the statement says
+    assert spending(db) == spend_before - D(200)
+    assert balance(db, accts["tng"]) == D(10) + D(200)
+    assert fixed["ledger_check"]["status"] == "agrees"
+    old = api.get(f"/transactions/{row['event_id']}")
+    assert old["reversed"]  # history kept: original + mirror, never edited (INV-08)
+    assert integrity.run_checks(db) == []
+
+
+@pytest.mark.req("AT-154", "INV-09b", "D6")
+def test_wrong_match_is_unmatched_and_the_manual_entry_is_unverified_again(api, accts, db):
+    manual = api.post(
+        "/transactions",
+        {
+            "kind": "spend",
+            "date": "2026-10-08",
+            "amount": "143.20",
+            "from_account_id": accts["mb"],
+            "category_code": "5130",
+            "description": "AEON",
+        },
+    )
+    _, st = import_doc(api, (FIX / "reference_bank/oct_balances.csv").read_bytes(), "a.csv", account_id=accts["mb"])
+    aeon = line(st, "AEON BIG")
+    api.put(f"/statement-lines/{aeon['id']}/decision", {"action": "attach", "params": aeon["proposal"]["params"]})
+    out = _post_all_default(api, st)
+    pid = uuid.UUID(aeon["proposal"]["params"]["posting_id"])
+    assert ledger.evidence_status(db, pid) == "statement_reconciled"
+    fixed = api.post(
+        f"/statement-lines/{line(out, 'AEON BIG')['id']}/correct",
+        {"action": "spend", "params": {"category_code": "5210"}, "reason": "different purchase, same amount"},
+    )
+    db.expire_all()
+    assert ledger.evidence_status(db, pid) == "unverified_manual"
+    assert line(fixed, "AEON BIG")["event_id"] != manual["id"]
+    assert fixed["ledger_check"]["status"] == "differs"  # the manual entry is now extra; shown, never plugged
+    assert integrity.run_checks(db) == []
+
+
+@pytest.mark.req("AT-154", "INV-09c")
+def test_manual_entry_with_wrong_amount_is_replaced_in_one_correction_group(api, accts, db):
+    manual = api.post(
+        "/transactions",
+        {
+            "kind": "spend",
+            "date": "2026-10-02",
+            "amount": "25.00",
+            "from_account_id": accts["mb"],
+            "category_code": "5110",
+            "description": "Grab food",
+        },
+    )
+    _, st = import_doc(api, (FIX / "reference_bank/oct_balances.csv").read_bytes(), "a.csv", account_id=accts["mb"])
+    grab = line(st, "GRAB FOOD")
+    assert grab["proposal"]["action"] == "spend"  # 25.00 ≠ 25.50, so never proposed as a match
+    pid = (
+        manual["journals"][0]["lines"][1]["posting_id"]
+        if manual["journals"][0]["lines"][1]["account_code"] not in ("5110",)
+        else manual["journals"][0]["lines"][0]["posting_id"]
+    )
+    api.put(
+        f"/statement-lines/{grab['id']}/decision",
+        {
+            "action": "replace",
+            "params": {"posting_id": pid, "then": {"action": "spend", "params": {"category_code": "5110"}}},
+        },
+    )
+    out = _post_all_default(api, st)
+    db.expire_all()
+    assert api.get(f"/transactions/{manual['id']}")["reversed"]
+    assert code_bal(db, "5110") == D("25.50")
+    assert out["ledger_check"]["status"] == "agrees"
+    assert integrity.run_checks(db) == []
+
+
+@pytest.mark.req("C5", "AT-154")
+def test_correction_refused_while_another_statement_evidences_the_transaction(api, accts, db):
+    _, card = import_doc(api, (FIX / "reference_card/oct_text.pdf").read_bytes(), "amex.pdf")
+    decide(api, card, "PAYMENT - THANK YOU", "card_repayment", other_account_id=accts["mb"])
+    decide(api, card, "TNG DIGITAL", "ewallet_reload", other_account_id=accts["tng"])
+    api.post(f"/statements/{card['id']}/post", {})
+    _, bank = import_doc(api, (FIX / "reference_bank/oct_balances.csv").read_bytes(), "a.csv", account_id=accts["mb"])
+    pay = line(bank, "PAYMENT TO AMEX")
+    assert pay["proposal"]["action"] == "attach"  # the card statement already created the repayment (C5)
+    api.put(f"/statement-lines/{pay['id']}/decision", {"action": "attach", "params": pay["proposal"]["params"]})
+    _post_all_default(api, api.get(f"/statements/{bank['id']}"))
+    card_pay = line(api.get(f"/statements/{card['id']}"), "PAYMENT - THANK YOU")
+    r = api.post(
+        f"/statement-lines/{card_pay['id']}/correct",
+        {"action": "refund", "params": {}, "reason": "trying to change it"},
+        expect=409,
+    )
+    assert r["code"] == "evidenced_elsewhere"
+
+
+# ------------------------------------------------------------------ E2E-12 card statement → card cycle (AT-136)
+@pytest.mark.req("AT-136", "CR-001", "FR-CC-15", "FR-LED-12")
+def test_imported_card_statement_becomes_the_cycle_actuals(api, accts, db):
+    from finsight.accounts.models import ReportedFigure
+    from finsight.cards.models import CardCycle, CardCycleComponent, CardCycleRevision
+
+    manual = api.post(
+        f"/cards/{accts['amex']}/cycles",
+        {
+            "statement_date": "2026-10-25",
+            "due_date": "2026-11-15",
+            "statement_balance": "1500.00",
+            "minimum_due": "75.00",
+        },
+    )
+    _, card = import_doc(api, (FIX / "reference_card/oct_text.pdf").read_bytes(), "amex.pdf")
+    decide(api, card, "PAYMENT - THANK YOU", "card_repayment", other_account_id=accts["mb"])
+    decide(api, card, "TNG DIGITAL", "ewallet_reload", other_account_id=accts["tng"])
+    out = api.post(f"/statements/{card['id']}/post", {})
+    assert out["ledger_check"]["card_cycle"] == "recorded" and out["ledger_check"]["status"] == "agrees"
+    db.expire_all()
+    c = db.scalar(select(CardCycle).where(CardCycle.card_account_id == uuid.UUID(accts["amex"])))
+    spec = s.october_card()
+    assert (c.source, c.verified, c.statement_balance, c.minimum_due) == ("statement", True, spec.closing, D(50))
+    assert manual and db.scalar(select(func.count()).select_from(CardCycle)) == 1  # replaced, not duplicated
+    rev = db.scalar(select(CardCycleRevision).where(CardCycleRevision.card_cycle_id == c.id))
+    assert rev.previous["minimum_due"] == "75.00"  # the earlier figure (variance) is kept
+    comps = {
+        x.component: x.amount
+        for x in db.scalars(select(CardCycleComponent).where(CardCycleComponent.card_cycle_id == c.id))
+    }
+    assert comps["purchases"] == D("349.90") and comps["fees"] == D("10.00") and comps["payments"] == D(1200)
+    rf = db.scalar(select(ReportedFigure).where(ReportedFigure.source == "statement"))
+    assert rf.kind == "statement_balance" and rf.amount == spec.closing and rf.document_id is not None
+
+
+@pytest.mark.req("CR-F12")
+def test_reversed_credit_never_reduces_card_remaining_due(api, accts, db):
+    api.send("PATCH", "/settings", json={"card_remaining_due_counts_credits": True})
+    api.post(
+        f"/cards/{accts['amex']}/cycles",
+        {
+            "statement_date": "2026-10-25",
+            "due_date": "2026-11-15",
+            "statement_balance": "1500.00",
+            "minimum_due": "75.00",
+        },
+    )
+    before = api.get(f"/cards/{accts['amex']}")
+    ref = api.post(
+        "/transactions",
+        {
+            "kind": "refund",
+            "date": "2026-10-27",
+            "amount": "100.00",
+            "to_account_id": accts["amex"],
+            "description": "Refund",
+        },
+    )
+    with_refund = api.get(f"/cards/{accts['amex']}")
+    api.post(f"/transactions/{ref['id']}/reverse", {"reason": "refund bounced"})
+    after = api.get(f"/cards/{accts['amex']}")
+    due = lambda v: [c["remaining_due"] for c in v["cycles"]]  # noqa: E731
+    assert due(with_refund) != due(before)  # the option is read (it was ignored before CR-F12)
+    assert due(after) == due(before)  # and a reversed refund no longer reduces what's due
+
+
+@pytest.mark.req("D-12", "C3", "INV-02")
+def test_identical_rows_on_a_boundary_day_without_balances_are_never_silently_dropped(api, accts, db):
+    """Two identical RM12.00 coffees on 10 Oct: the first export ends on 10 Oct with one of them, the second
+    starts on 10 Oct with the other. Without printed balances the second can't be proven a duplicate."""
+    coffee = lambda: s.Row(OCT(10), "ZUS COFFEE", D(12), "debit")  # noqa: E731
+    a = s.Spec(rows=[s.Row(OCT(9), "AEON", D(30), "debit"), coffee()], opening=D(0), period_start=OCT(9),
+               period_end=OCT(10))
+    b = s.Spec(rows=[coffee(), s.Row(OCT(11), "SHELL", D(50), "debit")], opening=D(0), period_start=OCT(10),
+               period_end=OCT(11))
+    _, sa = import_doc(api, s.bank_csv(a, balances=False), "a.csv", account_id=accts["cimb"])
+    for ln in sa["lines"]:
+        api.put(f"/statement-lines/{ln['id']}/decision", {"action": "spend", "params": {}})
+    api.post(f"/statements/{sa['id']}/post", {"confirm_unanchored": True})
+    _, sb = import_doc(api, s.bank_csv(b, balances=False), "b.csv", account_id=accts["cimb"])
+    c = line(sb, "ZUS COFFEE")
+    assert c["state"] == "duplicate" and c["proposal"]["needs_decision"]  # asked, not assumed
+    assert "can't be told apart" in c["proposal"]["why"]
+    # the owner knows it was a second coffee
+    api.put(f"/statement-lines/{c['id']}/decision",
+            {"action": "spend", "params": {}, "override_reason": "second coffee for a colleague"})
+    api.put(f"/statement-lines/{line(sb, 'SHELL')['id']}/decision", {"action": "spend", "params": {}})
+    api.post(f"/statements/{sb['id']}/post", {"confirm_unanchored": True})
+    db.expire_all()
+    assert balance(db, accts["cimb"]) == D(500) - D(30) - D(12) - D(12) - D(50)
+
+
+@pytest.mark.req("D-12", "C3")
+def test_identical_rows_with_different_balances_are_different_transactions(api, accts, db):
+    a = s.Spec(rows=[s.Row(OCT(10), "ZUS COFFEE", D(12), "debit")], opening=D(100), period_start=OCT(1),
+               period_end=OCT(10))
+    b = s.Spec(rows=[s.Row(OCT(10), "ZUS COFFEE", D(12), "debit")], opening=D(88), period_start=OCT(10),
+               period_end=OCT(20))
+    _, sa = import_doc(api, s.bank_csv(a), "a.csv", account_id=accts["cimb"])
+    api.put(f"/statement-lines/{sa['lines'][0]['id']}/decision", {"action": "spend", "params": {}})
+    api.post(f"/statements/{sa['id']}/post", {})
+    _, sb = import_doc(api, s.bank_csv(b), "b.csv", account_id=accts["cimb"])
+    assert sb["lines"][0]["state"] == "staged"  # balance 76.00 ≠ 88.00: a second coffee, not a duplicate
