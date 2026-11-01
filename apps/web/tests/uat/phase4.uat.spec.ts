@@ -153,9 +153,9 @@ test("UAT-P4-08 · debt calendar lists each obligation once, instalments stay in
   await expect(page.getByText("P4 Card: minimum (Estimate)").first()).toBeVisible();
   await expect(page.getByText("P4 SLoan repayment").first()).toBeVisible();
   await expect(page.getByText("Instalments already inside your card payments")).toBeVisible();
-  await expect(page.getByText("P4 Laptop (EPP)").first()).toBeVisible();
+  await expect(page.getByText("P4 Card: P4 Laptop").first()).toBeVisible();
   // the EPP instalment is never listed as its own payment line
-  await expect(page.locator("li").filter({ hasText: "P4 Laptop (EPP)" }).filter({ hasText: /confirmed|estimated/ })).toHaveCount(0);
+  await expect(page.locator("li").filter({ hasText: "P4 Laptop" })).toHaveCount(0);
   await expect(page.getByText("Next salary:")).toBeVisible();
 });
 
