@@ -1,6 +1,5 @@
-Finsight local verification — 2026-11-01 14:22 +08 — commit 64f6f73+uncommitted
+Finsight local verification — 2026-11-01 15:48 +08 — commit 825c580+uncommitted
 Hypothesis examples per property test: 300
-PASS  Secrets / real-data scan  (secrets.txt)
 PASS  Backend lint (ruff)  (ruff.txt)
 PASS  Backend tests + properties (pytest)  (pytest-coverage.txt)
 PASS  Local OCR end to end (mandatory)  (ocr.txt)
@@ -14,4 +13,5 @@ PASS  Web production build  (web-build.txt)
 PASS  Security: pnpm audit  (pnpm-audit.txt)
 PASS  Browser UAT (Playwright)  (uat.txt)
 PASS  Coverage (pytest + UAT combined)  (coverage-combined.txt)
+PASS  Secrets / real-data scan  (secrets.txt)
 RESULT: all checks passed
