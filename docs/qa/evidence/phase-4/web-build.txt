@@ -1,0 +1,49 @@
+
+> finsight-web@0.1.0 build /Users/arifafeef/dev/finsight/.claude/worktrees/agent-af69d92f6e21a1bf2/apps/web
+> next build
+
+   ▲ Next.js 15.5.28
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 5.8s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/20) ...
+   Generating static pages (5/20) 
+   Generating static pages (10/20) 
+   Generating static pages (15/20) 
+ ✓ Generating static pages (20/20)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    6.55 kB         114 kB
+├ ○ /_not-found                            996 B         103 kB
+├ ○ /accounts                            2.64 kB         114 kB
+├ ƒ /accounts/[id]                       4.67 kB         112 kB
+├ ○ /bnpl                                4.05 kB         110 kB
+├ ○ /cards                               5.72 kB         112 kB
+├ ○ /commitments                         5.26 kB         112 kB
+├ ○ /debt-calendar                       6.81 kB         109 kB
+├ ○ /imports                              3.6 kB         115 kB
+├ ƒ /imports/[id]                        7.82 kB         119 kB
+├ ƒ /imports/payslips/[id]                5.8 kB         113 kB
+├ ○ /income                              6.28 kB         113 kB
+├ ○ /instalments                         4.71 kB         111 kB
+├ ○ /loans                               6.22 kB         113 kB
+├ ○ /login                               11.6 kB         114 kB
+├ ○ /reimbursements                      4.45 kB         112 kB
+├ ○ /set-aside                            4.8 kB         111 kB
+├ ○ /settings                            7.63 kB         110 kB
+├ ○ /setup                               3.99 kB         115 kB
+├ ○ /transactions                        2.79 kB         114 kB
+└ ○ /transactions/new                    4.88 kB         116 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/199-692e92245bf10382.js       46.1 kB
+  ├ chunks/a3de75b7-8046358b3d4b65cb.js  54.2 kB
+  └ other shared chunks (total)          1.92 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
