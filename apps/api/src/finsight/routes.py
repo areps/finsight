@@ -6,9 +6,11 @@ Every route requires a session, and CSRF on writes (each module router carries `
 from fastapi import APIRouter
 
 from finsight.accounts.router import router as accounts
+from finsight.bnpl.router import router as bnpl
 from finsight.cards.router import router as cards
 from finsight.cards.router_p4 import router as cards_p4
 from finsight.commitments.router import router as commitments
+from finsight.debtcal.router import router as debtcal
 from finsight.funds.router import router as funds
 from finsight.imports.router import router as imports
 from finsight.income.router import router as income
@@ -36,6 +38,8 @@ for r in (
     reports,
     imports,
     statutory,
+    bnpl,
+    debtcal,
 ):
     router.include_router(r)
 
