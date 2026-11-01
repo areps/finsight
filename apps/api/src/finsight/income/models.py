@@ -63,6 +63,8 @@ class IncomeLine(IdMixin, Base):
     side: Mapped[str] = mapped_column(String(24))
     amount: Mapped[Decimal] = mapped_column(MONEY)
     label: Mapped[str | None] = mapped_column(Text)
+    # FR-INC-08: zakat via payroll — tax-rebate eligible? null = not confirmed by the owner (never assumed)
+    rebate_eligible: Mapped[bool | None] = mapped_column()
     __table_args__ = (
         CheckConstraint(
             "side in ('earning','employee_deduction','employer_contribution','other')", name="ck_income_line_side"

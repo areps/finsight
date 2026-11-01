@@ -29,8 +29,8 @@ class SamplesNotPrivate(Exception):
 def guard_private(root: Path = ROOT) -> None:
     """Refuse to run if any sample could reach git (tracked, staged, or not ignored)."""
     rel = root.relative_to(REPO)
-    tracked = subprocess.run(
-        ["git", "-C", str(REPO), "ls-files", "--", str(rel)],  # noqa: S603, S607
+    tracked = subprocess.run(  # noqa: S603 - fixed git arguments, paths we built
+        ["git", "-C", str(REPO), "ls-files", "--", str(rel)],  # noqa: S607
         capture_output=True,
         text=True,
         check=False,
@@ -39,8 +39,8 @@ def guard_private(root: Path = ROOT) -> None:
         raise SamplesNotPrivate(f"git tracks files under {rel}: {tracked.splitlines()[:3]} — remove them from git.")
     probe = str(rel / "probe.pdf")
     ignored = (
-        subprocess.run(
-            ["git", "-C", str(REPO), "check-ignore", "-q", probe],  # noqa: S603, S607
+        subprocess.run(  # noqa: S603 - fixed git arguments, paths we built
+            ["git", "-C", str(REPO), "check-ignore", "-q", probe],  # noqa: S607
             check=False,
         ).returncode
         == 0

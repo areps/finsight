@@ -318,6 +318,12 @@ function LinePanel({ l, s, run }: { l: Line; s: any; run: (fn: () => Promise<any
       <Row label="Description" value={l.description} />
       <Row label={l.direction === "debit" ? "Money out" : "Money in"} value={<Money value={l.amount} />} />
       {l.running_balance && <Row label="Balance printed" value={<Money value={l.running_balance} />} />}
+      {(l as any).original_currency && (
+        <Row
+          label="Foreign amount"
+          value={`${(l as any).original_currency} ${(l as any).original_amount} · rate ${(l as any).fx_rate_derived} (derived from the statement)`}
+        />
+      )}
       {l.raw_text && <p className="mt-1 rounded bg-surface-2 px-2 py-1 font-mono text-xs text-muted">{l.raw_text}</p>}
       {l.edited && l.extracted && (
         <p className="mt-1 text-xs text-muted">

@@ -193,6 +193,10 @@ def line_out(db, ln: StatementLine) -> dict:
         "line_type": ln.line_type,
         "original_currency": ln.original_currency,
         "original_amount": ln.original_amount,
+        # FR-FX-01/02: rate derived from the statement's own figures (settled MYR ÷ original), never a market rate
+        "fx_rate_derived": str((ln.amount / ln.original_amount).quantize(Decimal("0.0001")))
+        if ln.original_amount
+        else None,
         "tier": ln.tier,
         "state": ln.state,
         "edited": ln.edited,
@@ -385,6 +389,7 @@ def import_settings(db: DB):
     return {
         "ai_allowed": ai.ai_allowed(db),
         "unknown_layout_ai": ai.unknown_layout_mode(db),
+        "ai_usage": ai.usage_this_month(db),
         "remember_password_available": passwords.available(),
         "max_mb": files.MAX_BYTES // (1024 * 1024),
         "max_pages": files.MAX_PAGES,
@@ -488,3 +493,12 @@ def reject_payslip(ps_id: uuid.UUID, body: RejectIn, db: DB):
     from finsight.imports import payslips
 
     return payslip_out(db, payslips.reject(db, payslips.get(db, ps_id), body.reason))
+
+
+@router.get("/data/completeness")
+def data_completeness(db: DB):
+    """FR-DATA-01..04: per account latest statement, missing periods, verified-as-of, pending review."""
+    from finsight.core.clock import today
+    from finsight.imports.completeness import overview
+
+    return overview(db, today())

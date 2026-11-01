@@ -105,8 +105,13 @@ def align_duplicates(db: Session, st: Statement, lines: list[StatementLine]):
         )
     ).all()
     for a in earlier:
-        a_lines = list(db.scalars(select(StatementLine).where(
-            StatementLine.statement_id == a.id, StatementLine.state != "removed").order_by(StatementLine.line_no)))
+        a_lines = list(
+            db.scalars(
+                select(StatementLine)
+                .where(StatementLine.statement_id == a.id, StatementLine.state != "removed")
+                .order_by(StatementLine.line_no)
+            )
+        )
         if not a_lines or a.opening_balance is None or any(x.running_balance is None for x in a_lines):
             continue
         aligned.add(a.id)
@@ -247,9 +252,7 @@ def _hint(db: Session, desc: str, fa: FinancialAccount) -> tuple[str, str, dict]
     return None
 
 
-def propose(
-    db: Session, st: Statement, ln: StatementLine, fa: FinancialAccount | None, alignment=None
-) -> dict:
+def propose(db: Session, st: Statement, ln: StatementLine, fa: FinancialAccount | None, alignment=None) -> dict:
     if fa is None:
         return {"action": None, "needs_decision": True, "why": "Choose which account this statement belongs to."}
     dup = None

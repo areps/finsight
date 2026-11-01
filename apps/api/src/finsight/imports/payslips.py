@@ -364,10 +364,37 @@ def refresh(db, ps):
         checks.append(Check("income_source", "fail", "Choose which income source (employer) this payslip is for."))
     if ps.period_start is None or ps.period_end is None:
         checks.append(Check("pay_period", "fail", "The pay period wasn't read; enter it."))
+    checks += statutory_checks(db, ps)
     ps.validation = report(checks)
     ps.readiness = "failed" if readiness(checks) == "failed" else "ready"  # a payslip always prints its net
     db.flush()
     return ps
+
+
+STATUS_MAP = {"ok": "pass", "check_with_hr": "warn", "not_checked": "n/a"}
+
+
+def statutory_checks(db, ps) -> list[Check]:
+    """FR-INC-11 (warn-only): payslip statutory lines vs LOADED official rules for the pay date. Never blocks
+    posting and never changes a payslip value; unloaded rules show as "not checked" (FR-STAT-04)."""
+    from finsight.income.service import status_on
+    from finsight.statutory.service import cross_check
+
+    if ps.income_source_id is None or ps.period_end is None:
+        return []
+    st = status_on(db, ps.income_source_id, ps.period_end)
+    items = items_of(db, ps)
+    amounts = {i.type: i.amount for i in items if i.side == "employee_deduction" and i.type}
+    gross = sum((i.amount for i in items if i.side == "earning"), ZERO)
+    found = cross_check(
+        db,
+        on=ps.period_end,
+        wage=gross,
+        items=amounts,
+        worker_status=st.worker_status if st else "unknown",
+        participation=st.skbbk_participation if st else "unknown",
+    )
+    return [Check(f"statutory_{f.item}", STATUS_MAP[f.status], f.detail) for f in found]
 
 
 def get(db, ps_id):
@@ -478,6 +505,21 @@ def post(db, ps):
             )
         else:
             rec = income.add_breakdown(db, rec.id, bd)
+    from finsight.statutory.service import infer_skbbk_participation
+
+    inferred = infer_skbbk_participation(
+        db, ps.income_source_id, ps.period_start, any(i.type == "skbbk" and i.amount > 0 for i in items)
+    )
+    if inferred:
+        from finsight.imports.service import audit
+
+        audit(
+            db,
+            "skbbk_participation_inferred",
+            income_source_id=ps.income_source_id,
+            value=inferred,
+            effective_from=ps.period_start,
+        )
     ps.status, ps.income_record_id, ps.posted_at = "posted", rec.id, _now()
     doc = db.get(Document, ps.document_id)
     doc.status = "posted"

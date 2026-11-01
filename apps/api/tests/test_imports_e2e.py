@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy import func, select
 
 from finsight.imports import jobs
-from finsight.imports.models import Document, ImportJob, StatementLineLink
+from finsight.imports.models import Document, ImportJob, Statement, StatementLineLink
 from finsight.ledger import service as ledger
 from finsight.ledger.models import Posting
 from finsight.reports import integrity
@@ -936,6 +936,7 @@ def test_foreign_card_row_posts_settled_myr_and_fx_fee_separately(api, accts, db
     _, st = import_doc(api, s.render(spec), "fx.pdf")
     amz, fee = line(st, "AMAZON"), line(st, "FX FEE")
     assert (amz["original_currency"], amz["original_amount"], amz["amount"]) == ("USD", "10.00", "47.20")
+    assert amz["fx_rate_derived"] == "4.7200"  # from the statement's own figures, never a market rate
     assert fee["line_type"] == "fx_fee" and fee["proposal"]["action"] == "charge"
     assert fee["proposal"]["params"]["account_code"] == "5960"
     api.post(f"/statements/{st['id']}/post", {})
@@ -984,3 +985,59 @@ def test_repeated_purchase_at_the_same_balance_is_not_a_duplicate(api, db, overl
             assert sum(1 for ln in out["lines"] if ln["link"]["kind"] == "duplicate") == overlap
     db.expire_all()
     assert balance(db, acct) == full.closing == D("-0.01")
+
+
+@pytest.mark.req("NFR-AI-04", "NFR-AI-03")
+def test_ai_result_is_cached_and_never_resent(api, accts, ai_on, db):
+    est = s.october_bank()
+    stub = StubProvider(
+        {
+            "statement_type": "bank",
+            "account_masked": "1234",
+            "period_start": "2026-10-01",
+            "period_end": "2026-10-31",
+            "opening_balance": str(est.opening),
+            "closing_balance": str(est.closing),
+            "lines": [
+                {
+                    "txn_date": r.on.isoformat(),
+                    "description": r.desc,
+                    "amount": str(r.amount),
+                    "direction": r.direction,
+                    "page": 1,
+                }
+                for r in est.rows
+            ],
+        }
+    )
+    ai_on.set_provider_for_tests(stub)
+    doc, _ = import_doc(api, (FIX / "faults/bank_layout_drift.pdf").read_bytes(), "drift.pdf")
+    api.post(f"/documents/{doc['id']}/ai-consent", {"approve": True})
+    work()
+    assert stub.calls == 1
+    usage = api.get("/imports/settings")["ai_usage"]
+    assert usage["tokens"] == 1200 and usage["cap"] == 2000000 and usage["cost_usd"] is None  # no guessed prices
+    # the owner retries the document: the cached result is reused, nothing is sent again
+    d = db.get(Document, uuid.UUID(doc["id"]))
+    for st in db.scalars(select(Statement).where(Statement.document_id == d.id)):
+        db.delete(st)
+    d.status = "uploaded"
+    db.add(ImportJob(document_id=d.id, stage="ai_extract"))
+    db.commit()
+    work()
+    assert stub.calls == 1 and api.get(f"/documents/{doc['id']}")["status"] == "staged"
+
+
+@pytest.mark.req("NFR-AI-03")
+def test_monthly_ai_cap_stops_calls(api, accts, ai_on):
+    stub = StubProvider({"statement_type": "bank", "lines": []})
+    ai_on.set_provider_for_tests(stub)
+    api.send("PATCH", "/settings", json={"ai_monthly_token_cap": 0})
+    doc, _ = import_doc(api, (FIX / "faults/bank_layout_drift.pdf").read_bytes(), "drift.pdf")
+    api.post(f"/documents/{doc['id']}/ai-consent", {"approve": True})
+    work()
+    d = api.get(f"/documents/{doc['id']}")
+    assert stub.calls == 0 and (d["status"], d["error_code"]) == ("needs_manual", "ai_cap_reached")
+    assert (
+        api.send("PATCH", "/settings", json={"ai_monthly_token_cap": "lots"}, expect=422)["code"] == "setting_invalid"
+    )

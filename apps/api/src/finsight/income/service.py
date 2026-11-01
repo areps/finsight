@@ -364,6 +364,24 @@ def link_deposit(db: Session, record_id: uuid.UUID, deposit: dict) -> IncomeReco
     return rec
 
 
+def confirm_zakat_rebate(db: Session, record_id: uuid.UUID, eligible: bool) -> IncomeRecord:
+    """FR-INC-08: the owner confirms whether payroll zakat counts for the tax rebate (BR-TAX-06). Never inferred."""
+    rec = db.get(IncomeRecord, record_id)
+    if rec is None:
+        raise NotFound("income_record_not_found", "That income record doesn't exist.")
+    lines = db.scalars(
+        select(IncomeLine).where(
+            IncomeLine.income_record_id == rec.id, IncomeLine.line_type == "zakat", IncomeLine.revision == rec.revision
+        )
+    ).all()
+    if not lines:
+        raise Unprocessable("no_zakat", "This pay record has no zakat deduction.")
+    for ln in lines:
+        ln.rebate_eligible = eligible
+    db.flush()
+    return rec
+
+
 def record_view(db: Session, rec: IncomeRecord) -> dict:
     lines = db.scalars(
         select(IncomeLine).where(IncomeLine.income_record_id == rec.id, IncomeLine.revision == rec.revision)
@@ -383,7 +401,15 @@ def record_view(db: Session, rec: IncomeRecord) -> dict:
         "deposit_amount": rec.deposit_amount,
         "revision": rec.revision,
         "unexplained_difference": unexplained,
-        "lines": [{"type": x.line_type, "side": x.side, "amount": x.amount} for x in ded],
+        "lines": [
+            {
+                "type": x.line_type,
+                "side": x.side,
+                "amount": x.amount,
+                **({"rebate_eligible": x.rebate_eligible} if x.line_type == "zakat" else {}),
+            }
+            for x in ded
+        ],
     }
 
 

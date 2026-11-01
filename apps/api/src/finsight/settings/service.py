@@ -11,8 +11,9 @@ from finsight.settings.models import DEFAULTS, ONBOARDING_STEPS, AppSetting, Onb
 def seed_all(db: Session) -> int:
     from finsight.accounts.service import seed_institutions
     from finsight.ledger.service import seed_chart
+    from finsight.statutory.service import seed_rules
 
-    n = seed_chart(db) + seed_institutions(db)
+    n = seed_chart(db) + seed_institutions(db) + seed_rules(db)
     have = {s for (s,) in db.execute(select(OnboardingState.step))}
     for step in ONBOARDING_STEPS:
         if step not in have:
@@ -53,6 +54,8 @@ def patch_settings(db: Session, changes: dict) -> dict:
             raise Unprocessable("setting_invalid", f"{k} must be true or false.")
         if k == "theme" and v not in ("system", "light", "dark"):
             raise Unprocessable("setting_invalid", "Theme is 'system', 'light' or 'dark'.")
+        if k == "ai_monthly_token_cap" and (isinstance(v, bool) or not isinstance(v, int) or v < 0):
+            raise Unprocessable("setting_invalid", "Monthly AI token cap is a whole number (0 = no AI calls).")
         if k == "unknown_layout_ai" and v not in ("ask", "auto"):
             raise Unprocessable("setting_invalid", "Unknown layouts: 'ask' or 'auto'.")
         if k == "ai_enabled" and v and not ai_available_on_server():

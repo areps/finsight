@@ -63,6 +63,10 @@ def account_out(db: Session, fa: FinancialAccount) -> dict:
         out["set_aside"] = out["balance"] - free
     if fa.kind == "loan":
         out["loan"] = loans.loan_view(db, fa)
+    if fa.kind in ("bank", "ewallet", "credit_card"):  # FR-DATA-01/02: freshness and statement-verified status
+        from finsight.imports.completeness import account_status
+
+        out["data"] = account_status(db, fa, today())
     if fa.kind == "credit_card":
         p = db.get(CreditCardProfile, fa.id)
         out["card"] = (

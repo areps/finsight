@@ -148,14 +148,61 @@ def profile_for(st: ExtractedStatement) -> Profile:
     )
 
 
+def usage_this_month(db: Session) -> dict:
+    """NFR-AI-03: tokens used by T3 jobs this calendar month (server time zone), the cap, and cost if priced."""
+    from decimal import Decimal
+
+    from sqlalchemy import func, select
+
+    from finsight.core.clock import today
+
+    start = today().replace(day=1)
+    tin, tout = db.execute(
+        select(
+            func.coalesce(func.sum(ImportJob.ai_tokens_in), 0), func.coalesce(func.sum(ImportJob.ai_tokens_out), 0)
+        ).where(ImportJob.created_at >= start)
+    ).one()
+    s = get_settings()
+    cost = None
+    if s.ai_price_input_per_mtok and s.ai_price_output_per_mtok:
+        cost = str(
+            (Decimal(tin) * Decimal(s.ai_price_input_per_mtok) + Decimal(tout) * Decimal(s.ai_price_output_per_mtok))
+            / Decimal(1_000_000)
+        )
+    cap = int(get_setting(db, "ai_monthly_token_cap") or 0)
+    return {
+        "tokens_in": int(tin),
+        "tokens_out": int(tout),
+        "tokens": int(tin) + int(tout),
+        "cap": cap,
+        "cost_usd": cost,
+        "model": s.ai_extraction_model,
+    }
+
+
 def process(db: Session, doc: Document, job: ImportJob) -> None:
     from finsight.imports import service
 
     _may_send(doc, db)
-    provider = _provider(db)
-    data = files.read(doc.work_key or doc.storage_key)  # decrypted pages only; the PDF password is never sent
     if doc.mime == "text/csv":
         raise Unprocessable("ai_not_for_csv", "CSV files are read locally only.")
+    if doc.ai_result:  # NFR-AI-04: already extracted once — reuse, never re-send the document
+        st = ExtractedStatement.model_validate(doc.ai_result)
+        service.stage(db, doc, st, profile_for(st), "T3")
+        doc.tier, doc.status = "T3", "staged"
+        db.flush()
+        return
+    used = usage_this_month(db)
+    if used["tokens"] >= used["cap"]:
+        doc.status, doc.error_code = "needs_manual", "ai_cap_reached"
+        doc.error_detail = (
+            f"This month's AI limit ({used['cap']:,} tokens) is reached, so nothing was sent. "
+            "Enter the rows by hand, or raise the limit in Settings."
+        )
+        db.flush()
+        return
+    provider = _provider(db)
+    data = files.read(doc.work_key or doc.storage_key)  # decrypted pages only; the PDF password is never sent
     st = None
     for _attempt in range(2):  # invalid structured output → one retry, then manual (AT-23/24)
         raw, usage = provider.extract_statement(data, doc.mime)
@@ -170,8 +217,10 @@ def process(db: Session, doc: Document, job: ImportJob) -> None:
     doc.tier = "T3"
     if st is None:
         doc.status = "needs_manual"
+        doc.ai_consent = "none"  # sending it again needs a fresh, explicit approval
         db.flush()
         return
+    doc.ai_result = st.model_dump(mode="json")
     service.stage(db, doc, st, profile_for(st), "T3")  # reviewed like any other statement; never trusted
     doc.status = "staged"
     db.flush()

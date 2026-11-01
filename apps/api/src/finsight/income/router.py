@@ -166,6 +166,15 @@ def link_deposit(record_id: uuid.UUID, body: DepositIn, db: DB):
     return income.record_view(db, rec)
 
 
+class ZakatIn(In):
+    rebate_eligible: bool
+
+
+@router.post("/income-records/{record_id}/zakat")
+def confirm_zakat(record_id: uuid.UUID, body: ZakatIn, db: DB):
+    return income.record_view(db, income.confirm_zakat_rebate(db, record_id, body.rebate_eligible))
+
+
 @router.get("/income-records")
 def list_records(db: DB, source_id: uuid.UUID | None = None):
     q = select(IncomeRecord).order_by(IncomeRecord.pay_period_start.desc())

@@ -89,6 +89,7 @@ class Document(IdMixin, Base):
     ai_consent: Mapped[str] = mapped_column(String(16), default="none")
     ai_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ai_calls: Mapped[int] = mapped_column(Integer, default=0)
+    ai_result: Mapped[dict | None] = mapped_column(JSONB)  # NFR-AI-04: validated T3 output, reused, never re-sent
     error_code: Mapped[str | None] = mapped_column(String(48))
     error_detail: Mapped[str | None] = mapped_column(Text)
     notes: Mapped[dict] = mapped_column(JSONB, default=dict)

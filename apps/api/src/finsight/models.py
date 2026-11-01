@@ -9,4 +9,5 @@ from finsight.income.models import *  # noqa: F403
 from finsight.ledger.models import *  # noqa: F403
 from finsight.security.models import *  # noqa: F403
 from finsight.settings.models import *  # noqa: F403
+from finsight.statutory.models import *  # noqa: F403
 from finsight.transactions.models import *  # noqa: F403

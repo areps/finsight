@@ -81,7 +81,7 @@ export default function Income() {
         <Card title="How salary is treated">
           <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
             <li>Your EPF contribution goes to your retirement savings, not spending.</li>
-            <li>PCB is tax withheld — not a refund you're owed.</li>
+            <li>PCB is tax withheld — not a refund you're owed, and not your final tax: that is set by your annual assessment.</li>
             <li>Employer contributions never count as take-home pay.</li>
             <li>Adding a payslip later never changes the bank deposit.</li>
           </ul>
@@ -100,7 +100,23 @@ export default function Income() {
               <Row label="Take-home (received)" value={<Money value={r.deposit_amount ?? r.net_amount} className="font-semibold" />} />
               {r.gross_amount && <Row label="Gross" value={<Money value={r.gross_amount} />} />}
               {deductions.map((d: any) => (
-                <Row key={d.type} label={DED.find((x) => x[0] === d.type)?.[1] ?? d.type} value={<Money value={`-${d.amount}`} />} />
+                <div key={d.type}>
+                  <Row label={DED.find((x) => x[0] === d.type)?.[1] ?? d.type} value={<Money value={`-${d.amount}`} />} />
+                  {d.type === "zakat" && (
+                    <label className="flex items-center gap-2 pb-1 text-xs text-muted">
+                      <input
+                        type="checkbox"
+                        checked={d.rebate_eligible === true}
+                        onChange={(e) =>
+                          api(`/income-records/${r.id}/zakat`, { method: "POST", body: { rebate_eligible: e.target.checked } }).then(() => records.reload())
+                        }
+                      />
+                      {d.rebate_eligible === null || d.rebate_eligible === undefined
+                        ? "Counts for the zakat tax rebate? (not confirmed yet)"
+                        : "Counts for the zakat tax rebate (confirmed by you)"}
+                    </label>
+                  )}
+                </div>
               ))}
               {earnings.length > 1 && (
                 <details className="text-xs text-muted">

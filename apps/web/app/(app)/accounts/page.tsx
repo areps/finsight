@@ -5,7 +5,7 @@ import { useState } from "react";
 import { AccountForm } from "@/components/account-form";
 import { useAccounts } from "@/components/pickers";
 import { Button, Card, Empty, Modal, Money, PageHeader } from "@/components/ui";
-import { isZero, KIND_LABEL } from "@/lib/format";
+import { isZero, KIND_LABEL, shortDate } from "@/lib/format";
 
 const GROUPS = [
   ["Bank", ["bank"]],
@@ -39,6 +39,14 @@ export default function Accounts() {
                           {a.masked_number ? ` ••${a.masked_number}` : ""}
                           {a.spendable_balance && !isZero((a as any).set_aside) ? " · some money set aside" : ""}
                         </p>
+                        {(a as any).data && (
+                          <p className={`text-xs ${(a as any).data.level === "current" ? "text-muted" : "text-warn"}`}>
+                            {(a as any).data.verified_as_of ? `Statement-verified to ${shortDate((a as any).data.verified_as_of)}` : "Not statement-verified"}
+                            {" · "}
+                            {(a as any).data.freshness}
+                            {(a as any).data.missing_periods?.length ? ` · ${(a as any).data.missing_periods.length} missing period(s)` : ""}
+                          </p>
+                        )}
                       </div>
                       <div className="text-right">
                         <Money value={a.balance} className="font-semibold" />

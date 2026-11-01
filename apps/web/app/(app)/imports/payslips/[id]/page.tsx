@@ -28,7 +28,7 @@ const TYPES: Record<string, [string, string][]> = {
     ["socso", "SOCSO"],
     ["skbbk", "Lindung 24 Jam (SKBBK)"],
     ["eis", "EIS"],
-    ["pcb", "PCB / income tax withheld"],
+    ["pcb", "PCB / income tax withheld (not final tax)"],
     ["zakat", "Zakat"],
     ["advance_recovery", "Salary advance recovery"],
     ["other_deduction", "Other deduction"],

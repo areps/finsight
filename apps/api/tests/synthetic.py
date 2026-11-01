@@ -340,12 +340,15 @@ def payslip_pdf(p: Payslip) -> bytes:
     pdf.text(40, 50, "PAYSLIP (SYNTHETIC)")
     pdf.set_font("Helvetica", size=9)
     y = 70
-    for s in (f"Employer: {p.employer_name}", "Employee: SYNTHETIC EMPLOYEE",
-              f"Pay Period: {_fmt(p.period_start)} - {_fmt(p.period_end)}", f"Pay Date: {_fmt(p.pay_date)}"):
+    for s in (
+        f"Employer: {p.employer_name}",
+        "Employee: SYNTHETIC EMPLOYEE",
+        f"Pay Period: {_fmt(p.period_start)} - {_fmt(p.period_end)}",
+        f"Pay Date: {_fmt(p.pay_date)}",
+    ):
         pdf.text(40, y, s)
         y += 14
-    for title, rows in (("EARNINGS", p.earnings), ("DEDUCTIONS", p.deductions),
-                        ("EMPLOYER CONTRIBUTIONS", p.employer)):
+    for title, rows in (("EARNINGS", p.earnings), ("DEDUCTIONS", p.deductions), ("EMPLOYER CONTRIBUTIONS", p.employer)):
         y += 8
         pdf.set_font("Helvetica", "B", 9)
         pdf.text(40, y, title)
@@ -356,8 +359,11 @@ def payslip_pdf(p: Payslip) -> bytes:
             _right(pdf, 400, y, _amt(amt))
             y += 14
     y += 10
-    for s in (f"Gross Pay: {_amt(p.gross)}", f"Total Deductions: {_amt(p.total_deductions)}",
-              f"Net Pay: {_amt(p.net)}"):
+    for s in (
+        f"Gross Pay: {_amt(p.gross)}",
+        f"Total Deductions: {_amt(p.total_deductions)}",
+        f"Net Pay: {_amt(p.net)}",
+    ):
         pdf.text(40, y, s)
         y += 14
     for k, label in (("gross", "YTD Gross"), ("employee_epf", "YTD EPF"), ("pcb", "YTD PCB")):
@@ -370,7 +376,9 @@ def payslip_pdf(p: Payslip) -> bytes:
 def september_payslip(**kw) -> Payslip:
     """Figures are synthetic and NOT checked against statutory tables (FR-STAT rows unverified, OI-14)."""
     args = dict(
-        period_start=date(2026, 9, 1), period_end=date(2026, 9, 30), pay_date=date(2026, 9, 28),
+        period_start=date(2026, 9, 1),
+        period_end=date(2026, 9, 30),
+        pay_date=date(2026, 9, 28),
         earnings=[("Basic Salary", D("5900.00")), ("Transport Allowance", D("300.00"))],
         deductions=[("EPF", D("682.00")), ("SOCSO", D("29.75")), ("EIS", D("11.90")), ("PCB", D("251.00"))],
         employer=[("EPF Employer", D("744.00")), ("SOCSO Employer", D("104.15")), ("EIS Employer", D("11.90"))],

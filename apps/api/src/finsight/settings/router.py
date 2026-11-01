@@ -77,6 +77,15 @@ def completeness(db: Session) -> list[dict]:
                 "action": "/accounts/new?kind=property",
             }
         )
+    # FR-DATA / FR-ONB-05: what's missing per account, why it matters, one click to fix
+    from finsight.core.clock import today
+    from finsight.imports.completeness import overview
+
+    for acc in overview(db, today())["accounts"]:
+        for issue in acc["issues"]:
+            out.append(
+                {"key": f"data_{acc['account_id']}", "message": f"{acc['nickname']}: {issue}", "action": acc["fix"]}
+            )
     return out
 
 

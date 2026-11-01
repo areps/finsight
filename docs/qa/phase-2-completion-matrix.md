@@ -34,31 +34,31 @@ Evidence kinds are kept separate:
 | NFR-AI-01 global AI switch; AI off = zero outbound calls | socket-guard tests; server switch + owner switch |
 | FR-AI-05 never invent / auto-confirm / post | T3 output staged for review; matches always need confirmation |
 | FR-UI-06 nav entry "Statements & Imports" | UI |
+| **FR-STAT-01..06** effective-dated statutory register (added 2026-11-01, migration 0007) | `test_statutory.py`. Lookup by date; unloaded rules raise "rule not loaded"; the DB refuses to load a non-official row. Loaded **[O] only**: PERKESO ceiling RM6,000, Act 4 top band, SKBBK participation periods, YA2023–25 resident rates (reference). EPF Third Schedule, EIS table, Act 4 bands below the ceiling and YA2026 are **not loaded** (OI-14). PCB is labelled "not final tax" in the UI. |
+| **FR-DATA-01..03**, **FR-ONB-05** completeness & freshness | `test_data_completeness.py`. Per account: latest statement, missing periods, statement-verified-as-of (only reconciled + ledger agrees), pending review, stale after 35 days. Shown on Accounts and as dashboard prompts with one-click fix. |
+| **FR-INC-20 / AT-133..135** SKBBK participation | inferred `opted_in` from a local worker's payslip with SKBBK; foreign worker without SKBBK gets a warning but still posts; 1 Jun – 7 Jul 2026 mandatory window |
+| **NFR-AI-03 / 04** AI usage controls | monthly token cap (blocks T3 → manual); cost only if prices are configured; validated T3 result cached on the document and reused, never re-sent; after invalid output a fresh approval is needed (`test_ai_result_is_cached_and_never_resent`, `test_monthly_ai_cap_stops_calls`) — **mocked AI** |
+| FR-INC-08 payroll zakat | posts to zakat (5870); tax-rebate flag owner-confirmed, null until confirmed (migration 0009, `test_payroll_zakat_is_zakat_and_rebate_flag_is_owner_confirmed`) |
+| FR-FX-01 derived rate | settled MYR ÷ original amount, labelled "derived from the statement" |
 
 ## Partial (Must) — gap named
 
 | Requirement | Built | Gap |
 |---|---|---|
 | FR-IMP-05 field extraction | period, dates, balances, minimum, credit limit, rows, components, FX | **available credit** and **current outstanding** aren't extracted by the reference parsers. Real parsers must take every printed field. |
-| FR-FX-01 per-transaction FX record | original currency + amount, settled MYR, FX fee row | **stated exchange rate** not stored; **derived rate** not shown |
 | FR-FX-04 unsettled foreign txn not posted | schema requires a settled MYR amount; statements only list settled rows | no explicit "pending foreign" handling (comes with real card layouts) |
 | FR-INC-08 zakat via payroll | posted to zakat (5870), separate from other deductions | **tax-rebate-eligible flag (owner-confirmed)** missing |
-| FR-INC-20 worker status / SKBBK participation, inferred from payslips | stored and effective-dated (Phase 1) | **not inferred from payslips**; AT-133/134/135 not implemented |
-| NFR-AI-02 configurable model per task | extraction model via `FINSIGHT_AI_EXTRACTION_MODEL` | not shown or set in Settings; no per-task table |
-| NFR-AI-03 token + cost tracking, monthly cap, retry limits | tokens per job, max 3 attempts | **no cost figure, no monthly spend cap** |
-| NFR-AI-04 cache AI results by document hash; never re-send a duplicate | identical files refused at upload | **a retried AI job can re-send the same document** |
+| NFR-AI-02 configurable model per task | extraction model via `FINSIGHT_AI_EXTRACTION_MODEL`, shown in Settings | the only Phase 2 AI task is extraction; per-task models (e.g. Haiku for classification) arrive with those Phase 3 tasks |
+| FR-DATA-04 every screen distinguishes verified vs estimated | Accounts (statement-verified to …), cards (statement vs Finsight vs estimate), net worth provisional | not yet audited screen by screen (dashboard tiles, reports) |
+| FR-FX-01 stated exchange rate | derived rate shown | a rate **printed** on the statement isn't parsed by the reference parsers; real card parsers must capture it |
 | FR-UI-08 every number explainable | review → transaction link | imported-statement figures aren't linked from the account screens |
 
 ## Incomplete (Must) — not dependent on real samples
 
-| Requirement | Plan |
+| Requirement | Status |
 |---|---|
-| **FR-STAT-01..06** effective-dated statutory rules engine | Rule-set tables keyed by `(rule, effective_from, effective_to)`, each with source URL, review date and verification status [O]/[S]/[P]. Lookup always by pay-period date; a missing period gives "rule not loaded". Load **only [O] official rows**: PERKESO ceiling RM6,000 (from 2024-10-01), the SKBBK phase rates and dates, the SOCSO Act 4 top band. EPF Third Schedule and the EIS (Act 800) table are [S] and stay **not loaded** (OI-14) until the official PDFs are verified. Never a plain percentage (FR-STAT-03). Payslip values remain the truth (FR-STAT-04). |
-| FR-STAT-05 PCB never shown as final tax | wording audit of the income/payslip screens + a test |
-| **FR-DATA-01..04** data completeness and freshness | Per account: latest statement, missing periods (gaps between statement periods), balance confirmed (statement `reconciled` with ledger agreeing), rows pending review, reconciliation status (incl. `exception_approved`). Freshness line ("Maybank current to 25 Oct"). Nothing shown as verified unless it is. |
-| **FR-ONB-05** completeness indicators everywhere | extend the existing dashboard completeness prompts with FR-DATA items + one-click links |
-| FR-INC-20 / AT-133..135 | SKBBK participation inferred from posted payslips; a foreign worker without SKBBK gets a "check with HR" warning |
-| NFR-AI-03 / 04 | cost per call (published per-token prices kept as configuration, not hardcoded), monthly cap that blocks T3, cache AI output by document hash |
+| FR-DATA-04 screen-by-screen audit | see Partial |
+| FR-UI-08 click-through for imported figures | see Partial |
 
 ## Blocked by real samples or an API key
 
@@ -78,8 +78,8 @@ Evidence kinds are kept separate:
 | FR-IMP-04e AI-assisted parser authoring | S | **Met as a process**: real parsers are written with Claude's help at dev time from local samples. Nothing runs at runtime. |
 | FR-IMP-13 record corrections | S | **Done**: originals kept beside edits; description rules |
 | FR-IMP-17 provider-swappable extraction | S | **Done**: `ExtractionProvider` interface |
-| FR-INC-11 statutory cross-check (warn-only) | S | **Partly possible after FR-STAT**: only where official rows are loaded (wages ≥ ceiling). Otherwise "not checked: rule not loaded". |
-| FR-STAT-07 settings list of rule sets + owner update without code | S | **Do with FR-STAT**: a read-only list in Settings, plus `finsight rules import <official CSV>` |
+| FR-INC-11 statutory cross-check (warn-only) | S | **Partial (done where data allows)**: SOCSO/SKBBK above the ceiling and SKBBK participation are checked; EPF, EIS and below-ceiling SOCSO show "not checked: rule not loaded" until official tables are verified |
+| FR-STAT-07 settings list of rule sets + owner update without code | S | **List done** (Settings). Updating a table without code: proposed `finsight rules import <official CSV>` once the owner has an official table to load |
 | NFR-AI-05 delete source documents on demand | S | **Partial**: unposted documents can be deleted. Proposal: allow deleting a posted document's *file* while keeping its rows and provenance. |
 | FR-AI-01 (Phase 2 part = extraction fallback) | M (2–5) | Phase 2 part done (mocked). Intelligence features are Phases 3–5. |
 

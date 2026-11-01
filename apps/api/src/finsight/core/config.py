@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     ai_enabled: bool = False  # server-level AI switch; the owner's setting can only narrow it, never widen it
     anthropic_api_key: str | None = None
     ai_extraction_model: str = "claude-sonnet-5-5"
+    # optional, USD per million tokens, from the provider's published price list; without them cost isn't shown
+    ai_price_input_per_mtok: str | None = None
+    ai_price_output_per_mtok: str | None = None
     upload_dir: str = "./data/uploads"
     document_key: str | None = None  # enables "remember PDF password for this bank" (AES-GCM)
 
