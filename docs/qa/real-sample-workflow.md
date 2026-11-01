@@ -9,7 +9,8 @@ data/samples/                      ← inside data/, which .gitignore already ex
   maybank_savings/2026-09.pdf      (+ 2026-09.truth.json once verified by the owner)
   maybank_amex/2026-09.pdf
   maybank_mastercard/2026-09.pdf
-  passwords.local                  optional: "<file> <pdf password>" per line, never committed
+  passwords.local                  optional: "<file> <pdf password>" per line, never committed (plain text on
+                                   this machine only — delete it when the samples are done)
 ```
 
 `make samples-check` refuses to run if any file under `data/samples/` is tracked or staged in git. `scripts/check-secrets.sh` also scans every tracked file in each `make verify`.

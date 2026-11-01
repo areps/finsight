@@ -114,5 +114,45 @@ def eval_extraction(
         out.write_text(text)
 
 
+samples_app = typer.Typer(help="Real statement samples in data/samples/ (local, git-ignored; never sent anywhere)")
+app.add_typer(samples_app, name="samples")
+
+
+@samples_app.command("inspect")
+def samples_inspect(
+    file: Path | None = typer.Argument(None, help="One sample; default: all"),
+    raw: bool = typer.Option(False, "--raw", help="Do not redact (stays on this machine)"),
+) -> None:
+    """Show each sample's structure for parser authoring (redacted by default)."""
+    from finsight.imports import samples
+
+    samples.guard_private()
+    for p in [file] if file else samples.documents():
+        text = samples.inspect(Path(p).resolve(), redacted=not raw)
+        out = Path(p).resolve().with_suffix(".inspect.txt")
+        out.write_text(text + "\n")
+        typer.echo(text if file else f"wrote {out.relative_to(samples.ROOT)}")
+
+
+@samples_app.command("truth")
+def samples_truth(file: Path = typer.Argument(..., help="Sample to draft ground truth for")) -> None:
+    """Draft <name>.truth.json (verified=false) for the owner to check row by row."""
+    from finsight.imports import samples
+
+    samples.guard_private()
+    typer.echo(f"wrote {samples.truth_draft(Path(file).resolve()).name} — check every row, then set verified: true")
+
+
+@samples_app.command("check")
+def samples_check(out: Path | None = typer.Option(None, help="Also write the (counts-only) report here")) -> None:
+    """Validate real samples: tier, parser, every check, accuracy vs owner-verified truth. Never calls AI."""
+    from finsight.imports import samples
+
+    text = samples.render(samples.check())
+    typer.echo(text)
+    if out:
+        out.write_text(text + "\n")
+
+
 if __name__ == "__main__":
     app()

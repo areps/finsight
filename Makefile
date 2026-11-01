@@ -32,3 +32,12 @@ up:            ## full stack in Docker (web, api, db)
 	docker compose up -d --build
 
 .PHONY: db migrate password api web test verify check up
+
+samples-inspect: ## real samples: structure dump for parser authoring (redacted; local only)
+	cd $(API) && PYTHONPATH=src .venv/bin/finsight samples inspect
+
+samples-truth:   ## real samples: draft ground truth for FILE=data/samples/... (owner verifies it)
+	cd $(API) && PYTHONPATH=src .venv/bin/finsight samples truth "$(abspath $(FILE))"
+
+samples-check:   ## real samples: validate parsers on owner documents; counts-only report as evidence
+	cd $(API) && PYTHONPATH=src .venv/bin/finsight samples check --out "$(CURDIR)/docs/qa/evidence/phase-2/real-samples.txt"
