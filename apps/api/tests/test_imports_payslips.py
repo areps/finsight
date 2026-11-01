@@ -160,8 +160,15 @@ def test_payslip_for_an_unknown_employer_needs_the_source_chosen(api, accts, acm
 
 @pytest.mark.req("FR-INC-08", "AT-93", "BR-TAX-06")
 def test_payroll_zakat_is_zakat_and_rebate_flag_is_owner_confirmed(api, accts, acme, db):
-    p = s.september_payslip(deductions=[("EPF", D("682.00")), ("SOCSO", D("29.75")), ("EIS", D("11.90")),
-                                        ("PCB", D("151.00")), ("Zakat", D("100.00"))])
+    p = s.september_payslip(
+        deductions=[
+            ("EPF", D("682.00")),
+            ("SOCSO", D("29.75")),
+            ("EIS", D("11.90")),
+            ("PCB", D("151.00")),
+            ("Zakat", D("100.00")),
+        ]
+    )
     _, ps = upload_payslip(api, s.payslip_pdf(p))
     out = api.post(f"/payslips/{ps['id']}/post", {})
     db.expire_all()

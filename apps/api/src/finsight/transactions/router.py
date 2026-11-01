@@ -198,8 +198,10 @@ def event_out(db: Session, ev: TransactionEvent, detail: bool = False) -> dict:
         "payment_account_id": str(ev.payment_account_id) if ev.payment_account_id else None,
         "category_code": (ev.payload or {}).get("category_code"),
         "effects": effects(db, pj) if pj else {},
+        "evidence": evidence_summary(db, [lk.journal_id for lk in links]),
     }
     if detail:
+        out["sources"] = evidence_sources(db, [lk.journal_id for lk in links])
         out["journals"] = [
             {
                 "journal_id": str(lk.journal_id),
@@ -220,6 +222,61 @@ def event_out(db: Session, ev: TransactionEvent, detail: bool = False) -> dict:
             for p in db.scalars(select(EventPortion).where(EventPortion.event_id == ev.id))
         ]
         out["payload"] = ev.payload
+    return out
+
+
+def _cash_postings(db: Session, journal_ids):
+    from finsight.ledger.models import LedgerAccount
+
+    return db.scalars(
+        select(Posting)
+        .join(LedgerAccount, LedgerAccount.id == Posting.ledger_account_id)
+        .where(Posting.journal_id.in_(journal_ids), Posting.line_role == "cash_movement")
+    ).all()
+
+
+def evidence_summary(db: Session, journal_ids) -> str:
+    """FR-DATA-03/04: 'statement' only when every cash/card line is backed by an imported statement row;
+    'partial' when some are; otherwise 'unverified' (entered by hand, not yet seen on a statement)."""
+    if not journal_ids:
+        return "unverified"
+    ps = _cash_postings(db, journal_ids)
+    if not ps:
+        return "non_cash"
+    status = [ledger.evidence_status(db, p.id) == "statement_reconciled" for p in ps]
+    return "statement" if all(status) else "partial" if any(status) else "unverified"
+
+
+def evidence_sources(db: Session, journal_ids) -> list[dict]:
+    """FR-UI-08: every statement row backing this transaction: document, page, row, printed text."""
+    from finsight.imports.models import Document, Statement, StatementLine, StatementLineLink
+
+    out = []
+    ps = _cash_postings(db, journal_ids)
+    if not ps:
+        return out
+    rows = db.execute(
+        select(StatementLineLink, StatementLine, Statement)
+        .join(StatementLine, StatementLine.id == StatementLineLink.statement_line_id)
+        .join(Statement, Statement.id == StatementLine.statement_id)
+        .where(StatementLineLink.posting_id.in_([p.id for p in ps]))
+        .order_by(Statement.period_end, StatementLine.line_no)
+    ).all()
+    for lk, ln, st in rows:
+        doc = db.get(Document, st.document_id) if st.document_id else None
+        out.append(
+            {
+                "statement_id": str(st.id),
+                "document_id": str(st.document_id) if st.document_id else None,
+                "document_name": doc.original_name if doc else None,
+                "page": ln.page,
+                "line_no": ln.line_no,
+                "printed": ln.raw_text,
+                "link_kind": lk.link_kind,
+                "period_end": st.period_end.isoformat() if st.period_end else None,
+                "reconciliation_status": st.reconciliation_status,
+            }
+        )
     return out
 
 

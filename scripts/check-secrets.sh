@@ -16,6 +16,10 @@ check "argon2 password hashes" '\$argon2(id|i|d)\$v='
 check "API keys" '(sk-ant-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36})'
 check "card-like 16-digit numbers" '(^|[^0-9])[3-6][0-9]{3}[ -]?[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}([^0-9]|$)'
 check "account-like 12+ digit runs" '(^|[^0-9.])[0-9]{12,}([^0-9]|$)'
+# owner documents must never be tracked: nothing under data/, and no document-type file outside the synthetic fixtures
+docs=$(git ls-files | grep -E '^data/|\.(pdf|csv|png|jpe?g|xlsx?)$' \
+  | grep -vE '^apps/api/tests/fixtures/|^docs/brand/|^apps/web/public/|^apps/web/app/|^docs/qa/uat-report/|^apps/web/tests/e2e/shots/' || true)
+if [ -n "$docs" ]; then echo "== documents tracked outside the synthetic fixtures"; echo "$docs"; found=1; fi
 for f in .env .env.local apps/api/.env apps/web/.env.local; do
   git ls-files --error-unmatch "$f" >/dev/null 2>&1 && { echo "== tracked env file: $f"; found=1; }
 done

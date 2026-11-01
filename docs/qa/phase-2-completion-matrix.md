@@ -38,6 +38,7 @@ Evidence kinds are kept separate:
 | **FR-DATA-01..03**, **FR-ONB-05** completeness & freshness | `test_data_completeness.py`. Per account: latest statement, missing periods, statement-verified-as-of (only reconciled + ledger agrees), pending review, stale after 35 days. Shown on Accounts and as dashboard prompts with one-click fix. |
 | **FR-INC-20 / AT-133..135** SKBBK participation | inferred `opted_in` from a local worker's payslip with SKBBK; foreign worker without SKBBK gets a warning but still posts; 1 Jun – 7 Jul 2026 mandatory window |
 | **NFR-AI-03 / 04** AI usage controls | monthly token cap (blocks T3 → manual); cost only if prices are configured; validated T3 result cached on the document and reused, never re-sent; after invalid output a fresh approval is needed (`test_ai_result_is_cached_and_never_resent`, `test_monthly_ai_cap_stops_calls`) — **mocked AI** |
+| **FR-UI-08 / FR-DATA-04** source evidence + verified labels | Every transaction shows "From statement / Partly verified / Not verified", and its source rows (document, page, row, printed text) link to the statement review. The dashboard shows how many accounts are statement-verified (`test_transactions_show_verification_and_link_back_to_the_statement_row`). |
 | FR-INC-08 payroll zakat | posts to zakat (5870); tax-rebate flag owner-confirmed, null until confirmed (migration 0009, `test_payroll_zakat_is_zakat_and_rebate_flag_is_owner_confirmed`) |
 | FR-FX-01 derived rate | settled MYR ÷ original amount, labelled "derived from the statement" |
 
@@ -49,22 +50,19 @@ Evidence kinds are kept separate:
 | FR-FX-04 unsettled foreign txn not posted | schema requires a settled MYR amount; statements only list settled rows | no explicit "pending foreign" handling (comes with real card layouts) |
 | FR-INC-08 zakat via payroll | posted to zakat (5870), separate from other deductions | **tax-rebate-eligible flag (owner-confirmed)** missing |
 | NFR-AI-02 configurable model per task | extraction model via `FINSIGHT_AI_EXTRACTION_MODEL`, shown in Settings | the only Phase 2 AI task is extraction; per-task models (e.g. Haiku for classification) arrive with those Phase 3 tasks |
-| FR-DATA-04 every screen distinguishes verified vs estimated | Accounts (statement-verified to …), cards (statement vs Finsight vs estimate), net worth provisional | not yet audited screen by screen (dashboard tiles, reports) |
 | FR-FX-01 stated exchange rate | derived rate shown | a rate **printed** on the statement isn't parsed by the reference parsers; real card parsers must capture it |
-| FR-UI-08 every number explainable | review → transaction link | imported-statement figures aren't linked from the account screens |
 
 ## Incomplete (Must) — not dependent on real samples
 
 | Requirement | Status |
 |---|---|
-| FR-DATA-04 screen-by-screen audit | see Partial |
-| FR-UI-08 click-through for imported figures | see Partial |
+| — | No Must remains incomplete that is independent of real samples or official data. |
 
 ## Blocked by real samples or an API key
 
 | Requirement | Needs |
 |---|---|
-| FR-ACC-02 Maybank savings / AMEX / Mastercard parsers (then UOB, Alliance, CIMB, RHB, TNG) | owner's local statement samples (workflow: `docs/qa/real-sample-workflow.md`) |
+| FR-ACC-02 Maybank parsers | **Built from the owner's real statements (2026-11-01)**: `maybank.savings.v1` (Maybank Islamic savings) and `maybank.card.v1` (Maybank Islamic **VISA** card). On the real documents, every applicable check passes: savings 77 rows (balance equation, debit/credit totals, running balance on every row, all 8 pages, no unread rows); card 34 rows (balance equation, debit/credit totals, no unread rows). **Accuracy is not measured until the owner verifies the drafted ground truth**, so `supported=False`. **AMEX and Mastercard: no samples yet.** UOB, Alliance, CIMB, RHB and TNG follow as samples arrive. |
 | FR-IMP-22 ≥ 90% routine statements with zero AI calls | real parsers + several months of real statements |
 | FR-IMP-08d / 18 **real** accuracy | owner-verified ground truth for real samples |
 | Real employer payslip parser (FR-INC-03 T1) | owner's payslip sample |

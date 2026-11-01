@@ -136,7 +136,8 @@ def _run(db: Session, job: ImportJob) -> None:
         _doc_failed(db, job, "ocr_unavailable", str(e))
         db.commit()
     except Exception as e:  # unexpected: record it, never leave the job running
-        log.exception("import job %s failed", job.id)
+        # type only: exception text/tracebacks can carry statement content, which never goes to routine logs
+        log.error("import job %s failed: %s", job.id, type(e).__name__)
         db.rollback()
         job.state, job.finished_at, job.error_code = "failed", _now(), "internal_error"
         job.error_detail = f"{type(e).__name__}"[:200]
@@ -259,8 +260,8 @@ def worker_loop(once: bool = False, idle_s: float = 2.0) -> None:
     while True:
         try:
             did = run_one()
-        except Exception:  # a broken job must never stop the worker; the job keeps its lease and is retried
-            log.exception("worker iteration failed")
+        except Exception as e:  # a broken job must never stop the worker; the job keeps its lease and is retried
+            log.error("worker iteration failed: %s", type(e).__name__)
             did = False
         if time.monotonic() - last_sweep > 3600:
             db = session_factory()()

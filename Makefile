@@ -41,3 +41,9 @@ samples-truth:   ## real samples: draft ground truth for FILE=data/samples/... (
 
 samples-check:   ## real samples: validate parsers on owner documents; counts-only report as evidence
 	cd $(API) && PYTHONPATH=src .venv/bin/finsight samples check --out "$(CURDIR)/docs/qa/evidence/phase-2/real-samples.txt"
+
+worker:        ## run the document-extraction worker (needed for uploads when not using make up)
+	$(ENV) && cd $(API) && .venv/bin/finsight worker
+
+dev-prepare:   ## back up, migrate and seed YOUR dev database (asks first; never resets data)
+	scripts/dev-prepare.sh

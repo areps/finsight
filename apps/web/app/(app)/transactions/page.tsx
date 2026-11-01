@@ -67,6 +67,7 @@ function Transactions() {
                         {EVENT_LABEL[t.kind] ?? t.kind}
                       </Badge>
                       {t.reversed && <Badge tone="danger">Reversed</Badge>}
+                      <EvidenceBadge e={t.evidence} />
                     </div>
                   </div>
                   <div className="text-right">
@@ -115,9 +116,29 @@ function Detail({ id, onChanged }: { id: string; onChanged: () => void }) {
       <div>
         <p className="text-lg font-semibold">{t.description}</p>
         <p className="text-sm text-muted">
-          {shortDate(t.date)} · {EVENT_LABEL[t.kind] ?? t.kind} {t.reversed && <Badge tone="danger">Reversed</Badge>}
+          {shortDate(t.date)} · {EVENT_LABEL[t.kind] ?? t.kind} {t.reversed && <Badge tone="danger">Reversed</Badge>}{" "}
+          <EvidenceBadge e={t.evidence} />
         </p>
       </div>
+      <Card title="Source evidence">
+        {t.sources?.length ? (
+          <ul className="space-y-1.5 text-sm">
+            {t.sources.map((src: any, i: number) => (
+              <li key={i}>
+                <Link href={`/imports/${src.statement_id}`} className="font-semibold text-brand">
+                  {src.document_name ?? "Statement"}
+                </Link>{" "}
+                · statement to {shortDate(src.period_end)} · page {src.page ?? "–"}, row {src.line_no}
+                {src.link_kind === "duplicate" ? " (also on an overlapping statement)" : ""}
+                {src.reconciliation_status !== "reconciled" && <> · <Badge tone="warn">{src.reconciliation_status.replace("_", " ")}</Badge></>}
+                {src.printed && <p className="mt-0.5 font-mono text-xs text-muted">{src.printed.split("\n")[0]}</p>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">Entered in Finsight; not yet matched to a statement row.</p>
+        )}
+      </Card>
       <Card title="Effect">
         <Row label="Amount" value={<Money value={t.amount} />} strong />
         <Row label="Your spending" value={<Money value={t.effects.your_spending} />} />
@@ -184,4 +205,11 @@ function Detail({ id, onChanged }: { id: string; onChanged: () => void }) {
       )}
     </div>
   );
+}
+
+function EvidenceBadge({ e }: { e: string }) {
+  if (e === "statement") return <Badge tone="brand">From statement</Badge>;
+  if (e === "partial") return <Badge tone="warn">Partly verified</Badge>;
+  if (e === "unverified") return <Badge>Not verified</Badge>;
+  return null;
 }

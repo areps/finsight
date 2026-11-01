@@ -386,3 +386,155 @@ def september_payslip(**kw) -> Payslip:
     )
     args.update(kw)
     return Payslip(**args)
+
+
+# ------------------------------------------------------------------ Maybank layout replicas (fictional data only)
+# Same structure as the owner's Maybank statements (positions, labels, number formats); every value is invented.
+def maybank_savings_pdf(spec: Spec, *, rows_per_page: int = 14) -> bytes:
+    pdf = _pdf()
+    bals = spec.balances()
+    chunks = [spec.rows[i : i + rows_per_page] for i in range(0, len(spec.rows), rows_per_page)] or [[]]
+    acct = "-".join(["000000", "00" + spec.last4])
+    idx = 0
+    for pno, chunk in enumerate(chunks, 1):
+        pdf.add_page()
+        pdf.set_font("Helvetica", size=7)
+        pdf.text(214, 40, "Maybank Islamic Berhad (000000-X)")
+        pdf.text(321, 60, "MUKA/PAGE")
+        pdf.text(371, 60, ":")
+        pdf.text(480, 60, str(pno))
+        pdf.text(76, 80, "SYNTHETIC ACCOUNT HOLDER")
+        pdf.text(300, 80, "STATEMENT DATE :")
+        pdf.text(449, 80, spec.period_end.strftime("%d/%m/%y"))
+        pdf.text(300, 92, "NOMBOR AKAUN :")
+        pdf.text(423, 92, acct)
+        pdf.text(140, 110, "URUSNIAGA AKAUN/ACCOUNT TRANSACTIONS")
+        y = 122
+        for x, w in (
+            (37, "ENTRY DATE"),
+            (160, "TRANSACTION DESCRIPTION"),
+            (325, "TRANSACTION AMOUNT"),
+            (415, "STATEMENT BALANCE"),
+        ):
+            pdf.text(x, y, w)
+        y += 12
+        if pno == 1:
+            pdf.text(88, y, "BEGINNING BALANCE")
+            _right(pdf, 480, y, _amt(spec.opening))
+            y += 11
+        for r in chunk:
+            idx += 1
+            pdf.text(43, y, r.on.strftime("%d/%m/%y"))
+            pdf.text(88, y, r.desc)
+            _right(pdf, 392, y, _amt(r.amount) + ("+" if r.direction == "credit" else "-"))
+            _right(pdf, 480, y, _amt(bals[idx - 1]))
+            y += 10
+            pdf.text(95, y, "SYNTHETIC REF")  # wrapped description line, as Maybank prints counterparty/ref
+            y += 11
+        if pno == len(chunks):
+            for label, v in (
+                ("ENDING BALANCE", spec.closing),
+                ("TOTAL CREDIT", spec.total("credit")),
+                ("TOTAL DEBIT", spec.total("debit")),
+            ):
+                pdf.text(88, y, label)
+                pdf.text(150, y, ":")
+                _right(pdf, 392, y, _amt(v))
+                y += 11
+        pdf.text(25, y + 12, "Perhatian / Note")
+        pdf.text(39, y + 22, "All items and balances shown will be considered correct (synthetic).")
+    return bytes(pdf.output())
+
+
+def maybank_card_pdf(spec: Spec, minimum: Decimal = D("50.00"), limit: str = "9,000") -> bytes:
+    pdf = _pdf()
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=7)
+    end = spec.period_end
+    due = date(end.year + (end.month == 12), end.month % 12 + 1, 20)
+    pdf.text(182, 40, "STATEMENT OF CREDIT CARD ACCOUNT")
+    pdf.text(181, 50, "PENYATA AKAUN KAD KREDIT")
+    pdf.text(475, 40, "Maybank Islamic Berhad")
+    pdf.set_font("Helvetica", size=5)
+    pdf.text(402, 70, "Statement Date")
+    pdf.text(491, 70, "Payment Due Date")
+    pdf.set_font("Helvetica", size=7)
+    pdf.text(414, 80, end.strftime("%d %b %y").upper())
+    pdf.text(521, 80, due.strftime("%d %b %y").upper())
+    pdf.text(36, 110, "Account Number/Nombor Akaun")
+    pdf.text(182, 110, "Current Balance/Baki Semasa")
+    pdf.text(314, 110, "Minimum Payment/Bayaran Minima")
+    for x, g in zip((52, 74, 95, 117), ["0000", "0000", "0000", spec.last4], strict=True):
+        pdf.text(x, 120, g)
+    _right(pdf, 290, 120, _amt(spec.closing))
+    _right(pdf, 440, 120, _amt(min(minimum, spec.closing)))
+    y = 150
+    pdf.text(27, y, "Posting Date / Transaction Date / Transaction Description / Amount(RM) /")
+    y += 14
+    pdf.text(166, y, "VISA SYNTHETIC CARD : " + " ".join(["0000", "0000", "0000", spec.last4]))
+    y += 11
+    pdf.text(166, y, "YOUR COMBINED FACILITY LIMIT (RM)")
+    pdf.text(404, y, limit)
+    y += 11
+    pdf.text(166, y, "YOUR PREVIOUS STATEMENT BALANCE")
+    _right(pdf, 570, y, _amt(spec.opening))
+    y += 11
+    for r in spec.rows:
+        pdf.text(42, y, r.on.strftime("%d/%m"))
+        pdf.text(113, y, r.on.strftime("%d/%m"))
+        pdf.text(166, y, r.desc)
+        pdf.text(404, y, "KUALA LUMPUR MY")
+        _right(pdf, 570, y, _amt(r.amount) + ("CR" if r.direction == "credit" else ""))
+        y += 11
+    for label, v in (
+        ("TOTAL CREDIT THIS MONTH", spec.total("credit")),
+        ("TOTAL DEBIT THIS MONTH", spec.total("debit")),
+    ):
+        pdf.text(166, y, label)
+        pdf.text(404, y, _amt(v))
+        y += 11
+    pdf.text(421, y, "SUB TOTAL/JUMLAH")
+    _right(pdf, 570, y, _amt(spec.closing))
+    return bytes(pdf.output())
+
+
+def maybank_october_savings() -> Spec:
+    rows = [
+        Row(date(2026, 10, 2), "IBK FUND TFR FR A/C", D("45.00"), "debit"),
+        Row(date(2026, 10, 3), "FUND TRANSFER TO A/", D("4800.00"), "credit"),
+        Row(date(2026, 10, 5), "FPX PAYMENT FR A/", D("230.50"), "debit"),
+        Row(date(2026, 10, 7), "TRANSFER FROM A/C", D("8.00"), "debit"),
+        Row(date(2026, 10, 9), "IBK FUND TFR FR A/C", D("1200.00"), "debit"),
+        Row(date(2026, 10, 12), "MAE PYMT DEBIT", D("99.90"), "debit"),
+        Row(date(2026, 10, 15), "PROFIT PAID", D("1.27"), "credit", "interest_earned"),
+        Row(date(2026, 10, 18), "IBK FUND TFR FR A/C", D("12.00"), "debit"),
+        Row(date(2026, 10, 18), "IBK FUND TFR FR A/C", D("12.00"), "debit"),
+        Row(date(2026, 10, 22), "TRANSFER FROM A/C", D("300.00"), "credit"),
+        Row(date(2026, 10, 25), "FPX PAYMENT FR A/", D("75.00"), "debit"),
+        Row(date(2026, 10, 28), "IBK FUND TFR FR A/C", D("18.40"), "debit"),
+        Row(date(2026, 10, 30), "TRANSFER FROM A/C", D("5.00"), "debit"),
+        Row(date(2026, 10, 30), "FUND TRANSFER TO A/", D("150.00"), "credit"),
+        Row(date(2026, 10, 31), "IBK FUND TFR FR A/C", D("60.00"), "debit"),
+    ]
+    return Spec(
+        rows=rows, opening=D("1020.55"), period_start=date(2026, 10, 1), period_end=date(2026, 10, 31), last4="4321"
+    )
+
+
+def maybank_october_card() -> Spec:
+    rows = [
+        Row(date(2026, 9, 28), "SYNTH SHOP KL", D("120.00"), "debit", "purchase"),
+        Row(date(2026, 10, 2), "KOPI SYNTH SDN BHD", D("9.80"), "debit", "purchase"),
+        Row(date(2026, 10, 5), "PAYMENT VIA SYNTH BANK", D("650.00"), "credit", "payment"),
+        Row(date(2026, 10, 9), "SYNTH STREAMING PLUS", D("54.90"), "debit", "purchase"),
+        Row(date(2026, 10, 9), "SYNTH STREAMING PLUS SST FEE", D("4.39"), "debit", "fee"),
+        Row(date(2026, 10, 14), "EPP SYNTH ELECTRONICS 3/12", D("200.00"), "debit", "instalment"),
+    ]
+    return Spec(
+        rows=rows,
+        opening=D("700.00"),
+        period_start=date(2026, 9, 26),
+        period_end=date(2026, 10, 25),
+        kind="card",
+        last4="8765",
+    )

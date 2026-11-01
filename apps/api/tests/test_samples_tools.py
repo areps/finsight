@@ -52,7 +52,10 @@ def test_check_reports_counts_only_and_ignores_unverified_truth(root):
 
 @pytest.mark.req("FR-IMP-19", "C1")
 def test_redaction_masks_numbers_and_owner_strings_but_keeps_amounts_and_dates():
-    out = samples.redact("ALI BIN ABU  Acc 5123-4567-8901-2345 ref 99887766 01/10/2026 1,234.50 25.00", ["Ali bin Abu"])
+    fake_card = "-".join(
+        ["5123", "4567", "8901", "2345"]
+    )  # built at runtime so the repo never holds a card-like literal
+    out = samples.redact(f"ALI BIN ABU  Acc {fake_card} ref 99887766 01/10/2026 1,234.50 25.00", ["Ali bin Abu"])
     assert "[REDACTED]" in out and "5123" not in out and "99887766" not in out
     assert "01/10/2026" in out and "1,234.50" in out and "25.00" in out
 

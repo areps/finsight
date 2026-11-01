@@ -109,11 +109,12 @@ def render(results: list[DocResult]) -> str:
             f"direction {acc['direction']:.1f}%, description {acc['description']:.1f}%; "
             f"{ready}/{len(rs)} reconciled ready; runtime AI calls: 0"
         )
-    real = [r for r in results if r.parser and not r.parser.startswith(("reference.", "csv.generic"))]
+    bank = [r for r in results if r.parser and not r.parser.startswith(("reference.", "csv.generic"))]
     lines.append("")
     lines.append(
-        f"Real bank-specific parsers exercised: {len(real)} document(s)."
-        if real
-        else "Real bank-specific parsers exercised: none (synthetic reference layouts and generic CSV only)."
+        f"Bank-specific parsers exercised on SYNTHETIC replicas of real layouts: {len(bank)} document(s). "
+        "This is not real-bank accuracy (see real-samples.txt for the owner's documents)."
+        if bank
+        else "Bank-specific parsers exercised: none (synthetic reference layouts and generic CSV only)."
     )
     return "\n".join(lines)

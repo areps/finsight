@@ -2,6 +2,7 @@
 
 from finsight.imports.parsers.base import CLAIM_THRESHOLD, Detection, StatementParser
 from finsight.imports.parsers.csv_profiles import GENERIC
+from finsight.imports.parsers.maybank import MaybankCardParser, MaybankSavingsParser
 from finsight.imports.parsers.reference import ReferenceBankParser, ReferenceCardParser
 from finsight.imports.schema import ParsedDoc
 
@@ -12,7 +13,14 @@ def _payslip_parsers() -> list:
     return [ReferencePayslipParser()]
 
 
-PARSERS: list[StatementParser] = [ReferenceBankParser(), ReferenceCardParser(), *GENERIC, *_payslip_parsers()]
+PARSERS: list[StatementParser] = [
+    MaybankSavingsParser(),
+    MaybankCardParser(),
+    ReferenceBankParser(),
+    ReferenceCardParser(),
+    *GENERIC,
+    *_payslip_parsers(),
+]
 
 
 def by_id(parser_id: str) -> StatementParser | None:

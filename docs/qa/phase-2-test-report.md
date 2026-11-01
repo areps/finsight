@@ -63,10 +63,19 @@ The T2 miss is a deliberately degraded photo (150 dpi, skew, noise, heavy JPEG).
 | D-16 | **1** | property test | Buy RM0.01 / refund / buy again on one day: the repeat had the same content **and** running balance, so overlap dedupe could drop a real purchase; the duplicate-rows check also failed such a statement | Overlap is found by **aligning statements anchored on the printed opening balance**, with chronology; ambiguous alignments are asked, never assumed; duplicate rows warn only (a double read breaks the running balance). `test_repeated_purchase_at_the_same_balance_is_not_a_duplicate`; property test now asserts no loss and no double post with a truth-aware owner |
 | — | 3 | code | Card keyword "FEE" matched inside "COFFEE"; OCR split a hyphen onto its own line | Word-boundary rules; line grouping by vertical overlap |
 
+## 4a. Real Maybank statements (owner samples, local only)
+
+| Document | Parser | Rows | Reconciliation on the real document | Accuracy |
+|---|---|---|---|---|
+| Maybank Islamic savings, 1 statement | `maybank.savings.v1` (T1) | 77 | balance equation ✓, debit/credit totals ✓, running balance every row ✓, 8/8 pages ✓, unread rows 0 | **not measured**: ground truth drafted, awaiting owner verification |
+| Maybank Islamic VISA card, 1 statement | `maybank.card.v1` (T1) | 34 | balance equation ✓, debit/credit totals ✓, unread rows 0 | **not measured**: same |
+
+Evidence: `evidence/phase-2/real-samples.txt` (counts only). 0 AI calls. The real PDFs are under the git-ignored `data/samples/`; the guard in `check-secrets.sh` fails if any document is ever tracked. The parsers' committed golden tests use **synthetic replicas** of these layouts (fictional data), reported separately from real accuracy.
+
 ## 5. Not done (carried, not claimed)
 
 - FR-STAT statutory rules engine and the FR-INC-11 payslip cross-check (warn-only). Rows are still unverified (OI-14), and payslip values are used as the truth.
-- Real bank/employer parsers (Maybank first) and FR-IMP-22 measurement. **Redacted samples are needed.**
+- Real-sample **accuracy** (owner verifies the drafted truth); AMEX and Mastercard samples; employer payslip sample; FR-IMP-22 measurement over several months.
 - Cross-check mode (FR-IMP-04d, S), dev-time parser authoring (FR-IMP-04e, S, a process), FR-DATA-01..04, FR-ONB-05.
 - Claude T3 tested only with a stub; no real API call has been made (no key configured).
 - Phase 1 G3 owner acceptance is still pending; Phase 2 G3 has not started.

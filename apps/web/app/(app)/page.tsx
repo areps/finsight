@@ -9,6 +9,7 @@ import { isZero, monthISO, rm, shortDate } from "@/lib/format";
 
 export default function Dashboard() {
   const pos = useApi<any>("/reports/position");
+  const dq = useApi<any>("/data/completeness");
   const [anchor] = useState(monthISO());
   const period = useApi<any>(`/reports/period?anchor=${anchor}`);
   const onboarding = useApi<any>("/onboarding");
@@ -44,7 +45,15 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Spendable" value={p.spendable_cash} tone="brand" hint="Free to use right now" />
-        <Stat label="Cash & bank" value={p.cash_and_bank} hint="All bank, cash & eWallet balances" />
+        <Stat
+          label="Cash & bank"
+          value={p.cash_and_bank}
+          hint={
+            dq.data && dq.data.accounts.length
+              ? `${dq.data.verified} of ${dq.data.accounts.length} accounts statement-verified`
+              : "All bank, cash & eWallet balances"
+          }
+        />
         <Stat label="Credit cards" value={p.card_outstanding} hint="Owed now (Finsight)" />
         <Stat
           label="Net worth"

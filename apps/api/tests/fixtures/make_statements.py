@@ -45,6 +45,14 @@ def main() -> None:
     write("faults/card_fee_subtotal_mismatch.pdf", s.render(s.october_card(wrong_printed={"FEES": "12.00"})))
     write("faults/bank_missing_page.pdf", s.render(s.october_bank(rows_per_page=4, drop_page=2)))
     write("faults/bank_layout_drift.pdf", s.render(s.october_bank(drift=True)))
+    msav, mcard = s.maybank_october_savings(), s.maybank_october_card()
+    t_sav, t_card = msav.truth(), mcard.truth()
+    for ln in t_sav["lines"]:
+        ln["description"] += " SYNTHETIC REF"  # Maybank wraps counterparty/reference onto the next line
+    for ln in t_card["lines"]:
+        ln["description"] += " KUALA LUMPUR MY"  # merchant location column
+    write("maybank_savings_replica/oct.pdf", s.maybank_savings_pdf(msav), t_sav)
+    write("maybank_card_replica/oct.pdf", s.maybank_card_pdf(mcard), t_card)
     pay = Path(__file__).parent / "payslips"
     pay.mkdir(exist_ok=True)
     (pay / "sep.pdf").write_bytes(s.payslip_pdf(s.september_payslip()))

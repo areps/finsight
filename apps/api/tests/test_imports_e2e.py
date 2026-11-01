@@ -1041,3 +1041,34 @@ def test_monthly_ai_cap_stops_calls(api, accts, ai_on):
     assert (
         api.send("PATCH", "/settings", json={"ai_monthly_token_cap": "lots"}, expect=422)["code"] == "setting_invalid"
     )
+
+
+@pytest.mark.req("FR-UI-08", "FR-DATA-03", "FR-DATA-04", "FR-IMP-07")
+def test_transactions_show_verification_and_link_back_to_the_statement_row(api, accts):
+    manual = api.post(
+        "/transactions",
+        {
+            "kind": "spend",
+            "date": "2026-10-20",
+            "amount": "5.00",
+            "from_account_id": accts["mb"],
+            "description": "Cash snack",
+        },
+    )
+    assert manual["evidence"] == "unverified" and manual["sources"] == []
+    _, st = import_doc(api, (FIX / "reference_bank/oct_text.pdf").read_bytes(), "oct.pdf")
+    for ln in st["lines"]:
+        if ln["proposal"].get("needs_decision"):
+            api.put(
+                f"/statement-lines/{ln['id']}/decision",
+                {"action": "unknown_money" if ln["direction"] == "credit" else "spend", "params": {}},
+            )
+    out = api.post(f"/statements/{st['id']}/post", {})
+    grab = line(out, "GRAB FOOD")
+    t = api.get(f"/transactions/{grab['event_id']}")
+    assert t["evidence"] == "statement"
+    src = t["sources"][0]
+    assert (src["statement_id"], src["page"], src["line_no"]) == (st["id"], 1, grab["line_no"])
+    assert "GRAB FOOD" in src["printed"] and src["reconciliation_status"] == "reconciled"
+    listed = {x["id"]: x["evidence"] for x in api.get("/transactions")}
+    assert listed[manual["id"]] == "unverified" and listed[grab["event_id"]] == "statement"

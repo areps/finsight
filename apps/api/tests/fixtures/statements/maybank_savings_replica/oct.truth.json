@@ -1,0 +1,94 @@
+{
+ "lines": [
+  {
+   "txn_date": "2026-10-02",
+   "description": "IBK FUND TFR FR A/C SYNTHETIC REF",
+   "amount": "45.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-03",
+   "description": "FUND TRANSFER TO A/ SYNTHETIC REF",
+   "amount": "4800.00",
+   "direction": "credit"
+  },
+  {
+   "txn_date": "2026-10-05",
+   "description": "FPX PAYMENT FR A/ SYNTHETIC REF",
+   "amount": "230.50",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-07",
+   "description": "TRANSFER FROM A/C SYNTHETIC REF",
+   "amount": "8.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-09",
+   "description": "IBK FUND TFR FR A/C SYNTHETIC REF",
+   "amount": "1200.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-12",
+   "description": "MAE PYMT DEBIT SYNTHETIC REF",
+   "amount": "99.90",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-15",
+   "description": "PROFIT PAID SYNTHETIC REF",
+   "amount": "1.27",
+   "direction": "credit"
+  },
+  {
+   "txn_date": "2026-10-18",
+   "description": "IBK FUND TFR FR A/C SYNTHETIC REF",
+   "amount": "12.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-18",
+   "description": "IBK FUND TFR FR A/C SYNTHETIC REF",
+   "amount": "12.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-22",
+   "description": "TRANSFER FROM A/C SYNTHETIC REF",
+   "amount": "300.00",
+   "direction": "credit"
+  },
+  {
+   "txn_date": "2026-10-25",
+   "description": "FPX PAYMENT FR A/ SYNTHETIC REF",
+   "amount": "75.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-28",
+   "description": "IBK FUND TFR FR A/C SYNTHETIC REF",
+   "amount": "18.40",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-30",
+   "description": "TRANSFER FROM A/C SYNTHETIC REF",
+   "amount": "5.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-30",
+   "description": "FUND TRANSFER TO A/ SYNTHETIC REF",
+   "amount": "150.00",
+   "direction": "credit"
+  },
+  {
+   "txn_date": "2026-10-31",
+   "description": "IBK FUND TFR FR A/C SYNTHETIC REF",
+   "amount": "60.00",
+   "direction": "debit"
+  }
+ ]
+}
