@@ -3,6 +3,9 @@
 import clsx from "clsx";
 import {
   CalendarClock,
+  CalendarDays,
+  Layers,
+  ShoppingBag,
   CreditCard,
   FileUp,
   HandCoins,
@@ -30,6 +33,9 @@ const NAV = [
   { href: "/income", label: "Income", icon: HandCoins },
   { href: "/cards", label: "Cards", icon: CreditCard },
   { href: "/loans", label: "Loans", icon: Landmark },
+  { href: "/instalments", label: "Instalment plans", icon: Layers },
+  { href: "/bnpl", label: "Buy now pay later", icon: ShoppingBag },
+  { href: "/debt-calendar", label: "Debt calendar", icon: CalendarDays },
   { href: "/set-aside", label: "Money set aside", icon: PiggyBank },
   { href: "/reimbursements", label: "Someone owes me", icon: Users },
   { href: "/commitments", label: "Commitments", icon: CalendarClock },

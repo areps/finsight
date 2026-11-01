@@ -14,6 +14,7 @@ export default function Cards() {
     <>
       <PageHeader title="Credit cards" subtitle="What you owe, what's due and what you plan to pay — kept separate." />
       {cards.data && cards.data.length === 0 && <Empty title="No credit cards yet">Add a card under Accounts.</Empty>}
+      {cards.data && cards.data.length > 0 && <FloatPanel />}
       <div className="space-y-5">
         {(cards.data ?? []).map((c) => {
           const cy = c.latest_cycle;
@@ -62,6 +63,7 @@ export default function Cards() {
                   hint={cy ? shortDate(cy.due_date) : undefined}
                 />
               </div>
+              <PayablePanel cardId={c.id} />
               {c.credit_limit && (
                 <div className="mt-4">
                   <div className="flex justify-between text-xs text-muted">
@@ -250,6 +252,75 @@ function BankForm({ card, onDone }: { card: any; onDone: () => void }) {
       <Button className="w-full" onClick={s.run}>
         Save
       </Button>
+    </div>
+  );
+}
+
+function FloatPanel() {
+  const f = useApi<any>("/cards/credit-float");
+  const ov = useApi<any>("/cards/overview");
+  const d = f.data;
+  if (!d) return null;
+  return (
+    <div className="mb-5 rounded-xl border border-line bg-surface p-4 sm:p-5" data-testid="credit-float">
+      <h2 className="text-sm font-semibold text-muted">Credit float — is your card spending backed by cash?</h2>
+      <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label="Card spending owed" value={d.outstanding_card_spending} />
+        <Tile label="Cash set aside for cards" value={d.cash_reserved_for_cards} />
+        <Tile label="Unfunded card exposure" value={d.unfunded_exposure} strong />
+        <Tile label="Backed by cash" text={d.pct_backed_by_cash ? `${d.pct_backed_by_cash}%` : "—"} />
+        <Tile label="Of next salary needed" text={d.pct_of_next_salary_needed ? `${d.pct_of_next_salary_needed}%` : "—"} hint={d.next_salary.basis ?? "Add a salary to see this"} />
+        <Tile label="Paybacks this month" value={d.reimbursements_received_this_month} hint={d.reimbursement_rule_on ? "Rule on: reserved for the card" : "Not reserved unless you choose"} />
+        <Tile label="Total utilisation" text={ov.data?.total_utilisation_pct ? `${ov.data.total_utilisation_pct}%` : "—"} />
+        <Tile label="Spendable cash" value={d.spendable_cash} />
+      </div>
+      <p className="mt-3 text-sm">{d.health.verdict}</p>
+      <p className="mt-1 text-xs text-muted">{d.health.note}</p>
+    </div>
+  );
+}
+
+function PayablePanel({ cardId }: { cardId: string }) {
+  const p = useApi<any>(`/cards/${cardId}/payable`);
+  const d = p.data;
+  if (!d) return null;
+  const a = d.actual_payable;
+  const e = d.estimated_minimum;
+  return (
+    <div className="mt-4 grid gap-3 md:grid-cols-3" data-testid="card-payable">
+      <div className="rounded-lg border border-line p-3 text-sm">
+        <div className="text-xs font-semibold text-muted">Actual payable</div>
+        {a ? (
+          <>
+            <div className="mt-1 num">Minimum <Money value={a.minimum_due} /> · Balance <Money value={a.statement_balance} /></div>
+            <div className="text-xs text-muted">{a.label}, due {shortDate(a.due_date)}</div>
+            {a.instalments_inside.length > 0 && <div className="mt-1 text-xs text-muted">Includes {a.instalments_inside.length} instalment(s) already billed. They are not added again.</div>}
+          </>
+        ) : (
+          <div className="mt-1 text-muted">No statement yet</div>
+        )}
+      </div>
+      <div className="rounded-lg border border-line p-3 text-sm">
+        <div className="text-xs font-semibold text-muted">Estimated minimum <Badge tone="info">Estimate</Badge></div>
+        {e.available ? (
+          <>
+            <div className="mt-1 num"><Money value={e.amount} /> {e.statement_date && <span className="text-xs text-muted">for the {shortDate(e.statement_date)} statement</span>}</div>
+            <div className="text-xs text-muted">
+              5% of <Money value={e.components.base_for_percentage} /> = <Money value={e.components.percentage_amount} />
+              {" + "}instalments <Money value={(Number(e.components.epp_btp_instalments) + Number(e.components.abc_instalment)).toFixed(2)} />
+            </div>
+            <div className="mt-1 text-xs text-muted">{e.note}</div>
+          </>
+        ) : (
+          <div className="mt-1 text-muted">{e.reason}</div>
+        )}
+      </div>
+      <div className="rounded-lg border border-line p-3 text-sm">
+        <div className="text-xs font-semibold text-muted">Planned by you</div>
+        <div className="mt-1 num"><Money value={d.planned_payment.total} /></div>
+        {d.last_variance && <div className="text-xs text-muted">Last estimate was off by <Money value={d.last_variance.variance} /></div>}
+        {!isZero(d.unbilled_plan_principal) && <div className="mt-1 text-xs text-muted">Unbilled instalment principal <Money value={d.unbilled_plan_principal} /> (information only).</div>}
+      </div>
     </div>
   );
 }
