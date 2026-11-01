@@ -52,7 +52,7 @@ test("UAT-P3-02 · spending dashboard: gross vs your spending, card share, essen
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Month").fill("2026-03");
   await expect(page.getByLabel("Month")).toHaveValue("2026-03");
-  await expect(page.getByRole("heading", { name: "Spending" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Spending", exact: true })).toBeVisible();
   await expect(page.getByText("From gross to your spending")).toBeVisible();
   await expect(page.getByText("Top merchants")).toBeVisible();
   await expect(page.getByText("This shows what changed, not why", { exact: false })).toBeVisible();
@@ -82,7 +82,7 @@ test("UAT-P3-04 · cash flow reconciles and keeps card spending out until the ca
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Month").fill("2026-03");
   await expect(page.getByLabel("Month")).toHaveValue("2026-03");
-  await expect(page.getByRole("heading", { name: "Cash flow" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cash flow", exact: true })).toBeVisible();
   await expect(page.getByText("Reconciles", { exact: true })).toBeVisible();
   await expect(page.getByText("Your economic view (not bank cash flow)")).toBeVisible();
   await expect(page.getByText("Paybacks and pass-through (kept separate)")).toBeVisible();
