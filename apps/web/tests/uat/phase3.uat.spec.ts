@@ -26,7 +26,7 @@ async function apiPost(p: string, body: unknown) {
   return r.json();
 }
 
-test("UAT-P3-01 · sign in and record a month of synthetic activity", async () => {
+test("UAT-P3-01 · sign in and record a month of synthetic activity (accounts, card, transfer)", async () => {
   test.setTimeout(150_000);
   for (let i = 0; i < 12; i++) {
     await page.goto("/login");
@@ -49,7 +49,9 @@ test("UAT-P3-01 · sign in and record a month of synthetic activity", async () =
 
 test("UAT-P3-02 · spending dashboard: gross vs your spending, card share, essential vs discretionary", async () => {
   await page.goto("/spending");
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("Month").fill("2026-03");
+  await expect(page.getByLabel("Month")).toHaveValue("2026-03");
   await expect(page.getByRole("heading", { name: "Spending" })).toBeVisible();
   await expect(page.getByText("From gross to your spending")).toBeVisible();
   await expect(page.getByText("Top merchants")).toBeVisible();
@@ -67,7 +69,9 @@ test("UAT-P3-03 · unmatched money review: confirm the transfer link, spending d
   await card.getByRole("button", { name: "Confirm" }).click();
   await expect(page.getByText("RM300.00 left P3 Bank")).toHaveCount(0);
   await page.goto("/spending");
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("Month").fill("2026-03");
+  await expect(page.getByLabel("Month")).toHaveValue("2026-03");
   await expect(page.getByText("RM115.00").first()).toBeVisible();
   await page.goto(`/accounts/${ids.bank}`);
   await expect(page.getByText("RM4,700.00").first()).toBeVisible();
@@ -75,7 +79,9 @@ test("UAT-P3-03 · unmatched money review: confirm the transfer link, spending d
 
 test("UAT-P3-04 · cash flow reconciles and keeps card spending out until the card is paid", async () => {
   await page.goto("/cash-flow");
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("Month").fill("2026-03");
+  await expect(page.getByLabel("Month")).toHaveValue("2026-03");
   await expect(page.getByRole("heading", { name: "Cash flow" })).toBeVisible();
   await expect(page.getByText("Reconciles", { exact: true })).toBeVisible();
   await expect(page.getByText("Your economic view (not bank cash flow)")).toBeVisible();
@@ -96,6 +102,8 @@ test("UAT-P3-05 · discovered commitments: Netflix found, confirmed, never poste
   await expect(page.getByText("Netflix").first()).toBeVisible();
   // discovery posted nothing: October spending is unchanged
   await page.goto("/spending");
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("Month").fill("2026-03");
+  await expect(page.getByLabel("Month")).toHaveValue("2026-03");
   await expect(page.getByText("RM115.00").first()).toBeVisible();
 });
