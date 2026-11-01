@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API="$ROOT/apps/api"; WEB="$ROOT/apps/web"
 OUT="$ROOT/docs/qa/evidence/${1:-phase-2}"; mkdir -p "$OUT"
 export PYTHONPATH="$API/src" FINSIGHT_HYPOTHESIS_EXAMPLES="${FINSIGHT_HYPOTHESIS_EXAMPLES:-300}"
-MONEY="src/finsight/ledger/*,src/finsight/transactions/*,src/finsight/funds/*,src/finsight/income/*,src/finsight/loans/*,src/finsight/cards/*,src/finsight/reports/*,src/finsight/commitments/*"
+MONEY="src/finsight/ledger/*,src/finsight/transactions/*,src/finsight/funds/*,src/finsight/income/*,src/finsight/loans/*,src/finsight/cards/*,src/finsight/reports/*,src/finsight/commitments/*,src/finsight/spending/*,src/finsight/relationships/*,src/finsight/discovery/*"
 declare -a RESULTS; FAIL=0
 
 step() {  # step <name> <evidence-file> <command...>
@@ -44,7 +44,7 @@ step "Browser UAT (Playwright)" uat.txt env UAT_COVERAGE=1 "$ROOT/scripts/uat.sh
 step "Coverage (pytest + UAT combined)" coverage-combined.txt bash -c "set -o pipefail; cd '$API' && \
   COVERAGE_FILE=.coverage.combined .venv/bin/coverage combine --keep .coverage.pytest .coverage.uat .coverage.uat-worker && \
   echo '== all backend' && COVERAGE_FILE=.coverage.combined .venv/bin/coverage report | tail -1 && \
-  echo '== money modules (services + models; W-01 scope, same as Phase 1)' && \
+  echo '== money modules (services + models; W-01 scope: Phase 1 modules + Phase 3 spending/relationships/discovery)' && \
   COVERAGE_FILE=.coverage.combined .venv/bin/coverage report --include='$MONEY' --omit='*/router.py' --fail-under=95 | tail -1 && \
   echo '== HTTP routers (were routes.py; outside W-01 scope)' && \
   COVERAGE_FILE=.coverage.combined .venv/bin/coverage report --include='src/finsight/*/router.py,src/finsight/routes.py' | tail -1"
