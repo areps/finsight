@@ -87,6 +87,10 @@ def _current_version(db: Session, c: Commitment, on: date | None = None) -> Comm
 
 def _regenerate(db: Session, c: Commitment, from_date: date) -> None:
     """Rebuild future expected occurrences that have no payments linked."""
+    from finsight.loans.models import ContractCommitment
+
+    if db.get(ContractCommitment, c.id) is not None:  # FR-COM-19: a contract's own schedule owns its occurrences
+        return
     linked = {o for (o,) in db.execute(select(CommitmentPaymentLink.occurrence_id))}
     for o in db.scalars(
         select(CommitmentOccurrence).where(
@@ -432,7 +436,7 @@ def summary(db: Session, today: date) -> dict:
     for c in db.scalars(select(Commitment).where(Commitment.status == "active")):
         v = view(db, c, today)
         items.append(v)
-        if v["monthly_equivalent"]:
+        if v["monthly_equivalent"] and c.kind != "card_instalment":  # inside the card payable (FR-CC-14)
             totals[v["group"]] += v["monthly_equivalent"]
     ending_soon = [
         i for i in items if i["end_date"] and date.fromisoformat(i["end_date"]) <= today + timedelta(days=60)

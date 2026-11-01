@@ -48,7 +48,7 @@ trap cleanup EXIT
 wait_for() { for _ in $(seq 180); do curl -sf -o /dev/null "$1" && return 0; sleep 1; done; echo "UAT: $1 did not come up — see $LOG/"; tail -5 "$LOG/api.log" "$LOG/web.log"; exit 1; }
 wait_for http://127.0.0.1:$AP/api/v1/health
 wait_for http://localhost:$WP/login
-for p in / /setup /transactions /transactions/new /accounts /income /cards /loans /set-aside /reimbursements /commitments /settings /imports /imports/warmup /imports/payslips/warmup; do
+for p in / /setup /transactions /transactions/new /accounts /income /cards /loans /set-aside /reimbursements /commitments /settings /imports /imports/warmup /imports/payslips/warmup /instalments /bnpl /debt-calendar /spending /cash-flow /unmatched; do
   curl -s -o /dev/null "http://localhost:$WP$p"   # warm up dev compilation
 done
 

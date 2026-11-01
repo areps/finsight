@@ -11,6 +11,7 @@ DEFAULTS = {
     "locale": "en-MY",
     "card_remaining_due_counts_credits": False,
     "epf_tracking_enabled": False,
+    "reimbursement_reserve_for_card": False,  # FR-SHARE-07: off unless the owner opts in
     "theme": "system",
     "ai_enabled": False,  # owner's switch; effective only if the server also allows AI (FINSIGHT_AI_ENABLED + key)
     "unknown_layout_ai": "ask",  # FR-IMP-04g: ask | auto. Drift always asks (FR-IMP-04f).
