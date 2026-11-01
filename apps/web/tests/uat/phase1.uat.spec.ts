@@ -231,7 +231,7 @@ test("UAT-08 · housing loan payment with unknown split stays provisional until 
   await dialog().getByLabel("Principal").fill("820.00");
   await dialog().getByLabel("Interest").fill("480.00");
   await dialog().getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("RM264,180.00")).toBeVisible();
+  await expect(page.getByText("RM264,180.00").first()).toBeVisible();
   await expect(page.getByText("payment waiting for split")).toHaveCount(0);
 });
 

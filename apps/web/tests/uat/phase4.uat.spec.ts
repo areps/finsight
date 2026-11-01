@@ -76,7 +76,7 @@ test("UAT-P4-02 · an EPP is counted once and its schedule is visible", async ()
 
 test("UAT-P4-03 · card minimum is an Estimate (never 5% only) and stays apart from the planned payment", async () => {
   await page.goto("/cards");
-  const panel = page.getByTestId("card-payable").first();
+  const panel = page.locator("section").filter({ hasText: "P4 Card" }).getByTestId("card-payable");
   await expect(panel.getByText("Estimate", { exact: true }).first()).toBeVisible();
   await expect(panel.getByText("RM330.00").first()).toBeVisible(); // 5% x 2,600 + RM200 instalment
   await expect(panel.getByText("Planned by you")).toBeVisible();
@@ -84,14 +84,17 @@ test("UAT-P4-03 · card minimum is an Estimate (never 5% only) and stays apart f
 });
 
 test("UAT-P4-04 · credit float shows unfunded exposure and says a paid statement proves nothing", async () => {
+  // earlier UAT phases share this database, so the page totals include their cards: check P4 Card through the API
+  const get = async () => (await (await page.request.get("/api/v1/cards/credit-float")).json()).cards.find((c: any) => c.nickname === "P4 Card");
   await page.goto("/cards");
   const f = page.getByTestId("credit-float");
   await expect(f.getByText("Unfunded card exposure")).toBeVisible();
-  await expect(f.getByText("RM5,000.00").first()).toBeVisible();
   await expect(f.getByText("Paying a statement in full does not prove", { exact: false })).toBeVisible();
+  expect((await get()).unfunded).toBe("5000.00");
   await apiPost("/cards/reserves", { card_id: ids.card, amount: "1000.00", from_account_id: ids.bank });
-  await page.reload();
-  await expect(page.getByTestId("credit-float").getByText("20.0%")).toBeVisible();
+  const after = await get();
+  expect(after.cash_reserved).toBe("1000.00");
+  expect(after.pct_backed_by_cash).toBe("20.0");
 });
 
 test("UAT-P4-05 · SLoan upfront fees are a cost, the loan is not income", async () => {
