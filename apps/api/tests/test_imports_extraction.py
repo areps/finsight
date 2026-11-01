@@ -1,0 +1,191 @@
+"""Extraction tiers T0–T2, golden fixtures, layout drift and the validation engine (no ledger involved).
+Golden fixtures are committed synthetic documents (tests/fixtures/statements, regenerate with make_statements.py)."""
+
+import json
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from finsight.core.errors import AppError
+from finsight.imports import extract, files, pdf
+from finsight.imports import validation as v
+from finsight.imports.parsers.base import ParseError, money
+from finsight.imports.schema import ExtractedLine, ExtractedStatement, Profile
+from tests import synthetic as s
+
+FIX = Path(__file__).parent / "fixtures" / "statements"
+GOLDEN = sorted(
+    p for p in FIX.rglob("*") if p.suffix in (".pdf", ".csv", ".jpg") and p.with_name(p.stem + ".truth.json").exists()
+)
+D = s.D
+
+
+def _run(path: Path):
+    data = path.read_bytes()
+    mime = files.sniff(data)
+    truth = json.loads(path.with_name(path.stem + ".truth.json").read_text())
+    if mime == "application/pdf":
+        data, _ = pdf.decrypt(data, truth.get("password"))
+    return extract.extract(mime, data), truth
+
+
+def _rows(st):
+    return [(ln.txn_date.isoformat(), ln.description, str(ln.amount), ln.direction) for ln in st.lines]
+
+
+def _truth_rows(truth):
+    return [(r["txn_date"], r["description"], r["amount"], r["direction"]) for r in truth["lines"]]
+
+
+@pytest.mark.req("FR-IMP-21", "FR-IMP-04a", "AT-71", "AT-72", "AT-77", "FR-IMP-08d")
+@pytest.mark.parametrize("path", GOLDEN, ids=lambda p: str(p.relative_to(FIX)))
+def test_golden_fixture(path):
+    """Every committed fixture: either extracted exactly, or — if OCR misread it — never 'ready'.
+    A wrong statement must never look reconciled (FR-IMP-08c/10)."""
+    res, truth = _run(path)
+    assert res.outcome == "claimed", res.error
+    checks = v.validate(res.statement, res.parser.profile)
+    exact = _rows(res.statement) == _truth_rows(truth)
+    if "degraded" not in path.name:
+        assert exact, f"{path.name}: rows differ from ground truth"
+        assert v.readiness(checks) == ("unanchored" if "no_balances" in path.name else "ready")
+    if not exact:
+        assert v.readiness(checks) != "ready"
+    assert res.tier == {".csv": "T0", ".jpg": "T2"}.get(path.suffix, "T2" if "scan" in path.name else "T1")
+
+
+@pytest.mark.req("AT-72", "AT-83", "FR-IMP-04")
+def test_ocr_reads_scanned_pdf_and_photo_like_the_text_pdf():
+    """C4: local OCR end to end (Tesseract must be installed; this test never skips)."""
+    spec = s.october_card()
+    text = extract.extract("application/pdf", s.render(spec))
+    scan = extract.extract("application/pdf", s.scanned_pdf(s.render(spec)))
+    photo = extract.extract("image/png", s.image(s.render(spec), "PNG"))
+    assert (text.tier, scan.tier, photo.tier) == ("T1", "T2", "T2")
+    assert _rows(scan.statement) == _rows(text.statement) == _rows(photo.statement)
+    assert scan.ocr_language in ("eng", "eng+msa")
+
+
+@pytest.mark.req("AT-118", "FR-IMP-08a")
+def test_broken_running_balance_on_one_row_fails():
+    res = extract.extract("application/pdf", (FIX / "faults/bank_broken_running_balance.pdf").read_bytes())
+    checks = {c.check: c for c in v.validate(res.statement, res.parser.profile)}
+    assert checks["running_balance"].status == "fail" and "Row 5" in checks["running_balance"].detail
+    assert v.readiness(list(checks.values())) == "failed"
+
+
+@pytest.mark.req("AT-117", "FR-IMP-08b", "FR-IMP-08c")
+def test_card_compensating_error_fails_although_balance_reconciles():
+    res = extract.extract("application/pdf", (FIX / "faults/card_fee_subtotal_mismatch.pdf").read_bytes())
+    checks = {c.check: c for c in v.validate(res.statement, res.parser.profile)}
+    assert checks["balance_equation"].status == "pass"
+    assert checks["component_subtotals"].status == "fail" and "fee" in checks["component_subtotals"].detail
+    assert v.readiness(list(checks.values())) == "failed"
+
+
+@pytest.mark.req("AT-119", "FR-IMP-08c")
+def test_missing_page_detected_although_balance_reconciles():
+    """Page 2 holds a +100 / −100 pair, so dropping it leaves the balance equation intact."""
+    base = s.october_bank()
+    OCT = lambda d: date(2026, 10, d)  # noqa: E731
+    rows = (
+        base.rows[:2]
+        + [
+            s.Row(OCT(4), "TRANSFER IN SAVINGS", D(100), "credit"),
+            s.Row(OCT(4), "TRANSFER OUT SAVINGS", D(100), "debit"),
+        ]
+        + base.rows[2:]
+    )
+    spec = s.Spec(
+        rows=rows,
+        opening=base.opening,
+        period_start=base.period_start,
+        period_end=base.period_end,
+        rows_per_page=2,
+        drop_page=2,
+    )
+    res = extract.extract("application/pdf", s.render(spec))
+    checks = {c.check: c for c in v.validate(res.statement, res.parser.profile)}
+    assert checks["balance_equation"].status == "pass"
+    assert checks["pages_complete"].status == "fail" and "[2]" in checks["pages_complete"].detail
+    assert v.readiness(list(checks.values())) == "failed"
+
+
+@pytest.mark.req("FR-IMP-04f", "AT-74")
+def test_changed_layout_is_drift_not_unknown():
+    res = extract.extract("application/pdf", (FIX / "faults/bank_layout_drift.pdf").read_bytes())
+    assert res.outcome == "drift" and res.parser.id == "reference.bank.v1"
+
+
+@pytest.mark.req("FR-IMP-04g")
+def test_unknown_layout_claimed_by_nobody():
+    from fpdf import FPDF
+
+    p = FPDF()
+    p.add_page()
+    p.set_font("Helvetica", size=10)
+    for i in range(12):
+        p.text(20, 20 + 8 * i, f"Some other bank statement line {i} with enough text to count as a text layer")
+    res = extract.extract("application/pdf", bytes(p.output()))
+    assert (res.outcome, res.parser, res.statement) == ("unknown", None, None)
+
+
+@pytest.mark.req("AT-76", "FR-IMP-03")
+def test_encrypted_pdf_decrypts_locally_and_wrong_password_is_refused():
+    data = (FIX / "reference_bank/oct_encrypted.pdf").read_bytes()
+    assert pdf.is_encrypted(data)
+    for pw, code in ((None, "pdf_password_required"), ("wrong", "pdf_password_wrong")):
+        with pytest.raises(AppError) as e:
+            pdf.decrypt(data, pw)
+        assert e.value.code == code
+    plain, pages = pdf.decrypt(data, "synthetic-pdf-pw")
+    assert pages == 1 and not pdf.is_encrypted(plain)
+
+
+@pytest.mark.req("AT-131", "FR-IMP-08f")
+def test_checks_not_printed_are_not_applicable_and_never_fail():
+    st = ExtractedStatement(
+        statement_type="bank",
+        opening_balance=D(100),
+        closing_balance=D(70),
+        period_start=date(2026, 10, 1),
+        period_end=date(2026, 10, 31),
+        lines=[ExtractedLine(txn_date=date(2026, 10, 2), description="X", amount=D(30), direction="debit")],
+    )
+    checks = {c.check: c for c in v.validate(st, Profile(opening_closing=True))}
+    assert checks["balance_equation"].status == "pass"
+    for na in ("running_balance", "component_subtotals", "row_count", "debit_credit_totals"):
+        assert checks[na].status == "n/a"
+    assert v.readiness(list(checks.values())) == "ready"
+
+
+@pytest.mark.req("AT-132", "FR-IMP-08g")
+def test_csv_without_balances_is_unanchored_not_rejected():
+    res = extract.extract("text/csv", (FIX / "reference_bank/oct_no_balances.csv").read_bytes())
+    assert v.readiness(v.validate(res.statement, res.parser.profile)) == "unanchored"
+
+
+@pytest.mark.req("FR-IMP-01", "AT-28")
+def test_upload_type_comes_from_content_not_name():
+    assert files.sniff(b"%PDF-1.7 ...") == "application/pdf"
+    assert files.sniff(b"\x89PNG\r\n\x1a\n...") == "image/png"
+    assert files.sniff(b"\xff\xd8\xff\xe0...") == "image/jpeg"
+    assert files.sniff(b"Date,Description,Amount\n01/10/2026,X,1.00\n") == "text/csv"
+    for bad in (b"MZ\x90\x00 executable", b"<html><script>alert(1)</script>", b"\x00\x01\x02"):
+        with pytest.raises(AppError):
+            files.sniff(bad)
+    with pytest.raises(AppError):
+        files.check_size(b"")
+    with pytest.raises(AppError):
+        files.check_size(b"x" * (files.MAX_BYTES + 1))
+
+
+@pytest.mark.req("FR-IMP-06", "ADR-0002")
+def test_money_parsing_is_exact():
+    assert money("1,234.50") == Decimal("1234.50")
+    assert money("(12.00)") == money("12.00-") == money("-12.00") == Decimal("-12.00")
+    for bad in ("12.5", "abc", "1.234"):
+        with pytest.raises(ParseError):
+            money(bad)

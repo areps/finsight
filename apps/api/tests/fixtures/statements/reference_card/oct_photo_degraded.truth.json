@@ -1,0 +1,46 @@
+{
+ "lines": [
+  {
+   "txn_date": "2026-10-02",
+   "description": "ZUS COFFEE MID VALLEY",
+   "amount": "60.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-04",
+   "description": "TNG DIGITAL RELOAD",
+   "amount": "200.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-05",
+   "description": "PAYMENT - THANK YOU",
+   "amount": "1200.00",
+   "direction": "credit"
+  },
+  {
+   "txn_date": "2026-10-09",
+   "description": "SHOPEE MALAYSIA",
+   "amount": "89.90",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-11",
+   "description": "REFUND SHOPEE MALAYSIA",
+   "amount": "19.90",
+   "direction": "credit"
+  },
+  {
+   "txn_date": "2026-10-20",
+   "description": "LATE CHARGE",
+   "amount": "10.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-25",
+   "description": "FINANCE CHARGE",
+   "amount": "15.25",
+   "direction": "debit"
+  }
+ ]
+}

@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+import tempfile
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -21,6 +22,8 @@ os.environ.update(
         "FINSIGHT_PUBLIC_BASE_URL": "http://localhost:3000",
         "FINSIGHT_COOKIE_SECURE": "false",
         "FINSIGHT_DB_APP_PASSWORD": "finsight_app_dev",
+        "FINSIGHT_UPLOAD_DIR": tempfile.mkdtemp(prefix="finsight-test-uploads-"),
+        "FINSIGHT_AI_ENABLED": "false",
     }
 )
 API_DIR = Path(__file__).resolve().parents[1]

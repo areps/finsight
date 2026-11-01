@@ -435,6 +435,39 @@ def income_other(
     )
 
 
+FINANCING_COST_CODES = ("5910", "5920", "5930", "5940", "5950", "5960", "5990")
+
+
+def charge(
+    db: Session,
+    *,
+    on: date,
+    amount: Decimal,
+    account_id: uuid.UUID,
+    account_code: str,
+    description: str,
+    reversal: bool = False,
+):
+    """A bank or card charge (fee, finance charge, late charge, FX fee) — a financing cost, not spending.
+    `reversal=True` records the issuer crediting a charge back (e.g. a waived late fee)."""
+    _positive(amount)
+    if account_code not in FINANCING_COST_CODES:
+        raise Unprocessable("charge_code_invalid", "Choose a type of bank or card charge.")
+    fa = get_account(db, account_id)
+    sign = -1 if reversal else 1
+    lines = [ledger.Line(account_code, sign * amount, "accrual"), _source_line(fa, sign * amount)]
+    return record_event(
+        db,
+        kind="charge_reversal" if reversal else "charge",
+        on=on,
+        description=description,
+        gross=amount,
+        lines=lines,
+        payment_account_id=fa.id,
+        payload={"account_code": account_code},
+    )
+
+
 # ------------------------------------------------------------------ corrections
 def _live_journals(db: Session, event_id: uuid.UUID, roles: tuple[str, ...] | None = None) -> list[Journal]:
     """Journals of an event that still count: not settlements, not reversals, not already reversed. Newest first."""

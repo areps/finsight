@@ -6,6 +6,9 @@ database triggers so errors are friendly; the database remains the last line of 
 
 import uuid
 from collections import defaultdict
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -119,6 +122,19 @@ def _resolve(db: Session, ref: uuid.UUID | str, cache: dict) -> LedgerAccount:
 
 
 # ------------------------------------------------------------------ posting
+_source: ContextVar[str | None] = ContextVar("finsight_journal_source", default=None)
+
+
+@contextmanager
+def posting_source(source: str) -> Iterator[None]:
+    """Journals posted inside this block record `source` (e.g. 'import' when a statement line is accepted)."""
+    token = _source.set(source)
+    try:
+        yield
+    finally:
+        _source.reset(token)
+
+
 def post_journal(db: Session, draft: JournalDraft, event_id: uuid.UUID | None = None) -> Journal:
     if len(draft.lines) < 2:
         raise Unprocessable("journal_unbalanced", "A journal needs at least two lines.")
@@ -165,7 +181,7 @@ def post_journal(db: Session, draft: JournalDraft, event_id: uuid.UUID | None = 
         reverses_journal_id=draft.reverses_journal_id,
         corrects_journal_id=draft.corrects_journal_id,
         correction_group_id=draft.correction_group_id,
-        source=draft.source,
+        source=_source.get() if draft.source == "manual" and _source.get() else draft.source,
     )
     db.add(j)
     db.flush()
@@ -266,6 +282,14 @@ def evidence_status(db: Session, posting_id: uuid.UUID) -> str | None:
         .order_by(PostingEvidence.recorded_at.desc(), PostingEvidence.id.desc())
         .limit(1)
     )
+
+
+def add_evidence(
+    db: Session, posting_id: uuid.UUID, status: str, *, statement_line_id: uuid.UUID | None = None,
+    reason: str | None = None,
+) -> None:
+    """Append-only (INV-08): evidence is added, never edited."""
+    db.add(PostingEvidence(posting_id=posting_id, status=status, statement_line_id=statement_line_id, reason=reason))
 
 
 def set_evidence(db: Session, journal_id: uuid.UUID, status: str, reason: str | None = None) -> int:

@@ -25,7 +25,6 @@ def get_settings_(db: DB):
 
 @router.patch("/settings")
 def patch_settings_(body: dict, db: DB):
-    body.pop("ai_enabled", None)
     return settings.patch_settings(db, body)
 
 

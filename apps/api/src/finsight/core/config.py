@@ -21,7 +21,11 @@ class Settings(BaseSettings):
     login_max_failures: int = 5
     login_lockout_min: int = 15
     tz: str = "Asia/Kuala_Lumpur"
-    ai_enabled: bool = False
+    ai_enabled: bool = False  # server-level AI switch; the owner's setting can only narrow it, never widen it
+    anthropic_api_key: str | None = None
+    ai_extraction_model: str = "claude-sonnet-5-5"
+    upload_dir: str = "./data/uploads"
+    document_key: str | None = None  # enables "remember PDF password for this bank" (AES-GCM)
 
     @model_validator(mode="after")
     def _cookie_secure_only_relaxed_on_localhost(self) -> Settings:

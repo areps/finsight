@@ -1,0 +1,306 @@
+"""Synthetic statement documents for tests and golden fixtures. Entirely fictional: "REFERENCE BANK (SYNTHETIC)",
+made-up merchants, masked numbers. Never real statements (CLAUDE.md conventions).
+
+A spec renders to a text-layer PDF (T1), a scanned image-only PDF / PNG / JPEG (T2), a CSV (T0), an encrypted PDF,
+and its ground truth. Fault switches plant the defects the validation engine must catch (AT-117/118/119)."""
+
+import io
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from decimal import Decimal
+
+D = lambda x: Decimal(str(x)).quantize(Decimal("0.01"))  # noqa: E731
+
+
+@dataclass
+class Row:
+    on: date
+    desc: str
+    amount: Decimal
+    direction: str  # debit | credit
+    line_type: str = "other"
+
+
+@dataclass
+class Spec:
+    rows: list[Row]
+    opening: Decimal
+    period_start: date
+    period_end: date
+    last4: str = "1234"
+    kind: str = "bank"  # bank | card
+    rows_per_page: int = 22
+    # planted faults
+    break_running_at: int | None = None  # 1-based row whose printed balance is wrong
+    drop_page: int | None = None  # page omitted from the file (page numbers still say "of N")
+    wrong_printed: dict = field(default_factory=dict)  # e.g. {"FEES": "12.00"} for a card component
+    drift: bool = False  # header renamed: the layout has changed
+
+    def balances(self) -> list[Decimal]:
+        out, b = [], self.opening
+        for r in self.rows:
+            delta = r.amount if r.direction == "credit" else -r.amount
+            b = b - delta if self.kind == "card" else b + delta
+            out.append(b)
+        return out
+
+    @property
+    def closing(self) -> Decimal:
+        return self.balances()[-1] if self.rows else self.opening
+
+    def total(self, direction: str) -> Decimal:
+        return sum((r.amount for r in self.rows if r.direction == direction), D(0))
+
+    def truth(self) -> dict:
+        return {
+            "lines": [
+                {"txn_date": r.on.isoformat(), "description": r.desc, "amount": str(r.amount), "direction": r.direction}
+                for r in self.rows
+            ]
+        }
+
+
+def _fmt(d: date) -> str:
+    return d.strftime("%d/%m/%Y")
+
+
+def _amt(v: Decimal) -> str:
+    return f"{v:,.2f}"
+
+
+def _pdf():
+    from fpdf import FPDF
+
+    pdf = FPDF(unit="pt", format="A4")
+    pdf.set_creation_date(datetime(2026, 1, 1))  # noqa: DTZ001 - deterministic bytes
+    pdf.set_auto_page_break(False)
+    pdf.set_font("Helvetica", size=9)
+    return pdf
+
+
+def _right(pdf, x_right: float, y: float, s: str) -> None:
+    pdf.text(x_right - pdf.get_string_width(s), y, s)
+
+
+def bank_pdf(spec: Spec) -> bytes:
+    pdf = _pdf()
+    bals = spec.balances()
+    pages = [spec.rows[i : i + spec.rows_per_page] for i in range(0, len(spec.rows), spec.rows_per_page)] or [[]]
+    n_pages = len(pages)
+    COL = {"DEBIT": 390, "CREDIT": 470, "BALANCE": 555}
+    idx = 0
+    for pno, chunk in enumerate(pages, 1):
+        if pno == spec.drop_page:
+            idx += len(chunk)
+            continue
+        pdf.add_page()
+        pdf.set_font("Helvetica", "B", 11)
+        pdf.text(40, 50, "REFERENCE BANK (SYNTHETIC)")
+        pdf.set_font("Helvetica", size=9)
+        _right(pdf, 555, 50, f"Page {pno} of {n_pages}")
+        y = 70
+        if pno == 1:
+            for s in (
+                "STATEMENT OF ACCOUNT",
+                f"Account Number: XXXX-XXXX-{spec.last4}",
+                f"Statement Period: {_fmt(spec.period_start)} - {_fmt(spec.period_end)}",
+                f"Opening Balance: {_amt(spec.opening)}",
+            ):
+                pdf.text(40, y, s)
+                y += 14
+            y += 6
+        pdf.set_font("Helvetica", "B", 9)
+        pdf.text(40, y, "DATE")
+        pdf.text(110, y, "DESCRIPTION")
+        for name, x in COL.items():
+            _right(pdf, x, y, "BAL." if (name == "BALANCE" and spec.drift) else name)
+        pdf.set_font("Helvetica", size=9)
+        y += 16
+        for r in chunk:
+            idx += 1
+            bal = bals[idx - 1] + (D(10) if idx == spec.break_running_at else 0)
+            pdf.text(40, y, _fmt(r.on))
+            pdf.text(110, y, r.desc)
+            _right(pdf, COL["DEBIT" if r.direction == "debit" else "CREDIT"], y, _amt(r.amount))
+            _right(pdf, COL["BALANCE"], y, _amt(bal))
+            y += 15
+        if pno == n_pages:
+            y += 10
+            for s in (
+                f"Total Debits: {_amt(spec.total('debit'))}",
+                f"Total Credits: {_amt(spec.total('credit'))}",
+                f"Closing Balance: {_amt(spec.closing)}",
+                f"Number of transactions: {len(spec.rows)}",
+            ):
+                pdf.text(40, y, s)
+                y += 14
+    return bytes(pdf.output())
+
+
+CARD_LABELS = {
+    "purchase": "Purchases",
+    "fee": "Fees",
+    "interest_charge": "Interest",
+    "payment": "Payments",
+    "refund": "Refunds",
+}
+
+
+def card_pdf(spec: Spec, minimum: Decimal = D(50), limit: Decimal = D(10000)) -> bytes:
+    end = spec.period_end
+    due = date(end.year + (end.month == 12), end.month % 12 + 1, 15)  # due the following month
+    pdf = _pdf()
+    pdf.add_page()
+    pdf.set_font("Helvetica", "B", 11)
+    pdf.text(40, 50, "REFERENCE CARD (SYNTHETIC)")
+    pdf.set_font("Helvetica", size=9)
+    _right(pdf, 555, 50, "Page 1 of 1")
+    y = 70
+    for s in (
+        "CARD STATEMENT",
+        f"Card Number: XXXX XXXX XXXX {spec.last4}",
+        f"Statement Period: {_fmt(spec.period_start)} - {_fmt(spec.period_end)}",
+        f"Statement Date: {_fmt(spec.period_end)}",
+        f"Payment Due Date: {_fmt(due)}",
+        f"Previous Balance: {_amt(spec.opening)}",
+        f"Minimum Payment: {_amt(minimum)}",
+        f"Credit Limit: {_amt(limit)}",
+    ):
+        pdf.text(40, y, s)
+        y += 14
+    y += 6
+    pdf.set_font("Helvetica", "B", 9)
+    pdf.text(40, y, "DATE")
+    pdf.text(110, y, "DESCRIPTION")
+    _right(pdf, 520, y, "AMOUNT")
+    pdf.set_font("Helvetica", size=9)
+    y += 16
+    for r in spec.rows:
+        pdf.text(40, y, _fmt(r.on))
+        pdf.text(110, y, r.desc)
+        _right(pdf, 520, y, _amt(r.amount))
+        if r.direction == "credit":
+            pdf.text(530, y, "CR")
+        y += 15
+    y += 10
+    pdf.set_font("Helvetica", "B", 9)
+    pdf.text(40, y, "SUMMARY")
+    pdf.set_font("Helvetica", size=9)
+    y += 14
+    for lt, label in CARD_LABELS.items():
+        v = spec.wrong_printed.get(label.upper()) or _amt(sum((r.amount for r in spec.rows if r.line_type == lt), D(0)))
+        pdf.text(40, y, f"{label} {v}")
+        y += 14
+    pdf.text(40, y + 4, f"New Balance: {_amt(spec.closing)}")
+    return bytes(pdf.output())
+
+
+def render(spec: Spec) -> bytes:
+    return card_pdf(spec) if spec.kind == "card" else bank_pdf(spec)
+
+
+def encrypt(pdf_bytes: bytes, password: str) -> bytes:
+    import pikepdf
+
+    out = io.BytesIO()
+    with pikepdf.open(io.BytesIO(pdf_bytes)) as pdf:
+        pdf.save(out, encryption=pikepdf.Encryption(user=password, owner=password + "-owner", R=6))
+    return out.getvalue()
+
+
+def _page_images(pdf_bytes: bytes, dpi: int = 200):
+    import pypdfium2 as pdfium
+
+    doc = pdfium.PdfDocument(pdf_bytes)
+    try:
+        return [doc[i].render(scale=dpi / 72, grayscale=True).to_pil() for i in range(len(doc))]
+    finally:
+        doc.close()
+
+
+def scanned_pdf(pdf_bytes: bytes) -> bytes:
+    """Image-only PDF (no text layer): what a scanner produces."""
+    from fpdf import FPDF
+
+    out = FPDF(unit="pt", format="A4")
+    out.set_creation_date(datetime(2026, 1, 1))  # noqa: DTZ001
+    for img in _page_images(pdf_bytes):
+        out.add_page()
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        buf.seek(0)
+        out.image(buf, x=0, y=0, w=595.28, h=841.89)
+    return bytes(out.output())
+
+
+def image(
+    pdf_bytes: bytes, fmt: str = "JPEG", *, dpi: int = 200, skew: float = 0.0, noise: int = 0, quality: int = 90
+) -> bytes:
+    """A photo/scan of page 1. `skew` (degrees), `noise` (pixel jitter) and low `quality` degrade it like a phone
+    photo, so OCR accuracy isn't only measured on clean renders. Deterministic (fixed seed)."""
+    import random
+
+    from PIL import Image
+
+    img = _page_images(pdf_bytes, dpi)[0]
+    if skew:
+        img = img.rotate(skew, resample=Image.Resampling.BICUBIC, expand=True, fillcolor=255)
+    if noise:
+        rnd = random.Random(7)  # noqa: S311 - test data, not security
+        px = img.load()
+        for _ in range(img.width * img.height // 40):
+            x, y = rnd.randrange(img.width), rnd.randrange(img.height)
+            px[x, y] = max(0, min(255, px[x, y] + rnd.randint(-noise, noise)))
+    buf = io.BytesIO()
+    img.save(buf, format=fmt, **({"quality": quality} if fmt == "JPEG" else {}))
+    return buf.getvalue()
+
+
+def bank_csv(spec: Spec, balances: bool = True) -> bytes:
+    head = "Date,Description,Debit,Credit" + (",Balance" if balances else "")
+    rows = [head]
+    for r, b in zip(spec.rows, spec.balances(), strict=True):
+        dr = str(r.amount) if r.direction == "debit" else ""
+        cr = str(r.amount) if r.direction == "credit" else ""
+        rows.append(f"{_fmt(r.on)},{r.desc},{dr},{cr}" + (f",{b}" if balances else ""))
+    return ("\n".join(rows) + "\n").encode()
+
+
+# ------------------------------------------------------------------ canonical datasets
+def october_bank(**kw) -> Spec:
+    OCT = lambda d: date(2026, 10, d)  # noqa: E731
+    rows = [
+        Row(OCT(2), "GRAB FOOD KL", D("25.50"), "debit"),
+        Row(OCT(3), "SALARY ACME SDN BHD", D("5000.00"), "credit"),
+        Row(OCT(5), "PAYMENT TO AMEX CARD", D("1200.00"), "debit"),
+        Row(OCT(6), "TNG EWALLET RELOAD", D("200.00"), "debit"),
+        Row(OCT(8), "AEON BIG SUBANG", D("143.20"), "debit"),
+        Row(OCT(10), "DUITNOW FROM BEN TAN", D("48.00"), "credit"),
+        Row(OCT(12), "SERVICE CHARGE", D("1.00"), "debit", "fee"),
+        Row(OCT(15), "TRANSFER FROM FATHER", D("3000.00"), "credit"),
+        Row(OCT(18), "LAW FIRM PAYMENT", D("2800.00"), "debit"),
+        Row(OCT(31), "HIBAH CREDITED", D("3.12"), "credit", "interest_earned"),
+    ]
+    return Spec(rows=rows, opening=D("4000.00"), period_start=OCT(1), period_end=OCT(31), **kw)
+
+
+def october_card(**kw) -> Spec:
+    OCT = lambda d: date(2026, 10, d)  # noqa: E731
+    rows = [
+        Row(OCT(2), "ZUS COFFEE MID VALLEY", D("60.00"), "debit", "purchase"),
+        Row(OCT(4), "TNG DIGITAL RELOAD", D("200.00"), "debit", "purchase"),
+        Row(OCT(5), "PAYMENT - THANK YOU", D("1200.00"), "credit", "payment"),
+        Row(OCT(9), "SHOPEE MALAYSIA", D("89.90"), "debit", "purchase"),
+        Row(OCT(11), "REFUND SHOPEE MALAYSIA", D("19.90"), "credit", "refund"),
+        Row(OCT(20), "LATE CHARGE", D("10.00"), "debit", "fee"),
+        Row(OCT(25), "FINANCE CHARGE", D("15.25"), "debit", "interest_charge"),
+    ]
+    return Spec(
+        rows=rows,
+        opening=D("1500.00"),
+        period_start=date(2026, 9, 26),
+        period_end=OCT(25),
+        kind="card",
+        last4="5678",
+        **kw,
+    )

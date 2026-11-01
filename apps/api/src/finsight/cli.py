@@ -77,5 +77,30 @@ def check() -> None:
     typer.echo("All ledger invariants hold.")
 
 
+@app.command()
+def worker(once: bool = typer.Option(False, help="Process queued jobs, then exit.")) -> None:
+    """Run the document-extraction worker (one job at a time)."""
+    import logging
+
+    from finsight.imports.jobs import worker_loop
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    worker_loop(once=once)
+
+
+@app.command("eval-extraction")
+def eval_extraction(
+    directory: Path = typer.Argument(..., help="Folder of documents with <name>.truth.json ground truth"),
+    out: Path | None = typer.Option(None, help="Write the report here as well"),
+) -> None:
+    """Measure extraction accuracy per tier against ground truth (FR-IMP-08d/18). No database, no network."""
+    from finsight.imports.evaluation import evaluate_dir, render
+
+    text = render(evaluate_dir(directory))
+    typer.echo(text)
+    if out:
+        out.write_text(text)
+
+
 if __name__ == "__main__":
     app()

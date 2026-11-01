@@ -94,7 +94,7 @@ class PostingEvidence(IdMixin, Base):
     __tablename__ = "posting_evidence"
     posting_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("posting.id"), index=True)
     status: Mapped[str] = mapped_column(String(24))
-    statement_line_id: Mapped[uuid.UUID | None] = mapped_column()
+    statement_line_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("statement_line.id"))
     reason: Mapped[str | None] = mapped_column(Text)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     __table_args__ = (CheckConstraint(f"status in {EVIDENCE}", name="ck_evidence_status"),)

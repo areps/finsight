@@ -1,0 +1,64 @@
+{
+ "lines": [
+  {
+   "txn_date": "2026-10-02",
+   "description": "GRAB FOOD KL",
+   "amount": "25.50",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-03",
+   "description": "SALARY ACME SDN BHD",
+   "amount": "5000.00",
+   "direction": "credit"
+  },
+  {
+   "txn_date": "2026-10-05",
+   "description": "PAYMENT TO AMEX CARD",
+   "amount": "1200.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-06",
+   "description": "TNG EWALLET RELOAD",
+   "amount": "200.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-08",
+   "description": "AEON BIG SUBANG",
+   "amount": "143.20",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-10",
+   "description": "DUITNOW FROM BEN TAN",
+   "amount": "48.00",
+   "direction": "credit"
+  },
+  {
+   "txn_date": "2026-10-12",
+   "description": "SERVICE CHARGE",
+   "amount": "1.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-15",
+   "description": "TRANSFER FROM FATHER",
+   "amount": "3000.00",
+   "direction": "credit"
+  },
+  {
+   "txn_date": "2026-10-18",
+   "description": "LAW FIRM PAYMENT",
+   "amount": "2800.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-31",
+   "description": "HIBAH CREDITED",
+   "amount": "3.12",
+   "direction": "credit"
+  }
+ ]
+}

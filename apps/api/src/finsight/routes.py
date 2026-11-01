@@ -9,6 +9,7 @@ from finsight.accounts.router import router as accounts
 from finsight.cards.router import router as cards
 from finsight.commitments.router import router as commitments
 from finsight.funds.router import router as funds
+from finsight.imports.router import router as imports
 from finsight.income.router import router as income
 from finsight.loans.router import router as loans
 from finsight.reports.router import router as reports
@@ -16,7 +17,7 @@ from finsight.settings.router import router as settings
 from finsight.transactions.router import router as transactions
 
 router = APIRouter()
-for r in (settings, accounts, transactions, funds, loans, cards, income, commitments, reports):
+for r in (settings, accounts, transactions, funds, loans, cards, income, commitments, reports, imports):
     router.include_router(r)
 
 __all__ = ["router"]

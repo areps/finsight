@@ -31,8 +31,16 @@ def all_settings(db: Session) -> dict:
     out = dict(DEFAULTS)
     for row in db.scalars(select(AppSetting)):
         out[row.key] = row.value
-    out["ai_enabled"] = False  # Phase 2+
+    out["ai_available"] = ai_available_on_server()
+    out["ai_enabled"] = bool(out["ai_enabled"]) and out["ai_available"]
     return out
+
+
+def ai_available_on_server() -> bool:
+    from finsight.core.config import get_settings
+
+    s = get_settings()
+    return bool(s.ai_enabled and s.anthropic_api_key)
 
 
 def patch_settings(db: Session, changes: dict) -> dict:
@@ -45,6 +53,10 @@ def patch_settings(db: Session, changes: dict) -> dict:
             raise Unprocessable("setting_invalid", f"{k} must be true or false.")
         if k == "theme" and v not in ("system", "light", "dark"):
             raise Unprocessable("setting_invalid", "Theme is 'system', 'light' or 'dark'.")
+        if k == "unknown_layout_ai" and v not in ("ask", "auto"):
+            raise Unprocessable("setting_invalid", "Unknown layouts: 'ask' or 'auto'.")
+        if k == "ai_enabled" and v and not ai_available_on_server():
+            raise Unprocessable("ai_unavailable", "AI is turned off on this server (FINSIGHT_AI_ENABLED / API key).")
         if k == "locale" and v != "en-MY":
             raise Unprocessable("setting_invalid", "Only en-MY is supported.")
         row = db.get(AppSetting, k)

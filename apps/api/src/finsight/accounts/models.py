@@ -73,10 +73,11 @@ class ReportedFigure(IdMixin, CreatedMixin, Base):
     amount: Mapped[Decimal] = mapped_column(MONEY)
     as_of: Mapped[date] = mapped_column(Date)
     source: Mapped[str] = mapped_column(String(16), default="manual")
+    document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("document.id"))  # Phase 2: statement figures
     note: Mapped[str | None] = mapped_column(Text)
     __table_args__ = (
         CheckConstraint(
-            "kind in ('current_outstanding','statement_balance','lender_outstanding','settlement_quote',"
+            "kind in ('current_outstanding'','statement_balance','lender_outstanding','settlement_quote',"
             "'contractual_obligation','unbilled_charges','official_balance')",
             name="ck_rf_kind",
         ),

@@ -532,28 +532,47 @@ def test_uat_dataset_reconciles_to_s1(db, s1):
     tx.ewallet_reload(db, on=OCT(3), amount=D(200), ewallet_account_id=tng.id, funding_account_id=amex.id)
     tx.spend(db, on=OCT(4), amount=D(8), from_account_id=tng.id, category_code="5340", description="Parking")
     tx.shared_purchase(
-        db, on=OCT(8), total=D(60), paid_from_account_id=amex.id, category_code="5120", my_share=D(12),
+        db,
+        on=OCT(8),
+        total=D(60),
+        paid_from_account_id=amex.id,
+        category_code="5120",
+        my_share=D(12),
         merchant="ZUS Coffee",
         others=[{"name": n, "amount": D(a)} for n, a in (("Aina", 12), ("Ben", 18), ("Chong", 18))],
     )
     ben = accounts.get_or_create_counterparty(db, "Ben")
     tx.reimbursement_received(db, on=OCT(9), amount=D(18), to_account_id=mb.id, counterparty_id=ben.id)
     f, _, _ = funds.receive_unknown(db, on=OCT(12), amount=D(3000), to_account_id=mb.id, from_name="Father", note=None)
-    _, _, held = funds.classify(db, f.id, on=OCT(13), as_="held_for_others", amount=D(2500), person="Father",
-                                purpose_label="Legal fees")
+    _, _, held = funds.classify(
+        db, f.id, on=OCT(13), as_="held_for_others", amount=D(2500), person="Father", purpose_label="Legal fees"
+    )
     funds.spend_from_fund(db, held.id, on=OCT(15), amount=D(2000), from_account_id=mb.id, description="Law firm")
     funds.classify(db, f.id, on=OCT(16), as_="owned_gift_free")  # remaining RM500
     src = income.create_source(db, name="Acme salary", employer="Acme Sdn Bhd", deposit_account_id=mb.id)
-    rec = income.create_record(db, source_id=src.id, period_start=OCT(1), period_end=OCT(31),
-                               deposit={"account_id": mb.id, "date": OCT(25), "amount": D("4295.35")})
+    rec = income.create_record(
+        db,
+        source_id=src.id,
+        period_start=OCT(1),
+        period_end=OCT(31),
+        deposit={"account_id": mb.id, "date": OCT(25), "amount": D("4295.35")},
+    )
     tx.card_repayment(db, on=OCT(26), amount=D(1000), card_account_id=amex.id, from_account_id=mb.id)
     loans.loan_payment(db, on=OCT(27), amount=D(1300), loan_account_id=hl.id, from_account_id=mb.id)  # split later
     loans.allocate(db, on=OCT(27), loan_account_id=hl.id, split={"principal": D(820), "interest_profit": D(480)})
-    income.add_breakdown(db, rec.id, {
-        "earnings": [{"type": "basic", "amount": D(4500)}, {"type": "fixed_allowance", "amount": D(500)}],
-        "employee_deductions": [{"type": "employee_epf", "amount": D(550)}, {"type": "socso", "amount": D("24.75")},
-                                {"type": "eis", "amount": D("9.90")}, {"type": "pcb", "amount": D(120)}],
-    })
+    income.add_breakdown(
+        db,
+        rec.id,
+        {
+            "earnings": [{"type": "basic", "amount": D(4500)}, {"type": "fixed_allowance", "amount": D(500)}],
+            "employee_deductions": [
+                {"type": "employee_epf", "amount": D(550)},
+                {"type": "socso", "amount": D("24.75")},
+                {"type": "eis", "amount": D("9.90")},
+                {"type": "pcb", "amount": D(120)},
+            ],
+        },
+    )
     db.commit()
     p = reports.position(db, OCT(31))
     assert p["cash_and_bank"] == D("5205.35") and p["spendable_cash"] == D("4705.35")  # UAT-10

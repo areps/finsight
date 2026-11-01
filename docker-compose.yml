@@ -32,6 +32,19 @@ services:
     volumes:
       - uploads:/data/uploads
 
+  worker:  # Phase 2: document extraction, one job at a time (OCR is sequential)
+    build: ./apps/api
+    env_file: .env
+    environment:
+      FINSIGHT_DATABASE_URL: postgresql+psycopg://finsight_app:${FINSIGHT_DB_APP_PASSWORD:-finsight_app_dev}@db:5432/finsight
+    depends_on:
+      - api
+    command: ["finsight", "worker"]
+    volumes:
+      - uploads:/data/uploads
+    mem_limit: 2g
+    cpus: 1.0
+
   web:
     build: ./apps/web
     environment:
