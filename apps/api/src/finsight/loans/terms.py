@@ -85,7 +85,15 @@ def set_terms(db: Session, loan_id: uuid.UUID, **fields) -> LoanTerms:
     unknown = set(fields) - set(TERM_FIELDS)
     if unknown:
         raise Unprocessable("terms_invalid", f"Unknown loan term: {sorted(unknown)[0]}.")
-    t = db.get(LoanTerms, loan.id) or LoanTerms(financial_account_id=loan.id)
+    t = db.get(LoanTerms, loan.id) or LoanTerms(
+        financial_account_id=loan.id,
+        lender_kind="bank",
+        contract_type="conventional",
+        rate_basis="reducing",
+        rate_kind="fixed",
+        flexi=False,
+        payroll_deducted=False,
+    )
     for k, v in fields.items():
         if v is not None or k in ("note",):
             setattr(t, k, v)
