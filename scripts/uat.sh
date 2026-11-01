@@ -45,8 +45,9 @@ fi
 (cd "$WEB" && exec env FINSIGHT_API_INTERNAL_URL=http://127.0.0.1:$AP NEXT_DIST_DIR=.next-uat pnpm exec next dev -p $WP >"$LOG/web.log" 2>&1) & WEB_PID=$!
 cleanup() { kill -TERM $WORKER_PID 2>/dev/null || true; wait $WORKER_PID 2>/dev/null || true; kill $API_PID $WEB_PID 2>/dev/null || true; pkill -INT -f "uvicorn finsight.main:app --host 127.0.0.1 --port $AP" 2>/dev/null || true; sleep 2; pkill -f "uvicorn finsight.main:app --host 127.0.0.1 --port $AP" 2>/dev/null || true; pkill -f "next dev -p $WP" 2>/dev/null || true; kill -9 $WORKER_PID 2>/dev/null || true; rm -rf "$FINSIGHT_UPLOAD_DIR"; }
 trap cleanup EXIT
-until curl -sf http://127.0.0.1:$AP/api/v1/health >/dev/null; do sleep 1; done
-until curl -sf -o /dev/null http://localhost:$WP/login; do sleep 1; done
+wait_for() { for _ in $(seq 180); do curl -sf -o /dev/null "$1" && return 0; sleep 1; done; echo "UAT: $1 did not come up — see $LOG/"; tail -5 "$LOG/api.log" "$LOG/web.log"; exit 1; }
+wait_for http://127.0.0.1:$AP/api/v1/health
+wait_for http://localhost:$WP/login
 for p in / /setup /transactions /transactions/new /accounts /income /cards /loans /set-aside /reimbursements /commitments /settings /imports /imports/warmup /imports/payslips/warmup; do
   curl -s -o /dev/null "http://localhost:$WP$p"   # warm up dev compilation
 done
