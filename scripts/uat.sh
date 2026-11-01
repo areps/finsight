@@ -24,24 +24,33 @@ export FINSIGHT_UPLOAD_DIR="$(mktemp -d -t finsight-uat-uploads)"
   && FINSIGHT_NEW_PASSWORD="$UAT_PASSWORD" .venv/bin/finsight set-password >/dev/null)
 
 WORKER_PAT="finsight.cli worker --uat"
-cleanup_stale() { pkill -f "uvicorn finsight.main:app --host 127.0.0.1 --port $AP" 2>/dev/null || true; pkill -f "next dev -p $WP" 2>/dev/null || true; sleep 1; }  # workers are killed by PID only (parallel-safe)
+cleanup_stale() { pkill -f "uvicorn finsight.main:app --host 127.0.0.1 --port $AP" 2>/dev/null || true; pkill -f "next dev -p $WP" 2>/dev/null || true; sleep 1; }  # workers are killed by PID only (parallel-safe; each process is exec-ed so $! is its own PID, not a subshell)
 cleanup_stale
+# A worker orphaned by an earlier killed run (parent gone) keeps claiming jobs from the UAT database with a deleted
+# upload folder, so imports fail with FileNotFoundError. Refuse to run rather than flake; name them to stop by hand.
+STALE=""
+for p in $(pgrep -f "$WORKER_PAT" 2>/dev/null); do
+  [ "$(ps -o ppid= -p "$p" | tr -d ' ')" = "1" ] || continue
+  [ "$(lsof -a -p "$p" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')" = "$API" ] && STALE="$STALE $p"
+done
+if [ -n "$STALE" ]; then echo "Stale UAT worker(s) from an earlier run in this folder:$STALE — stop them with: kill$STALE"; exit 1; fi
 rm -rf "$WEB/.next-uat"   # fresh dev build each run (a synced Desktop folder can leave "file 2" duplicates)
 if [ "${UAT_COVERAGE:-0}" = "1" ]; then   # measure API coverage while the UI is exercised
-  (cd "$API" && COVERAGE_FILE="$API/.coverage.uat" .venv/bin/coverage run --branch --source=finsight -m uvicorn finsight.main:app --host 127.0.0.1 --port $AP >"$LOG/api.log" 2>&1) & API_PID=$!
-  (cd "$API" && COVERAGE_FILE="$API/.coverage.uat-worker" .venv/bin/coverage run --branch --source=finsight -m finsight.cli worker --uat >"$LOG/worker.log" 2>&1) & WORKER_PID=$!
+  (cd "$API" && exec env COVERAGE_FILE="$API/.coverage.uat" .venv/bin/coverage run --branch --source=finsight -m uvicorn finsight.main:app --host 127.0.0.1 --port $AP >"$LOG/api.log" 2>&1) & API_PID=$!
+  (cd "$API" && exec env COVERAGE_FILE="$API/.coverage.uat-worker" .venv/bin/coverage run --branch --source=finsight -m finsight.cli worker --uat >"$LOG/worker.log" 2>&1) & WORKER_PID=$!
 else
-  (cd "$API" && .venv/bin/uvicorn finsight.main:app --host 127.0.0.1 --port $AP >"$LOG/api.log" 2>&1) & API_PID=$!
-  (cd "$API" && .venv/bin/python -m finsight.cli worker --uat >"$LOG/worker.log" 2>&1) & WORKER_PID=$!
+  (cd "$API" && exec .venv/bin/uvicorn finsight.main:app --host 127.0.0.1 --port $AP >"$LOG/api.log" 2>&1) & API_PID=$!
+  (cd "$API" && exec .venv/bin/python -m finsight.cli worker --uat >"$LOG/worker.log" 2>&1) & WORKER_PID=$!
 fi
-(cd "$WEB" && FINSIGHT_API_INTERNAL_URL=http://127.0.0.1:$AP NEXT_DIST_DIR=.next-uat pnpm exec next dev -p $WP >"$LOG/web.log" 2>&1) & WEB_PID=$!
+(cd "$WEB" && exec env FINSIGHT_API_INTERNAL_URL=http://127.0.0.1:$AP NEXT_DIST_DIR=.next-uat pnpm exec next dev -p $WP >"$LOG/web.log" 2>&1) & WEB_PID=$!
 cleanup() { kill -TERM $WORKER_PID 2>/dev/null || true; wait $WORKER_PID 2>/dev/null || true; kill $API_PID $WEB_PID 2>/dev/null || true; pkill -INT -f "uvicorn finsight.main:app --host 127.0.0.1 --port $AP" 2>/dev/null || true; sleep 2; pkill -f "uvicorn finsight.main:app --host 127.0.0.1 --port $AP" 2>/dev/null || true; pkill -f "next dev -p $WP" 2>/dev/null || true; kill -9 $WORKER_PID 2>/dev/null || true; rm -rf "$FINSIGHT_UPLOAD_DIR"; }
 trap cleanup EXIT
-until curl -sf http://127.0.0.1:$AP/api/v1/health >/dev/null; do sleep 1; done
-until curl -sf -o /dev/null http://localhost:$WP/login; do sleep 1; done
+wait_for() { for _ in $(seq 180); do curl -sf -o /dev/null "$1" && return 0; sleep 1; done; echo "UAT: $1 did not come up — see $LOG/"; tail -5 "$LOG/api.log" "$LOG/web.log"; exit 1; }
+wait_for http://127.0.0.1:$AP/api/v1/health
+wait_for http://localhost:$WP/login
 for p in / /setup /transactions /transactions/new /accounts /income /cards /loans /set-aside /reimbursements /commitments /settings /imports /imports/warmup /imports/payslips/warmup /instalments /bnpl /debt-calendar; do
   curl -s -o /dev/null "http://localhost:$WP$p"   # warm up dev compilation
 done
 
 cd "$WEB" && UAT_BASE_URL=http://localhost:$WP pnpm exec playwright test "$@"
-(cd "$API" && .venv/bin/finsight check)
+(cd "$API" && exec .venv/bin/finsight check)
