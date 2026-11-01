@@ -175,6 +175,9 @@ def period_report(db: Session, start: date, end: date) -> dict:
     by_instrument: dict[str, Decimal] = {}
     names = {}
     from finsight.accounts.models import Counterparty
+    from finsight.relationships.service import excluded_event_ids
+
+    not_spending = excluded_event_ids(db)  # FR-MATCH-10: confirmed own-account movements are never spending
 
     for ev in db.scalars(
         select(TransactionEvent).where(
@@ -183,7 +186,7 @@ def period_report(db: Session, start: date, end: date) -> dict:
             TransactionEvent.effective_date <= end,
         )
     ):
-        if _is_reversed(db, ev.id):
+        if _is_reversed(db, ev.id) or ev.id in not_spending:
             continue
         gross_total += ev.gross_amount
         if ev.merchant_counterparty_id:

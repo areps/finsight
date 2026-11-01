@@ -1,4 +1,4 @@
-"""p3 tables
+"""Phase 3: merchant rules, relationship suggestions, commitment discovery. Additive only.
 
 Revision ID: 0101
 Revises: 0009
@@ -115,7 +115,7 @@ def upgrade() -> None:
     sa.Column('event_id', sa.Uuid(), nullable=True),
     sa.Column('posting_id', sa.Uuid(), nullable=True),
     sa.Column('statement_line_id', sa.Uuid(), nullable=True),
-    sa.Column('evidence_kind', sa.String(length=24), nullable=False),
+    sa.Column('evidence_kind', sa.String(length=32), nullable=False),
     sa.Column('extracted', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
     sa.Column('description', sa.Text(), nullable=False),
     sa.Column('amount', sa.Numeric(precision=18, scale=2), nullable=False),

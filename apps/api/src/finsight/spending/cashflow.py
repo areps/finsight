@@ -39,7 +39,14 @@ FLOWS: dict[str, tuple[str, str]] = {
     "opening": ("opening_entries", "Opening balances entered in the period"),
 }
 INFLOW_ORDER = ["salary", "other_income", "reimbursements", "pass_through_in", "refunds"]
-OUTFLOW_ORDER = ["card_payments", "loan_payments", "bills_subscriptions", "purchases", "bank_charges", "pass_through_out"]  # fmt: skip
+OUTFLOW_ORDER = [
+    "card_payments",
+    "loan_payments",
+    "bills_subscriptions",
+    "purchases",
+    "bank_charges",
+    "pass_through_out",
+]
 LABELS = {v[0]: v[1] for v in FLOWS.values()} | {
     "bills_subscriptions": "Bills & subscriptions (linked commitments)",
     "other": "Other",
@@ -78,7 +85,11 @@ def _statement_checks(db: Session, start: date, end: date) -> list[dict]:
     out = []
     for st in db.scalars(
         select(Statement)
-        .where(Statement.status == "posted", Statement.period_end.between(start, end), Statement.closing_balance.is_not(None))  # fmt: skip
+        .where(
+            Statement.status == "posted",
+            Statement.period_end.between(start, end),
+            Statement.closing_balance.is_not(None),
+        )
         .order_by(Statement.period_end)
     ):
         fa = db.get(FinancialAccount, st.financial_account_id)
@@ -131,7 +142,11 @@ def cash_flow(db: Session, start: date, end: date) -> dict:
     net_total = sum(flows.values(), ZERO)
     inflows = [{"key": k, "label": LABELS[k], "amount": flows[k]} for k in INFLOW_ORDER if flows.get(k, ZERO) != ZERO]
     outflows = [{"key": k, "label": LABELS[k], "amount": flows[k]} for k in OUTFLOW_ORDER if flows.get(k, ZERO) != ZERO]
-    other = [{"key": k, "label": LABELS.get(k, k), "amount": v} for k, v in flows.items() if k not in INFLOW_ORDER + OUTFLOW_ORDER and v != ZERO]  # fmt: skip
+    other = [
+        {"key": k, "label": LABELS.get(k, k), "amount": v}
+        for k, v in flows.items()
+        if k not in INFLOW_ORDER + OUTFLOW_ORDER and v != ZERO
+    ]
     pt_in, pt_out = flows.get("pass_through_in", ZERO), flows.get("pass_through_out", ZERO)
     return {
         "opening_balance": opening,
@@ -150,7 +165,9 @@ def cash_flow(db: Session, start: date, end: date) -> dict:
             "note": "Paybacks and pass-through money are not income and not your spending (FR-CF-05).",
         },
         "statement_checks": _statement_checks(db, start, end),
-        "note": "Cash flow of your bank, cash and eWallet accounts. Card spending appears here only when you pay the card.",  # fmt: skip
+        "note": (
+            "Cash flow of your bank, cash and eWallet accounts. Card spending appears here only when you pay the card."
+        ),
     }
 
 
@@ -180,7 +197,9 @@ def personal_economic(db: Session, start: date, end: date) -> dict:
 
 
 def _card_liability_change(db: Session, start: date, end: date) -> Decimal:
-    ids = [a.ledger_account_id for a in db.scalars(select(FinancialAccount).where(FinancialAccount.kind == "credit_card"))]  # fmt: skip
+    ids = [
+        a.ledger_account_id for a in db.scalars(select(FinancialAccount).where(FinancialAccount.kind == "credit_card"))
+    ]
     if not ids:
         return ZERO
     v = sum(

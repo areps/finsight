@@ -53,11 +53,13 @@ class CommitmentCandidate(IdMixin, Base):
 
 class CommitmentEvidence(IdMixin, Base):
     __tablename__ = "commitment_evidence"
-    candidate_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("commitment_candidate.id", ondelete="CASCADE"), index=True)
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("commitment_candidate.id", ondelete="CASCADE"), index=True
+    )
     event_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("transaction_event.id"))
     posting_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("posting.id"))
     statement_line_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("statement_line.id"))
-    evidence_kind: Mapped[str] = mapped_column(String(24))
+    evidence_kind: Mapped[str] = mapped_column(String(32))
     extracted: Mapped[dict | None] = mapped_column(JSONB)
     description: Mapped[str] = mapped_column(Text)
     amount: Mapped[Decimal] = mapped_column(MONEY)

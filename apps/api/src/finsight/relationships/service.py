@@ -150,8 +150,15 @@ def _out_legs(db: Session, skip: set) -> list[Leg]:
         if not ps or any(p.portion != "personal" for p in ps) or ev.payment_account_id is None:
             continue
         legs.append(
-            Leg(ev, accts.get(ev.payment_account_id), ev.gross_amount, ev.effective_date, _text(db, ev), label=_text(db, ev))
-        )  # fmt: skip
+            Leg(
+                ev,
+                accts.get(ev.payment_account_id),
+                ev.gross_amount,
+                ev.effective_date,
+                _text(db, ev),
+                label=_text(db, ev),
+            )
+        )
     return legs
 
 
@@ -160,8 +167,15 @@ def _in_legs(db: Session, skip: set) -> list[Leg]:
     accts = {a.id: a for a in db.scalars(select(FinancialAccount))}
     for ev in _live(db, ("income_other", "refund"), skip):
         legs.append(
-            Leg(ev, accts.get(ev.payment_account_id), ev.gross_amount, ev.effective_date, _text(db, ev), label=_text(db, ev))
-        )  # fmt: skip
+            Leg(
+                ev,
+                accts.get(ev.payment_account_id),
+                ev.gross_amount,
+                ev.effective_date,
+                _text(db, ev),
+                label=_text(db, ev),
+            )
+        )
     for ev in _live(db, ("money_received_unknown",), skip):
         f = db.get(Fund, uuid.UUID(ev.payload["fund_id"])) if ev.payload.get("fund_id") else None
         if f is None or f.kind != "unresolved" or f.status != "open":
@@ -170,8 +184,17 @@ def _in_legs(db: Session, skip: set) -> list[Leg]:
         if cash <= ZERO:
             continue
         legs.append(
-            Leg(ev, accts.get(ev.payment_account_id), cash, ev.effective_date, _text(db, ev), fund=f, kind="fund", label=_text(db, ev))
-        )  # fmt: skip
+            Leg(
+                ev,
+                accts.get(ev.payment_account_id),
+                cash,
+                ev.effective_date,
+                _text(db, ev),
+                fund=f,
+                kind="fund",
+                label=_text(db, ev),
+            )
+        )
     return legs
 
 
@@ -201,12 +224,28 @@ class Draft:
 
 
 def _fp(d: Draft) -> str:
-    key = d.rel_type + "|" + "|".join(sorted(f"{i['side']}:{i.get('event_id') or ''}:{i.get('fund_id') or ''}:{i.get('portion_id') or ''}:{i.get('statement_line_id') or ''}:{i['amount']}" for i in d.items))  # fmt: skip
+    key = (
+        d.rel_type
+        + "|"
+        + "|".join(
+            sorted(
+                f"{i['side']}:{i.get('event_id') or ''}:{i.get('fund_id') or ''}:{i.get('portion_id') or ''}"
+                f":{i.get('statement_line_id') or ''}:{i['amount']}"
+                for i in d.items
+            )
+        )
+    )
     return hashlib.sha256(key.encode()).hexdigest()
 
 
 def _item(side: str, leg_label: str, amount: Decimal, on: date | None, **ids) -> dict:
-    return {"side": side, "label": leg_label[:120], "amount": amount, "item_date": on, **{k: v for k, v in ids.items() if v}}  # fmt: skip
+    return {
+        "side": side,
+        "label": leg_label[:120],
+        "amount": amount,
+        "item_date": on,
+        **{k: v for k, v in ids.items() if v},
+    }
 
 
 def _save(db: Session, drafts: list[Draft]) -> list[MatchGroup]:
@@ -222,11 +261,21 @@ def _save(db: Session, drafts: list[Draft]) -> list[MatchGroup]:
                 g.reason, g.treatment, g.evidence, g.confidence = d.reason, d.treatment, d.evidence, d.confidence
             continue
         g = MatchGroup(
-            rel_type=d.rel_type, status="suggested", fingerprint=fp, total_out=d.total_out, total_in=d.total_in,
-            difference=d.total_in - d.total_out, reason=d.reason, treatment=d.treatment, evidence=d.evidence,
-            confidence=d.confidence, confirmable=d.confirmable, rule_code=d.rule_code, rule_version=RULE_VERSION,
+            rel_type=d.rel_type,
+            status="suggested",
+            fingerprint=fp,
+            total_out=d.total_out,
+            total_in=d.total_in,
+            difference=d.total_in - d.total_out,
+            reason=d.reason,
+            treatment=d.treatment,
+            evidence=d.evidence,
+            confidence=d.confidence,
+            confirmable=d.confirmable,
+            rule_code=d.rule_code,
+            rule_version=RULE_VERSION,
             first_date=d.first_date,
-        )  # fmt: skip
+        )
         db.add(g)
         db.flush()
         for it in d.items:
@@ -245,7 +294,11 @@ def _save(db: Session, drafts: list[Draft]) -> list[MatchGroup]:
 def _evidence_amount(out: Leg, inn: Leg, tol: Decimal) -> list[dict]:
     diff = abs(out.amount - inn.amount)
     return [
-        {"signal": "amount", "detail": f"RM{out.amount} out, RM{inn.amount} in" + (f" (difference RM{diff})" if diff else ""), "counts": False}  # fmt: skip
+        {
+            "signal": "amount",
+            "detail": f"RM{out.amount} out, RM{inn.amount} in" + (f" (difference RM{diff})" if diff else ""),
+            "counts": False,
+        }
     ]
 
 
@@ -255,7 +308,9 @@ def _transfer_drafts(db: Session, cfg: dict, skip: set) -> list[Draft]:
     prior = {
         (e[0] or {}).get("pair")
         for (e,) in db.execute(
-            select(MatchGroup.evidence).where(MatchGroup.status == "confirmed", MatchGroup.rel_type.in_(NON_SPEND_TYPES))
+            select(MatchGroup.evidence).where(
+                MatchGroup.status == "confirmed", MatchGroup.rel_type.in_(NON_SPEND_TYPES)
+            )
         )
         if e
     }
@@ -281,18 +336,44 @@ def _transfer_drafts(db: Session, cfg: dict, skip: set) -> list[Draft]:
             else:
                 continue
             ev = _evidence_amount(out, inn, tol)
-            ev.append({"signal": "dates", "detail": f"posted {abs((out.on - inn.on).days)} day(s) apart (window {win})", "counts": False})  # fmt: skip
-            ev.append({"signal": "ownership", "detail": f"{out.account.nickname} and {inn.account.nickname} are both yours", "counts": False})  # fmt: skip
+            ev.append(
+                {
+                    "signal": "dates",
+                    "detail": f"posted {abs((out.on - inn.on).days)} day(s) apart (window {win})",
+                    "counts": False,
+                }
+            )
+            ev.append(
+                {
+                    "signal": "ownership",
+                    "detail": f"{out.account.nickname} and {inn.account.nickname} are both yours",
+                    "counts": False,
+                }
+            )
             strong = False
             if _named(out.text, inn.account.nickname) or _named(inn.text, out.account.nickname):
-                ev.append({"signal": "account_named", "detail": "a description names the other account", "counts": True})  # fmt: skip
+                ev.append(
+                    {"signal": "account_named", "detail": "a description names the other account", "counts": True}
+                )
                 strong = True
             if TRANSFER_KW.search(merchants.normalise(out.text)) or TRANSFER_KW.search(merchants.normalise(inn.text)):
-                ev.append({"signal": "transfer_wording", "detail": "the description reads like a transfer, reload or payment", "counts": True})  # fmt: skip
+                ev.append(
+                    {
+                        "signal": "transfer_wording",
+                        "detail": "the description reads like a transfer, reload or payment",
+                        "counts": True,
+                    }
+                )
                 strong = True
             pair = "|".join(sorted((str(out.account.id), str(inn.account.id))))
             if pair in prior:
-                ev.append({"signal": "prior_confirmation", "detail": "you confirmed a link between these two accounts before", "counts": True})  # fmt: skip
+                ev.append(
+                    {
+                        "signal": "prior_confirmation",
+                        "detail": "you confirmed a link between these two accounts before",
+                        "counts": True,
+                    }
+                )
                 strong = True
             if not strong:
                 continue  # equal amount + nearby date alone is never enough (AT-09)
@@ -305,7 +386,10 @@ def _transfer_drafts(db: Session, cfg: dict, skip: set) -> list[Draft]:
                 "card_reload": "Card top-up of an eWallet",
                 "card_repayment": "Card bill payment",
             }[rel]
-            reason = f"{words}: RM{out.amount} left {out.account.nickname} and RM{inn.amount} arrived in {inn.account.nickname}."  # fmt: skip
+            reason = (
+                f"{words}: RM{out.amount} left {out.account.nickname} and RM{inn.amount} arrived in "
+                f"{inn.account.nickname}."
+            )
             drafts.append(
                 Draft(
                     rel_type=rel,
@@ -317,7 +401,14 @@ def _transfer_drafts(db: Session, cfg: dict, skip: set) -> list[Draft]:
                     evidence=ev,
                     items=[
                         _item("out", out.label, out.amount, out.on, event_id=out.event.id),
-                        _item("in", inn.label, inn.amount, inn.on, event_id=inn.event.id, fund_id=inn.fund.id if inn.fund else None),  # fmt: skip
+                        _item(
+                            "in",
+                            inn.label,
+                            inn.amount,
+                            inn.on,
+                            event_id=inn.event.id,
+                            fund_id=inn.fund.id if inn.fund else None,
+                        ),
                     ],
                     confidence="low" if many else "high",
                     rule_code=f"REL_{rel.upper()}",
@@ -369,13 +460,28 @@ def _reimbursement_drafts(db: Session, cfg: dict, skip: set) -> list[Draft]:
                 take = min(left, owed)
                 if take <= ZERO:
                     break
-                items.append(_item("out", f"{name}'s share of {ev.description}", take, ev.effective_date, event_id=ev.id, portion_id=p.id))  # fmt: skip
+                items.append(
+                    _item(
+                        "out",
+                        f"{name}'s share of {ev.description}",
+                        take,
+                        ev.effective_date,
+                        event_id=ev.id,
+                        portion_id=p.id,
+                    )
+                )
                 tot += take
                 left -= take
             if not items:
                 continue
             evd = [{"signal": s, "detail": d, "counts": True} for s, d in why]
-            evd.append({"signal": "amount", "detail": f"RM{inn.amount} received; RM{tot} of it covers open shares", "counts": False})  # fmt: skip
+            evd.append(
+                {
+                    "signal": "amount",
+                    "detail": f"RM{inn.amount} received; RM{tot} of it covers open shares",
+                    "counts": False,
+                }
+            )
             drafts.append(
                 Draft(
                     rel_type="reimbursement",
@@ -386,7 +492,10 @@ def _reimbursement_drafts(db: Session, cfg: dict, skip: set) -> list[Draft]:
                     total_out=tot,
                     total_in=inn.amount,
                     evidence=evd,
-                    items=[*items, _item("in", inn.label, inn.amount, inn.on, event_id=inn.event.id, fund_id=inn.fund.id)],  # fmt: skip
+                    items=[
+                        *items,
+                        _item("in", inn.label, inn.amount, inn.on, event_id=inn.event.id, fund_id=inn.fund.id),
+                    ],
                     confidence="high" if left == ZERO else "medium",
                     rule_code="REL_REIMBURSEMENT",
                     first_date=min(i["item_date"] for i in items),
@@ -410,17 +519,27 @@ def _refund_drafts(db: Session, cfg: dict, skip: set) -> list[Draft]:
                 continue
             ev = [
                 {"signal": "same_merchant", "detail": f"both are {merchants.display_name(pur.text)}", "counts": True},
-                {"signal": "amount", "detail": f"refund RM{ref.gross_amount} of RM{pur.amount} purchase", "counts": False},  # fmt: skip
+                {
+                    "signal": "amount",
+                    "detail": f"refund RM{ref.gross_amount} of RM{pur.amount} purchase",
+                    "counts": False,
+                },
             ]
             drafts.append(
                 Draft(
                     rel_type="refund",
-                    reason=f"Refund of RM{ref.gross_amount} from {merchants.display_name(pur.text)} for the RM{pur.amount} purchase on {pur.on}.",  # fmt: skip
+                    reason=(
+                        f"Refund of RM{ref.gross_amount} from {merchants.display_name(pur.text)} for the "
+                        f"RM{pur.amount} purchase on {pur.on}."
+                    ),
                     treatment="The refund reduces spending in the purchase's category. It is not income.",
                     total_out=pur.amount,
                     total_in=ref.gross_amount,
                     evidence=ev,
-                    items=[_item("out", pur.label, pur.amount, pur.on, event_id=pur.event.id), _item("in", _text(db, ref), ref.gross_amount, ref.effective_date, event_id=ref.id)],  # fmt: skip
+                    items=[
+                        _item("out", pur.label, pur.amount, pur.on, event_id=pur.event.id),
+                        _item("in", _text(db, ref), ref.gross_amount, ref.effective_date, event_id=ref.id),
+                    ],
                     confidence="high",
                     rule_code="REL_REFUND",
                     first_date=pur.on,
@@ -436,7 +555,12 @@ def _pass_through_drafts(db: Session, skip: set) -> list[Draft]:
         spent = funds.unattached_outflows(db, f)
         if not spent:
             continue
-        ev = db.scalar(select(TransactionEvent).where(TransactionEvent.kind == "money_received_unknown", TransactionEvent.payload["fund_id"].astext == str(f.id)))  # fmt: skip
+        ev = db.scalar(
+            select(TransactionEvent).where(
+                TransactionEvent.kind == "money_received_unknown",
+                TransactionEvent.payload["fund_id"].astext == str(f.id),
+            )
+        )
         if ev is None or ev.id in skip:
             continue
         out_total = sum((p.amount for p in spent), ZERO)
@@ -447,12 +571,21 @@ def _pass_through_drafts(db: Session, skip: set) -> list[Draft]:
         drafts.append(
             Draft(
                 rel_type="pass_through",
-                reason=f"RM{ev.gross_amount} arrived and RM{out_total} has gone out of it; RM{remaining} is still unresolved.",  # fmt: skip
+                reason=(
+                    f"RM{ev.gross_amount} arrived and RM{out_total} has gone out of it; RM{remaining} is "
+                    f"still unresolved."
+                ),
                 treatment="Looks like pass-through money. Not income. Decide in Money set aside: held for someone, "
                 "your own gift, or return it.",
                 total_out=out_total,
                 total_in=ev.gross_amount,
-                evidence=[{"signal": "spent_from_unresolved", "detail": f"{len(spent)} payment(s) made from it", "counts": True}],  # fmt: skip
+                evidence=[
+                    {
+                        "signal": "spent_from_unresolved",
+                        "detail": f"{len(spent)} payment(s) made from it",
+                        "counts": True,
+                    }
+                ],
                 items=items,
                 confirmable=False,
                 rule_code="REL_PASS_THROUGH",
@@ -489,23 +622,36 @@ def _salary_drafts(db: Session, cfg: dict) -> list[Draft]:
             up = merchants.normalise(ln.description)
             ev = [
                 {"signal": "amount", "detail": f"RM{ln.amount} equals the net pay on the payslip", "counts": False},
-                {"signal": "dates", "detail": f"{lag} day(s) after the wage period ends (window {win})", "counts": False},  # fmt: skip
-                {"signal": "deposit_account", "detail": f"paid into the account set for {src.name}", "counts": False},  # fmt: skip
+                {
+                    "signal": "dates",
+                    "detail": f"{lag} day(s) after the wage period ends (window {win})",
+                    "counts": False,
+                },
+                {"signal": "deposit_account", "detail": f"paid into the account set for {src.name}", "counts": False},
             ]
             ok = False
-            if _named(ln.description, src.name) or any(len(w) >= 4 and w in up for w in merchants.normalise(src.name).split()):  # fmt: skip
+            if _named(ln.description, src.name) or any(
+                len(w) >= 4 and w in up for w in merchants.normalise(src.name).split()
+            ):
                 ev.append({"signal": "employer_named", "detail": f"the row names {src.name}", "counts": True})
                 ok = True
             if SALARY_KW.search(up):
-                ev.append({"signal": "salary_wording", "detail": "the row says salary / gaji / payroll", "counts": True})  # fmt: skip
+                ev.append(
+                    {"signal": "salary_wording", "detail": "the row says salary / gaji / payroll", "counts": True}
+                )
                 ok = True
             if not ok:
                 continue
             drafts.append(
                 Draft(
                     rel_type="salary_deposit",
-                    reason=f"Bank deposit of RM{ln.amount} on {ln.txn_date} is the net pay for {rec.pay_period_start} – {rec.pay_period_end} ({src.name}).",  # fmt: skip
-                    treatment="Salary counted once: the payslip gives gross and deductions, the deposit gives the cash.",  # fmt: skip
+                    reason=(
+                        f"Bank deposit of RM{ln.amount} on {ln.txn_date} is the net pay for "
+                        f"{rec.pay_period_start} – {rec.pay_period_end} ({src.name})."
+                    ),
+                    treatment=(
+                        "Salary counted once: the payslip gives gross and deductions, the deposit gives the cash."
+                    ),
                     total_out=rec.net_amount,
                     total_in=ln.amount,
                     evidence=ev,
@@ -544,7 +690,11 @@ def suggest(db: Session) -> list[MatchGroup]:
 
 # ================================================================== presentation
 def group_out(db: Session, g: MatchGroup) -> dict:
-    items = list(db.scalars(select(MatchItem).where(MatchItem.group_id == g.id).order_by(MatchItem.side.desc(), MatchItem.item_date)))  # fmt: skip
+    items = list(
+        db.scalars(
+            select(MatchItem).where(MatchItem.group_id == g.id).order_by(MatchItem.side.desc(), MatchItem.item_date)
+        )
+    )
     return {
         "id": str(g.id),
         "type": g.rel_type,
@@ -618,7 +768,13 @@ def _income_codes(db: Session, event_id: uuid.UUID) -> dict[str, Decimal]:
 
 
 def _event_for_group(db: Session, g: MatchGroup, on: date, amount: Decimal, lines: list[ledger.Line], note: str):
-    ev = TransactionEvent(kind="match_reclass", effective_date=on, description=f"Link confirmed: {g.reason}"[:300], gross_amount=amount, payload={"group_id": str(g.id)})  # fmt: skip
+    ev = TransactionEvent(
+        kind="match_reclass",
+        effective_date=on,
+        description=f"Link confirmed: {g.reason}"[:300],
+        gross_amount=amount,
+        payload={"group_id": str(g.id)},
+    )
     db.add(ev)
     db.flush()
     j = ledger.post_journal(db, ledger.JournalDraft(on, "reclassification", lines, memo=note), event_id=ev.id)
@@ -630,7 +786,9 @@ def _check_still_valid(db: Session, g: MatchGroup, items: list[MatchItem]) -> No
     gone = _reversed(db) | (_confirmed_event_ids(db) - {i.event_id for i in items})
     for i in items:
         if i.event_id and i.event_id in gone:
-            raise Conflict("match_stale", "One of these transactions has changed since the suggestion was made. Refresh.")  # fmt: skip
+            raise Conflict(
+                "match_stale", "One of these transactions has changed since the suggestion was made. Refresh."
+            )
 
 
 def confirm(db: Session, gid: uuid.UUID, *, on: date | None = None) -> dict:
@@ -713,7 +871,12 @@ def _confirm_reimbursement(db: Session, g: MatchGroup, outs: list[MatchItem], in
         db.add(ReimbursementSettlement(portion_id=p.id, posting_id=receivable.id, amount=o.amount))
         tx.link(db, p.event_id, j.id, "settlement")
     db.flush()
-    return {"journal_id": str(j.id), "event_id": str(ev.id), "settled": str(total), "note": "Payback recorded; not income."}  # fmt: skip
+    return {
+        "journal_id": str(j.id),
+        "event_id": str(ev.id),
+        "settled": str(total),
+        "note": "Payback recorded; not income.",
+    }
 
 
 def _confirm_refund(db: Session, g: MatchGroup, pur: MatchItem, ref: MatchItem, when: date) -> dict:
@@ -722,9 +885,21 @@ def _confirm_refund(db: Session, g: MatchGroup, pur: MatchItem, ref: MatchItem, 
     for (gid,) in db.execute(
         select(MatchGroup.id)
         .join(MatchItem, MatchItem.group_id == MatchGroup.id)
-        .where(MatchGroup.status == "confirmed", MatchGroup.rel_type == "refund", MatchItem.event_id == pur.event_id, MatchItem.side == "out")  # fmt: skip
+        .where(
+            MatchGroup.status == "confirmed",
+            MatchGroup.rel_type == "refund",
+            MatchItem.event_id == pur.event_id,
+            MatchItem.side == "out",
+        )
     ):
-        prev += db.scalar(select(func.coalesce(func.sum(MatchItem.amount), 0)).where(MatchItem.group_id == gid, MatchItem.side == "in")) or ZERO  # fmt: skip
+        prev += (
+            db.scalar(
+                select(func.coalesce(func.sum(MatchItem.amount), 0)).where(
+                    MatchItem.group_id == gid, MatchItem.side == "in"
+                )
+            )
+            or ZERO
+        )
     if prev + ref.amount > pur.amount:
         raise Conflict("refund_exceeds_purchase", "Refunds linked to this purchase would exceed what was paid.")
     p_codes = _expense_by_code(db, pur.event_id)
@@ -765,7 +940,14 @@ def unmatched(db: Session) -> dict:
     uncategorised = []
     for ev in _live(db, ("spend",), skip):
         if (ev.payload or {}).get("category_code") == "5599" or not (ev.payload or {}).get("category_code"):
-            uncategorised.append({"event_id": str(ev.id), "date": ev.effective_date.isoformat(), "description": ev.description, "amount": ev.gross_amount})  # fmt: skip
+            uncategorised.append(
+                {
+                    "event_id": str(ev.id),
+                    "date": ev.effective_date.isoformat(),
+                    "description": ev.description,
+                    "amount": ev.gross_amount,
+                }
+            )
     staged = [
         {
             "statement_line_id": str(ln.id),
@@ -797,14 +979,20 @@ def payday_suggestion(db: Session) -> dict:
     """Detect → suggest only. Never applied automatically and never invented from fewer than three paydays."""
     from finsight.income.models import IncomeSource
 
-    src = db.scalar(select(IncomeSource).where(IncomeSource.kind == "salary", IncomeSource.archived.is_(False)).limit(1))  # fmt: skip
+    src = db.scalar(
+        select(IncomeSource).where(IncomeSource.kind == "salary", IncomeSource.archived.is_(False)).limit(1)
+    )
     if src is not None and src.payday_rule:
         return {"suggestion": None, "reason": "Your payday is already set.", "payday_day": src.payday_rule.get("day")}
     skip = _reversed(db)
     days = [ev.effective_date for ev in _live(db, ("salary",), skip)]
     months = {(d.year, d.month) for d in days}
     if len(months) < 3:
-        return {"suggestion": None, "reason": f"Need salary deposits in at least 3 different months (found {len(months)}).", "payday_day": None}  # fmt: skip
+        return {
+            "suggestion": None,
+            "reason": f"Need salary deposits in at least 3 different months (found {len(months)}).",
+            "payday_day": None,
+        }
     dom = [d.day for d in days]
     month_end = [d.day >= 28 for d in days]
     if all(month_end):
@@ -813,11 +1001,14 @@ def payday_suggestion(db: Session) -> dict:
         day = int(statistics.median(dom))
         spread = max(abs(x - day) for x in dom)
     if spread > 3:
-        return {"suggestion": None, "reason": "Salary arrives on different days each month; set your payday yourself.", "payday_day": None}  # fmt: skip
+        return {
+            "suggestion": None,
+            "reason": "Salary arrives on different days each month; set your payday yourself.",
+            "payday_day": None,
+        }
     return {
         "suggestion": {"payday_day": day, "income_source_id": str(src.id) if src else None},
         "reason": f"Salary arrived on about day {day if day != 31 else 'month-end'} in {len(months)} months.",
         "payday_day": None,
         "applies_via": "PATCH /income-sources/{id} with payday_day (you confirm).",
     }
-

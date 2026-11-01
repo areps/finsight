@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from finsight.accounts.models import FinancialAccount
 from finsight.accounts.service import get_account
-from finsight.core.errors import Conflict, NotFound, Unprocessable
+from finsight.core.errors import AppError, Conflict, NotFound, Unprocessable
 from finsight.imports import files, pdf, proposals
 from finsight.imports import validation as v
 from finsight.imports.models import (
@@ -521,7 +521,23 @@ def post_statement(
         doc.status = "posted"
         drop_work_copy(doc)  # C1: no longer needed
     db.flush()
+    _discover_after_post(db)
     return st
+
+
+def _discover_after_post(db: Session) -> None:
+    """FR-COM-26: commitment discovery runs after every statement post. It only writes planning records
+    (INV-10) and must never block posting, so it runs in a savepoint."""
+    from finsight.core.clock import today
+    from finsight.discovery import service as discovery
+
+    sp = db.begin_nested()
+    try:
+        discovery.run(db, today())
+    except Exception:  # noqa: BLE001
+        sp.rollback()
+        return
+    sp.commit()
 
 
 def _card_cycle(db: Session, st: Statement, fa: FinancialAccount, lines: list[StatementLine]) -> str:
@@ -676,6 +692,15 @@ def _leg(db: Session, event_id: uuid.UUID, leaf_id: uuid.UUID, amount: Decimal) 
 def _remember(db: Session, fa: FinancialAccount, ln: StatementLine, treatment: dict) -> None:
     """FR-IMP-13: the owner's decision becomes a proposal (never automatic) for the same description next time.
     Only stable, description-level treatments are remembered, never matches or one-off links."""
+    if treatment["action"] == "spend":  # Phase 3 (FR-TXN-04): owner-confirmed merchant → category
+        cat = (treatment.get("params") or {}).get("category_code")
+        if cat and cat != "5599":
+            from finsight.spending.service import remember as remember_merchant
+
+            try:
+                remember_merchant(db, (treatment["params"].get("merchant") or ln.description), cat)
+            except AppError:
+                pass
     if treatment["action"] not in ("spend", "charge", "income_other", "refund"):
         return
     key = proposals.normalise(ln.description)

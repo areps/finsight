@@ -354,7 +354,15 @@ def propose(db: Session, st: Statement, ln: StatementLine, fa: FinancialAccount 
             "why": "Looks like salary — link it to the pay record so it's counted once.",
         }
     if ln.direction == "debit":
-        return _p("spend", {"category_code": "5599"}, "default", "Spending, not yet categorised.")
+        from finsight.spending.service import classify as classify_spend
+
+        c = classify_spend(db, ln.description)
+        if c["category_code"]:  # Phase 3: the owner's confirmed merchant rule (FR-TXN-04/05)
+            return _p("spend", {"category_code": c["category_code"]}, "merchant_rule", c["why"])
+        why = "Spending, not yet categorised."
+        if c.get("suggested_category_code"):
+            why += " " + c["why"]
+        return _p("spend", {"category_code": "5599"}, "default", why)
     if fa.is_liquid:
         return _p(
             "unknown_money",

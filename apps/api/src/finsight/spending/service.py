@@ -179,7 +179,7 @@ def month_bounds(month: str) -> tuple[date, date]:
     try:
         y, m = (int(x) for x in month.split("-"))
         return date(y, m, 1), date(y, m, calendar.monthrange(y, m)[1])
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         raise Unprocessable("month_invalid", "Use YYYY-MM.") from None
 
 
@@ -276,8 +276,15 @@ def _moved_not_spent(db: Session, start: date, end: date) -> dict:
         if ev.id in skip:
             continue
         total += ev.gross_amount
-        items.append({"event_id": str(ev.id), "date": ev.effective_date.isoformat(), "kind": ev.kind,
-                      "description": ev.description, "amount": ev.gross_amount})  # fmt: skip
+        items.append(
+            {
+                "event_id": str(ev.id),
+                "date": ev.effective_date.isoformat(),
+                "kind": ev.kind,
+                "description": ev.description,
+                "amount": ev.gross_amount,
+            }
+        )
     return {
         "total": total,
         "items": items[:50],
@@ -385,13 +392,14 @@ def compare(db: Session, month: str, *, today: date | None = None) -> dict:
             }
         )
     rows.sort(key=lambda r: -abs(r["change"]))
+    elapsed = (date.fromisoformat(cur["period"]["end"]) - date.fromisoformat(cur["period"]["start"])).days + 1
     return {
         "current": cur,
         "previous": pv,
         "categories": rows,
         "total_change": cur["net_personal"]["total"] - pv["net_personal"]["total"],
         "like_for_like_note": (
-            f"Month in progress: compared with the same first {(date.fromisoformat(cur['period']['end']) - date.fromisoformat(cur['period']['start'])).days + 1} days of the previous month."
+            f"Month in progress: compared with the same first {elapsed} days of the previous month."
             if partial
             else None
         ),
