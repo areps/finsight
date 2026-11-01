@@ -12,7 +12,7 @@
 | Check | Result |
 |---|---|
 | Backend tests (real PostgreSQL, incl. Hypothesis) | see `pytest-coverage.txt` (125 passed in the last complete run) |
-| Local OCR end to end (C4, mandatory, never skipped) | PASS — Tesseract 5.5.1; **English only on this Mac** (Malay pack not installed: `brew install tesseract-lang`; the Docker image installs `eng+msa`) |
+| Local OCR end to end (C4, mandatory, never skipped) | PASS — Tesseract; evidence run used English only. **Update 2026-11-01:** Malay pack installed by the owner; OCR now runs `eng+msa`, all 9 OCR tests re-run and pass, T2 accuracy unchanged (95.5%) |
 | Browser UAT (Playwright) | Phase 1 14/14 + Phase 2 10/10; `finsight check` clean afterwards |
 | Migrations 0005/0006 upgrade → downgrade → upgrade, `alembic check` | PASS |
 | S1–S8 worked examples, bandit, pip-audit, pnpm audit, secrets scan, tsc, web build | PASS |
@@ -67,5 +67,4 @@ The T2 miss is a deliberately degraded photo (150 dpi, skew, noise, heavy JPEG).
 - Real bank/employer parsers (Maybank first) and FR-IMP-22 measurement. **Redacted samples are needed.**
 - Cross-check mode (FR-IMP-04d, S), dev-time parser authoring (FR-IMP-04e, S, a process), FR-DATA-01..04, FR-ONB-05.
 - Claude T3 tested only with a stub; no real API call has been made (no key configured).
-- Malay OCR language not installed on the dev Mac.
 - Phase 1 G3 owner acceptance is still pending; Phase 2 G3 has not started.
