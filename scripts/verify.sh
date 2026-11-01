@@ -33,10 +33,13 @@ step "Web type check (tsc)" web-typecheck.txt bash -c "cd '$WEB' && npx tsc --no
 step "Web production build" web-build.txt bash -c "cd '$WEB' && NEXT_DIST_DIR=.next-verify pnpm build && rm -rf .next-verify"
 step "Security: pnpm audit" pnpm-audit.txt bash -c "cd '$WEB' && pnpm audit --audit-level high"
 step "Browser UAT (Playwright)" uat.txt env UAT_COVERAGE=1 "$ROOT/scripts/uat.sh"
-step "Coverage (pytest + UAT combined)" coverage-combined.txt bash -c "cd '$API' && \
+step "Coverage (pytest + UAT combined)" coverage-combined.txt bash -c "set -o pipefail; cd '$API' && \
   COVERAGE_FILE=.coverage.combined .venv/bin/coverage combine --keep .coverage.pytest .coverage.uat && \
   echo '== all backend' && COVERAGE_FILE=.coverage.combined .venv/bin/coverage report | tail -1 && \
-  echo '== money modules' && COVERAGE_FILE=.coverage.combined .venv/bin/coverage report --include='$MONEY' | tail -1"
+  echo '== money modules (services + models; W-01 scope, same as Phase 1)' && \
+  COVERAGE_FILE=.coverage.combined .venv/bin/coverage report --include='$MONEY' --omit='*/router.py' --fail-under=95 | tail -1 && \
+  echo '== HTTP routers (were routes.py; outside W-01 scope)' && \
+  COVERAGE_FILE=.coverage.combined .venv/bin/coverage report --include='src/finsight/*/router.py,src/finsight/routes.py' | tail -1"
 
 {
   echo "Finsight local verification — $(date '+%Y-%m-%d %H:%M %Z') — commit $(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --quiet || echo '+uncommitted')"
