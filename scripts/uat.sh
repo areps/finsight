@@ -20,7 +20,7 @@ export FINSIGHT_SESSION_SECRET="$(python3 -c 'import secrets;print(secrets.token
 export FINSIGHT_PUBLIC_BASE_URL="http://localhost:$WP" FINSIGHT_COOKIE_SECURE=false FINSIGHT_LOGIN_LOCKOUT_MIN=1
 export PYTHONPATH="$API/src"   # macOS may hide .pth files (Python 3.14 skips them)
 export FINSIGHT_UPLOAD_DIR="$(mktemp -d -t finsight-uat-uploads)"
-(cd "$API" && exec .venv/bin/alembic upgrade head >/dev/null && .venv/bin/finsight seed >/dev/null \
+(cd "$API" && .venv/bin/alembic upgrade head >/dev/null && .venv/bin/finsight seed >/dev/null \
   && FINSIGHT_NEW_PASSWORD="$UAT_PASSWORD" .venv/bin/finsight set-password >/dev/null)
 
 WORKER_PAT="finsight.cli worker --uat"
