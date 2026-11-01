@@ -2,7 +2,10 @@
 
 import clsx from "clsx";
 import {
+  ArrowLeftRight,
+  BarChart3,
   CalendarClock,
+  Waves,
   CreditCard,
   FileUp,
   HandCoins,
@@ -25,6 +28,9 @@ import { Logo } from "./ui";
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/transactions", label: "Transactions", icon: ListOrdered },
+  { href: "/spending", label: "Spending", icon: BarChart3 },
+  { href: "/cash-flow", label: "Cash flow", icon: Waves },
+  { href: "/unmatched", label: "Unmatched money", icon: ArrowLeftRight },
   { href: "/imports", label: "Statements & imports", icon: FileUp },
   { href: "/accounts", label: "Accounts", icon: Wallet },
   { href: "/income", label: "Income", icon: HandCoins },
