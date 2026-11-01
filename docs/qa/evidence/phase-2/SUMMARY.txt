@@ -1,5 +1,5 @@
-Finsight local verification — 2026-11-01 18:22 +08 — commit a8186d2+uncommitted
-Hypothesis examples per property test: 300
+Finsight local verification — 2026-11-01 22:43 +08 — commit 46c6606+uncommitted
+Hypothesis examples per property test: 100
 PASS  Backend lint (ruff)  (ruff.txt)
 PASS  Backend tests + properties (pytest)  (pytest-coverage.txt)
 PASS  Local OCR end to end (mandatory)  (ocr.txt)
