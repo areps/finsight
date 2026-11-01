@@ -29,6 +29,7 @@ export default function Commitments() {
   return (
     <>
       <PageHeader title="Commitments & subscriptions" subtitle="Regular payments you've committed to. These are plans — they never add to your spending by themselves." action={<Button onClick={() => setAdd(true)}>Add commitment</Button>} />
+      <Discovered accounts={accounts.data} onChanged={s.reload} />
       {d && (
         <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Card>
@@ -41,7 +42,7 @@ export default function Commitments() {
           ))}
         </div>
       )}
-      {d && d.items.length === 0 && <Empty title="No commitments yet">Add subscriptions, bills and instalments so Finsight can show what's coming up. Automatic discovery from statements arrives in a later phase.</Empty>}
+      {d && d.items.length === 0 && <Empty title="No commitments yet">Add subscriptions, bills and instalments so Finsight can show what's coming up. Finsight also looks for them in your statements and shows what it finds above, for you to confirm.</Empty>}
       <div className="grid gap-3 md:grid-cols-2">
         {(d?.items ?? []).map((c: any) => (
           <button key={c.id} onClick={() => setOpen(c.id)} className="rounded-xl border border-line bg-surface p-4 text-left hover:border-brand">
@@ -287,5 +288,138 @@ function CommitmentDetail({ id, onChanged }: { id: string; onChanged: () => void
         </Card>
       )}
     </div>
+  );
+}
+
+const QUALITY: Record<string, "brand" | "warn" | "neutral"> = { strong: "brand", moderate: "warn", weak: "neutral" };
+
+function Discovered({ accounts, onChanged }: { accounts: any; onChanged: () => void }) {
+  const c = useApi<any[]>("/commitments/discovery/candidates");
+  const [err, setErr] = useState<string | null>(null);
+  const [edit, setEdit] = useState<any | null>(null);
+  async function run() {
+    await api("/commitments/discovery/run", { method: "POST", body: {} });
+    c.reload();
+  }
+  async function act(id: string, what: string, body: unknown = {}) {
+    try {
+      setErr(null);
+      await api(`/commitments/discovery/candidates/${id}/${what}`, { method: "POST", body });
+      setEdit(null);
+      c.reload();
+      onChanged();
+    } catch (e) {
+      setErr((e as ApiError).problem.detail);
+    }
+  }
+  const list = c.data ?? [];
+  return (
+    <section aria-label="Discovered commitments" className="mb-5">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-muted">Found in your statements ({list.length})</h2>
+        <Button size="sm" variant="secondary" onClick={run}>
+          Look again
+        </Button>
+      </div>
+      {err && <Alert tone="danger">{err}</Alert>}
+      {list.length === 0 && <p className="text-sm text-muted">Nothing new found. Suggestions appear after you post statements; nothing is added until you confirm it.</p>}
+      <div className="grid gap-3 md:grid-cols-2">
+        {list.map((x: any) => (
+          <Card key={x.id} title={x.label} action={<Badge tone={QUALITY[x.evidence_quality]}>{x.evidence_quality} evidence</Badge>}>
+            <p className="text-sm">{x.reason}</p>
+            <p className="mt-1 text-xs text-muted">
+              {x.type === "new" ? x.kind.replace("_", " ") : x.type.replace("_", " ")}
+              {x.cadence ? ` · ${CADENCE[x.cadence]}` : ""} · seen {x.occurrences_seen}× {x.first_seen ? `since ${shortDate(x.first_seen)}` : ""}
+              {x.estimated_next ? ` · next about ${shortDate(x.estimated_next)}` : ""}
+            </p>
+            {x.typical_amount && (
+              <p className="text-sm">
+                Usually <Money value={x.typical_amount} />
+                {x.amount_profile === "variable" ? <> (RM{x.amount_min}–RM{x.amount_max})</> : null}
+              </p>
+            )}
+            {x.missing_info.length > 0 && <p className="mt-1 text-xs text-muted">Not known yet: {x.missing_info.join(", ").replaceAll("_", " ")}</p>}
+            {x.possible_existing && <p className="mt-1 text-xs">Looks like your existing: {x.possible_existing.label}</p>}
+            <ul className="mt-2 max-h-28 divide-y divide-line overflow-auto text-xs text-muted">
+              {x.evidence.map((e: any, i: number) => (
+                <li key={i} className="flex justify-between py-1">
+                  <span>
+                    {shortDate(e.date)} · {e.description}
+                    {e.source?.printed ? ` — “${e.source.printed}” (p.${e.source.page ?? "?"})` : ""}
+                  </span>
+                  <Money value={e.amount} />
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-[11px] text-muted">
+              Rule {x.rule.code} v{x.rule.version}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {x.kind === "spending_habit" ? (
+                <Button size="sm" onClick={() => act(x.id, "habit")}>
+                  Record as habit
+                </Button>
+              ) : (
+                <Button size="sm" onClick={() => (x.type === "new" ? setEdit({ ...x, form: { kind: x.kind === "unknown" ? "subscription" : x.kind, cadence: x.cadence || "monthly", label: x.label, funding_account_id: x.funding_account_id || "" } }) : act(x.id, "confirm"))}>
+                  {x.type === "missed_charge" ? "Mark cancelled" : "Confirm"}
+                </Button>
+              )}
+              {x.type === "new" && x.kind !== "spending_habit" && (
+                <Button size="sm" variant="secondary" onClick={() => act(x.id, "habit")}>
+                  Just a habit
+                </Button>
+              )}
+              {x.type === "new" && (
+                <Button size="sm" variant="secondary" onClick={() => act(x.id, "one-time")}>
+                  One-time
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" onClick={() => act(x.id, "dismiss")}>
+                {x.type === "missed_charge" || x.type === "price_change" ? "Keep as is" : "Dismiss"}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => act(x.id, "ignore", { scope: "merchant" })}>
+                Ignore this merchant
+              </Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+      <Modal open={!!edit} onClose={() => setEdit(null)} title="Confirm commitment">
+        {edit && (
+          <div className="space-y-3">
+            <p className="text-sm text-muted">This only creates a plan. Nothing is posted to your books.</p>
+            <Field label="Name">
+              <Input value={edit.form.label} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, label: e.target.value } })} />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Type">
+                <Select value={edit.form.kind} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, kind: e.target.value } })}>
+                  {KINDS.map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="How often">
+                <Select value={edit.form.cadence} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, cadence: e.target.value } })}>
+                  {Object.entries(CADENCE).map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+            <Field label="Paid with">
+              <AccountSelect accounts={accounts} kinds={["bank", "ewallet", "cash", "credit_card"]} value={edit.form.funding_account_id} onChange={(v) => setEdit({ ...edit, form: { ...edit.form, funding_account_id: v } })} />
+            </Field>
+            <Button className="w-full" onClick={() => act(edit.id, "confirm", { ...edit.form, funding_account_id: edit.form.funding_account_id || undefined })}>
+              Create commitment
+            </Button>
+          </div>
+        )}
+      </Modal>
+    </section>
   );
 }
