@@ -1,6 +1,7 @@
-........................................................................ [ 40%]
-........................................................................ [ 80%]
-...................................                                      [100%]
+........................................................................ [ 31%]
+........................................................................ [ 63%]
+........................................................................ [ 94%]
+............                                                             [100%]
 ================================ tests coverage ================================
 _______________ coverage: platform darwin, python 3.14.4-final-0 _______________
 
@@ -9,7 +10,7 @@ Name                                           Stmts   Miss Branch BrPart  Cover
 src/finsight/__init__.py                           0      0      0      0   100%
 src/finsight/accounts/__init__.py                  0      0      0      0   100%
 src/finsight/accounts/models.py                   54      0      0      0   100%
-src/finsight/accounts/router.py                  101     26     24      1    67%
+src/finsight/accounts/router.py                  101     25     24      1    68%
 src/finsight/accounts/service.py                  81      1     22      0    99%
 src/finsight/bnpl/__init__.py                      0      0      0      0   100%
 src/finsight/bnpl/models.py                       34      0      0      0   100%
@@ -23,7 +24,7 @@ src/finsight/cards/models_p4.py                   29      0      0      0   100%
 src/finsight/cards/router.py                      67     11      2      0    84%
 src/finsight/cards/router_p4.py                   56      1      6      1    97%
 src/finsight/cards/service.py                    163      1     60      1    99%
-src/finsight/cli.py                               98     98     14      0     0%
+src/finsight/cli.py                              109    109     16      0     0%
 src/finsight/commitments/__init__.py               0      0      0      0   100%
 src/finsight/commitments/models.py                66      0      0      0   100%
 src/finsight/commitments/router.py                76     21      4      0    69%
@@ -38,6 +39,10 @@ src/finsight/core/money.py                        31      8     12      4    72%
 src/finsight/debtcal/__init__.py                   0      0      0      0   100%
 src/finsight/debtcal/router.py                     9      0      0      0   100%
 src/finsight/debtcal/service.py                   99      2     42     10    91%
+src/finsight/discovery/__init__.py                 0      0      0      0   100%
+src/finsight/discovery/models.py                  66      0      0      0   100%
+src/finsight/discovery/router.py                  53      9      0      0    83%
+src/finsight/discovery/service.py                397     14    146     21    94%
 src/finsight/funds/__init__.py                     0      0      0      0   100%
 src/finsight/funds/router.py                      59     11      0      0    81%
 src/finsight/funds/service.py                    220      4     96      9    96%
@@ -49,23 +54,24 @@ src/finsight/imports/evaluation.py                68     68     16      0     0%
 src/finsight/imports/extract.py                   50      4     10      0    93%
 src/finsight/imports/files.py                     62      3     20      1    95%
 src/finsight/imports/jobs.py                     190     59     54     12    67%
-src/finsight/imports/models.py                   171      0      0      0   100%
+src/finsight/imports/models.py                   176      0      0      0   100%
 src/finsight/imports/ocr.py                       96     15     22      6    82%
 src/finsight/imports/parsers/__init__.py          23      2      6      1    90%
 src/finsight/imports/parsers/base.py              43      3     10      1    92%
 src/finsight/imports/parsers/csv_profiles.py      69      9     26      6    84%
 src/finsight/imports/parsers/maybank.py          247     30    130     20    84%
 src/finsight/imports/parsers/reference.py        191     18     78     10    87%
-src/finsight/imports/parsers/uob_alliance.py     240     21    120     21    87%
+src/finsight/imports/parsers/uob_alliance.py     251     21    126     22    87%
 src/finsight/imports/passwords.py                 43     27     12      1    31%
 src/finsight/imports/payslips.py                 257     11     72     11    93%
 src/finsight/imports/pdf.py                       59     12     10      3    78%
-src/finsight/imports/proposals.py                164      8     80      8    93%
-src/finsight/imports/router.py                   219      9      8      4    94%
+src/finsight/imports/proposals.py                171      9     84      9    93%
+src/finsight/imports/router.py                   254      8     12      4    95%
 src/finsight/imports/samples.py                  152     31     48      6    72%
-src/finsight/imports/schema.py                    92      2     12      2    96%
-src/finsight/imports/service.py                  438     76    162     40    78%
-src/finsight/imports/validation.py               141      9     74     10    91%
+src/finsight/imports/schema.py                   102      2     14      2    97%
+src/finsight/imports/service.py                  465     74    168     40    80%
+src/finsight/imports/validation.py               161     11     88     12    91%
+src/finsight/imports/verification.py             129     20     52      7    81%
 src/finsight/income/__init__.py                    0      0      0      0   100%
 src/finsight/income/models.py                     48      0      0      0   100%
 src/finsight/income/router.py                    111     22     10      1    74%
@@ -86,12 +92,16 @@ src/finsight/loans/router_p4.py                   81      0      0      0   100%
 src/finsight/loans/service.py                     80      0     32      1    99%
 src/finsight/loans/terms.py                      304      6    116      7    97%
 src/finsight/main.py                              44      1      2      1    96%
-src/finsight/models.py                            15     15      0      0     0%
+src/finsight/models.py                            18      0      0      0   100%
+src/finsight/relationships/__init__.py             0      0      0      0   100%
+src/finsight/relationships/models.py              40      0      0      0   100%
+src/finsight/relationships/router.py              37      0      2      1    97%
+src/finsight/relationships/service.py            466     36    200     34    89%
 src/finsight/reports/__init__.py                   0      0      0      0   100%
 src/finsight/reports/integrity.py                 23      5     16      5    74%
 src/finsight/reports/router.py                    37      6      2      0    79%
-src/finsight/reports/service.py                  144      4     70      5    96%
-src/finsight/routes.py                            21      0      2      0   100%
+src/finsight/reports/service.py                  146      3     70      3    97%
+src/finsight/routes.py                            24      0      2      0   100%
 src/finsight/security/__init__.py                  0      0      0      0   100%
 src/finsight/security/deps.py                     29      0      8      0   100%
 src/finsight/security/models.py                   33      0      0      0   100%
@@ -101,6 +111,12 @@ src/finsight/settings/__init__.py                  0      0      0      0   100%
 src/finsight/settings/models.py                   18      0      0      0   100%
 src/finsight/settings/router.py                   52     12     14      3    74%
 src/finsight/settings/service.py                  88     17     36      8    77%
+src/finsight/spending/__init__.py                  0      0      0      0   100%
+src/finsight/spending/cashflow.py                 96      8     26      4    89%
+src/finsight/spending/merchants.py                52      0     18      1    99%
+src/finsight/spending/models.py                   16      0      0      0   100%
+src/finsight/spending/router.py                   54     17      2      0    66%
+src/finsight/spending/service.py                 211     10     84     11    93%
 src/finsight/statutory/__init__.py                 0      0      0      0   100%
 src/finsight/statutory/models.py                  17      0      0      0   100%
 src/finsight/statutory/router.py                   8      0      0      0   100%
@@ -111,5 +127,5 @@ src/finsight/transactions/models.py               44      0      0      0   100%
 src/finsight/transactions/router.py              172     36     54     10    72%
 src/finsight/transactions/service.py             272      4    108      6    97%
 --------------------------------------------------------------------------------
-TOTAL                                           8136    814   2374    308    88%
-179 passed in 230.37s (0:03:50)
+TOTAL                                           9887    922   2942    389    88%
+228 passed in 229.19s (0:03:49)

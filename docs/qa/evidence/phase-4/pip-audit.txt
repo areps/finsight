@@ -1,4 +1,4 @@
 No known vulnerabilities found
 Name         Skip Reason
------------- -------------------------------
-finsight-api distribution marked as editable
+------------ ---------------------------------------------------------------------------
+finsight-api Dependency not found on PyPI and could not be audited: finsight-api (0.1.0)
