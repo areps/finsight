@@ -69,6 +69,8 @@ The T2 miss is a deliberately degraded photo (150 dpi, skew, noise, heavy JPEG).
 |---|---|---|---|---|
 | Maybank Islamic savings, 1 statement | `maybank.savings.v1` (T1) | 77 | balance equation ✓, debit/credit totals ✓, running balance every row ✓, 8/8 pages ✓, unread rows 0 | **not measured**: ground truth drafted, awaiting owner verification |
 | Maybank Islamic VISA card, 1 statement | `maybank.card.v1` (T1) | 34 | balance equation ✓, debit/credit totals ✓, unread rows 0 | **not measured**: same |
+| UOB VISA card, 1 statement | `uob.card.v1` (T1) | 48 | balance equation ✓, credit/payment total ✓, printed split ✓ (Retail Purchase incl. billed EPP; Debit/Fees; Cash Advance), end-of-statement marker ✓, 1 foreign-currency row captured | **not measured** |
+| Alliance Bank, 2 cards on 1 statement | `alliance.card.v1` (T1) | 21 | Σ previous balances + charges − credits = CURRENT BALANCE ✓, Σ CHARGES THIS MONTH ✓ | **not measured** |
 
 Evidence: `evidence/phase-2/real-samples.txt` (counts only). 0 AI calls. The real PDFs are under the git-ignored `data/samples/`; the guard in `check-secrets.sh` fails if any document is ever tracked. The parsers' committed golden tests use **synthetic replicas** of these layouts (fictional data), reported separately from real accuracy.
 

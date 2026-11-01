@@ -538,3 +538,156 @@ def maybank_october_card() -> Spec:
         kind="card",
         last4="8765",
     )
+
+
+def uob_card_pdf(spec: Spec, *, minimum: Decimal = D("50.00"), fx: dict | None = None) -> bytes:
+    """UOB layout replica. `fx` maps a row index to (currency, original amount) printed on the next line."""
+    pdf = _pdf()
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=6)
+    end = spec.period_end
+    due = date(end.year + (end.month == 12), end.month % 12 + 1, 15)
+    pdf.text(43, 30, "United Overseas Bank (Malaysia) Bhd (SYNTHETIC)")
+    pdf.text(460, 40, "STATEMENT OF ACCOUNT")
+    pdf.text(43, 60, "Statement Date")
+    pdf.text(145, 60, end.strftime("%d %b %y").upper())
+    pdf.text(290, 60, "Minimum Payment Due")
+    _right(pdf, 440, 60, _amt(min(minimum, max(spec.closing, D(0)))))
+    pdf.text(43, 70, "Payment Due Date")
+    pdf.text(145, 70, due.strftime("%d %b %y").upper())
+    pdf.text(53, 90, "Previous Balance Credit / Payment Debit / Fees Retail Purchase Cash Advance Total Balance Due")
+    retail = sum(
+        (r.amount for r in spec.rows if r.direction == "debit" and r.line_type in ("purchase", "instalment")), D(0)
+    )
+    fees = sum(
+        (r.amount for r in spec.rows if r.direction == "debit" and r.line_type not in ("purchase", "instalment")), D(0)
+    )
+    for x, v in zip(
+        (100, 185, 270, 360, 440, 540),
+        (_amt(spec.opening), _amt(spec.total("credit")), _amt(fees), _amt(retail), ".00", _amt(spec.closing)),
+        strict=True,
+    ):
+        _right(pdf, x, 100, v)
+    pdf.text(60, 120, "Transaction Date")
+    pdf.text(204, 120, "Transaction Description")
+    pdf.text(479, 120, "Transaction Amount")
+    y = 135
+    pdf.text(52, y, "UOB PLATINUM VISA **" + "-".join(["0000", "0000", "0000", spec.last4]) + "** SYNTHETIC")
+    y += 10
+    pdf.text(146, y, "CREDIT LIMIT RM 9,000.00")
+    y += 10
+    pdf.text(146, y, "PREVIOUS BALANCE")
+    _right(pdf, 545, y, _amt(spec.opening))
+    y += 10
+    for i, r in enumerate(spec.rows):
+        pdf.text(79, y, r.on.strftime("%d"))
+        pdf.text(91, y, r.on.strftime("%b").upper())
+        pdf.text(146, y, r.desc)
+        _right(pdf, 545, y, _amt(r.amount))
+        if r.direction == "credit":
+            pdf.text(548, y, "CR")
+        y += 10
+        if fx and i in fx:
+            pdf.text(146, y, fx[i][0])
+            pdf.text(285, y, fx[i][1])
+            y += 10
+    pdf.text(178, y, "SUB-TOTAL")
+    _right(pdf, 450, y, _amt(spec.closing))
+    pdf.text(178, y + 10, "MINIMUM PAYMENT DUE")
+    pdf.text(256, y + 22, "** END OF STATEMENT**")
+    return bytes(pdf.output())
+
+
+def alliance_card_pdf(cards: list[tuple[str, Spec]], *, minimum: Decimal = D("50.00")) -> bytes:
+    """Alliance Bank layout replica: several cards on one statement, each with its own previous balance."""
+    pdf = _pdf()
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=6)
+    end = cards[0][1].period_end
+    due = date(end.year + (end.month == 12), end.month % 12 + 1, 10)
+    pdf.text(47, 30, "Alliance Bank Malaysia Berhad (SYNTHETIC)")
+    pdf.text(49, 50, "PAYMENT ADVICE")
+    pdf.text(332, 60, "Tarikh Bayaran")
+    pdf.text(498, 60, due.strftime("%d/%m/%y"))
+    pdf.text(54, 70, "Tarikh Penyata")
+    pdf.text(234, 70, end.strftime("%d/%m/%y"))
+    pdf.add_page()
+    pdf.text(47, 40, "Transaction Date")
+    pdf.text(130, 40, "Posting Date")
+    pdf.text(270, 40, "Transaction Description")
+    pdf.text(462, 40, "Amount (RM)")
+    y = 55
+    total = D(0)
+    for name, spec in cards:
+        pdf.text(195, y, name)
+        y += 10
+        pdf.text(195, y, "PREVIOUS STATEMENT BALANCE")
+        _right(pdf, 535, y, _amt(spec.opening))
+        y += 10
+        pdf.text(195, y, name + " : " + " ".join(["0000", "0000", "0000", spec.last4]))
+        y += 10
+        pdf.text(195, y, "SYNTHETIC CARDHOLDER")
+        y += 10
+        for r in spec.rows:
+            pdf.text(59, y, r.on.strftime("%d/%m/%y"))
+            pdf.text(133, y, r.on.strftime("%d/%m/%y"))
+            pdf.text(195, y, r.desc)
+            if r.direction == "credit":
+                _right(pdf, 520, y, _amt(r.amount))
+                pdf.text(522, y, "CR")
+            else:
+                _right(pdf, 535, y, _amt(r.amount))
+            y += 10
+        pdf.text(195, y, "CHARGES THIS MONTH:")
+        pdf.text(291, y, _amt(spec.total("debit")))
+        y += 12
+        total += spec.closing
+    pdf.text(195, y, "CURRENT BALANCE")
+    _right(pdf, 535, y, _amt(total))
+    pdf.text(195, y + 10, "TOTAL MINIMUM PAYMENT")
+    _right(pdf, 535, y + 10, _amt(min(minimum, total)))
+    return bytes(pdf.output())
+
+
+def uob_september() -> Spec:
+    S = lambda d: date(2026, 9, d)  # noqa: E731
+    rows = [
+        Row(S(2), "PAYMENT REC'D WITH THANKS - SYNTH", D("800.00"), "credit", "payment"),
+        Row(S(3), "CASH REBATE GRAB", D("2.50"), "credit", "cashback"),
+        Row(S(4), "SYNTH FUEL STATION KL", D("60.00"), "debit", "purchase"),
+        Row(S(9), "SYNTH ONLINE SUBSCRIPTION SYNTH.COM US", D("47.20"), "debit", "purchase"),
+        Row(S(12), "EPP SYNTHPHONE 03/12 - 0.000%", D("150.00"), "debit", "instalment"),
+        Row(S(15), "SYNTH CAFE PETALING JAYA", D("23.40"), "debit", "purchase"),
+        Row(S(25), "FINANCE CHARGE", D("12.15"), "debit", "interest_charge"),
+    ]
+    return Spec(
+        rows=rows, opening=D("1000.00"), period_start=date(2026, 8, 26), period_end=S(25), kind="card", last4="1111"
+    )
+
+
+def alliance_october() -> list[tuple[str, Spec]]:
+    OC = lambda d: date(2026, 10, d)  # noqa: E731
+    plat = Spec(
+        rows=[
+            Row(OC(1), "PAYMENT - THANK YOU", D("300.00"), "credit", "payment"),
+            Row(OC(3), "SYNTH COFFEE SHAH ALAM MY", D("12.90"), "debit", "purchase"),
+            Row(OC(8), "SYNTH MART SHAH ALAM MY", D("85.10"), "debit", "purchase"),
+        ],
+        opening=D("300.00"),
+        period_start=date(2026, 9, 18),
+        period_end=OC(17),
+        kind="card",
+        last4="2222",
+    )
+    virt = Spec(
+        rows=[
+            Row(OC(2), "FPX PAYMENT- THANK YOU", D("120.00"), "credit", "payment"),
+            Row(OC(10), "SYNTH-MARKET ONLINE KL MY", D("199.00"), "debit", "purchase"),
+        ],
+        opening=D("120.00"),
+        period_start=date(2026, 9, 18),
+        period_end=OC(17),
+        kind="card",
+        last4="3333",
+    )
+    return [("VISA PLATINUM", plat), ("VISA VIRTUAL CREDIT CARD", virt)]

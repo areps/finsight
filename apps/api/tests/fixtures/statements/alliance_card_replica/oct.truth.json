@@ -1,0 +1,34 @@
+{
+ "lines": [
+  {
+   "txn_date": "2026-10-01",
+   "description": "PAYMENT - THANK YOU",
+   "amount": "300.00",
+   "direction": "credit"
+  },
+  {
+   "txn_date": "2026-10-03",
+   "description": "SYNTH COFFEE SHAH ALAM MY",
+   "amount": "12.90",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-08",
+   "description": "SYNTH MART SHAH ALAM MY",
+   "amount": "85.10",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-10-02",
+   "description": "FPX PAYMENT- THANK YOU",
+   "amount": "120.00",
+   "direction": "credit"
+  },
+  {
+   "txn_date": "2026-10-10",
+   "description": "SYNTH-MARKET ONLINE KL MY",
+   "amount": "199.00",
+   "direction": "debit"
+  }
+ ]
+}

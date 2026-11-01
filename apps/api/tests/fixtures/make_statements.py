@@ -53,6 +53,11 @@ def main() -> None:
         ln["description"] += " KUALA LUMPUR MY"  # merchant location column
     write("maybank_savings_replica/oct.pdf", s.maybank_savings_pdf(msav), t_sav)
     write("maybank_card_replica/oct.pdf", s.maybank_card_pdf(mcard), t_card)
+    uob = s.uob_september()
+    write("uob_card_replica/sep.pdf", s.uob_card_pdf(uob, fx={3: ("USD", "10.00")}), uob.truth())
+    cards = s.alliance_october()
+    t_all = {"lines": [ln for _, spec in cards for ln in spec.truth()["lines"]]}
+    write("alliance_card_replica/oct.pdf", s.alliance_card_pdf(cards), t_all)
     pay = Path(__file__).parent / "payslips"
     pay.mkdir(exist_ok=True)
     (pay / "sep.pdf").write_bytes(s.payslip_pdf(s.september_payslip()))

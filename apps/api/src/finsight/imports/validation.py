@@ -77,18 +77,21 @@ def validate(
     else:
         out.append(Check("balance_equation", "n/a", "This statement doesn't print opening and closing balances."))
 
-    # ---- printed debit/credit totals
+    # ---- printed debit/credit totals (each checked only if printed: some issuers print one, not both)
     if profile.debit_credit_totals:
-        bad = []
-        if st.printed.debit_total is None or st.printed.debit_total != dr:
-            bad.append(f"debits {_m(dr)} vs printed {_m(st.printed.debit_total)}")
-        if st.printed.credit_total is None or st.printed.credit_total != cr:
-            bad.append(f"credits {_m(cr)} vs printed {_m(st.printed.credit_total)}")
-        out.append(
-            Check("debit_credit_totals", "fail", "Totals don't match: " + "; ".join(bad) + ".")
-            if bad
-            else Check("debit_credit_totals", "pass", "Debit and credit totals match the rows.")
-        )
+        bad, checked = [], 0
+        for name, printed, got in (("debits", st.printed.debit_total, dr), ("credits", st.printed.credit_total, cr)):
+            if printed is None:
+                continue
+            checked += 1
+            if printed != got:
+                bad.append(f"{name} {_m(got)} vs printed {_m(printed)}")
+        if not checked:
+            out.append(Check("debit_credit_totals", "fail", "Totals are printed on this layout but weren't read."))
+        elif bad:
+            out.append(Check("debit_credit_totals", "fail", "Totals don't match: " + "; ".join(bad) + "."))
+        else:
+            out.append(Check("debit_credit_totals", "pass", "Printed totals match the rows."))
     else:
         out.append(Check("debit_credit_totals", "n/a", "No printed debit/credit totals."))
 
@@ -103,7 +106,8 @@ def validate(
         bad = []
         for comp in profile.components:
             printed = st.printed.components.get(comp)
-            got = sum((ln.amount for ln in st.lines if ln.line_type == comp), ZERO)
+            kinds = set(comp.split("+"))  # issuer groupings, e.g. UOB "Retail Purchase" = purchase+instalment
+            got = sum((ln.amount for ln in st.lines if ln.line_type in kinds), ZERO)
             if printed is None or printed != got:
                 bad.append(f"{comp.replace('_', ' ')}: rows {got:.2f} vs printed {_m(printed)}")
         out.append(

@@ -1,0 +1,46 @@
+{
+ "lines": [
+  {
+   "txn_date": "2026-09-02",
+   "description": "PAYMENT REC'D WITH THANKS - SYNTH",
+   "amount": "800.00",
+   "direction": "credit"
+  },
+  {
+   "txn_date": "2026-09-03",
+   "description": "CASH REBATE GRAB",
+   "amount": "2.50",
+   "direction": "credit"
+  },
+  {
+   "txn_date": "2026-09-04",
+   "description": "SYNTH FUEL STATION KL",
+   "amount": "60.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-09-09",
+   "description": "SYNTH ONLINE SUBSCRIPTION SYNTH.COM US",
+   "amount": "47.20",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-09-12",
+   "description": "EPP SYNTHPHONE 03/12 - 0.000%",
+   "amount": "150.00",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-09-15",
+   "description": "SYNTH CAFE PETALING JAYA",
+   "amount": "23.40",
+   "direction": "debit"
+  },
+  {
+   "txn_date": "2026-09-25",
+   "description": "FINANCE CHARGE",
+   "amount": "12.15",
+   "direction": "debit"
+  }
+ ]
+}

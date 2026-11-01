@@ -193,3 +193,34 @@ def test_money_parsing_is_exact():
     assert money("113.5", strict=False) == Decimal("113.50") and money("20", strict=False) == Decimal("20.00")
     with pytest.raises(ParseError):
         money("1.234", strict=False)
+
+
+@pytest.mark.req("FR-IMP-08b", "FR-IMP-08c", "FR-ACC-03")
+def test_uob_issuer_component_split_and_end_marker_are_checked():
+    spec = s.uob_september()
+    ok = extract.extract("application/pdf", s.uob_card_pdf(spec, fx={3: ("USD", "10.00")}))
+    checks = {c.check: c for c in v.validate(ok.statement, ok.parser.profile)}
+    assert checks["component_subtotals"].status == "pass"  # Retail Purchase = purchases + billed EPP
+    assert checks["balance_equation"].status == "pass"
+    fx = [ln for ln in ok.statement.lines if ln.original_currency]
+    assert [(ln.original_currency, str(ln.original_amount)) for ln in fx] == [("USD", "10.00")]  # FR-FX-01
+    # an EPP row misread as a fee: the total still balances, the printed split doesn't (compensating error)
+    wrong = extract.extract("application/pdf", s.uob_card_pdf(spec))  # printed split follows the truth…
+    wrong.statement.lines[4].line_type = "fee"  # …but the EPP row is read as a fee
+    checks = {c.check: c for c in v.validate(wrong.statement, wrong.parser.profile)}
+    assert checks["balance_equation"].status == "pass" and checks["component_subtotals"].status == "fail"
+
+
+@pytest.mark.req("FR-IMP-08c", "AT-119")
+def test_multi_card_statement_without_its_last_page_fails():
+    data = s.alliance_card_pdf(s.alliance_october())
+    from io import BytesIO
+
+    import pikepdf
+
+    with pikepdf.open(BytesIO(data)) as p:  # drop the transaction page: totals and current balance disappear
+        del p.pages[-1]
+        out = BytesIO()
+        p.save(out)
+    res = extract.extract("application/pdf", out.getvalue())
+    assert res.outcome == "drift" or v.readiness(v.validate(res.statement, res.parser.profile)) == "failed"
