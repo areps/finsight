@@ -10,4 +10,4 @@ collected 61 items / 53 deselected / 8 selected
 tests/test_imports_extraction.py ......                                  [ 75%]
 tests/test_imports_e2e.py ..                                             [100%]
 
-====================== 8 passed, 53 deselected in 21.01s =======================
+====================== 8 passed, 53 deselected in 12.65s =======================

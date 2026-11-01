@@ -1,6 +1,6 @@
-........................................................................ [ 38%]
-........................................................................ [ 77%]
-.........................................                                [100%]
+........................................................................ [ 36%]
+........................................................................ [ 72%]
+.......................................................                  [100%]
 ================================ tests coverage ================================
 _______________ coverage: platform darwin, python 3.14.4-final-0 _______________
 
@@ -30,7 +30,7 @@ src/finsight/core/money.py                        31      8     12      4    72%
 src/finsight/discovery/__init__.py                 0      0      0      0   100%
 src/finsight/discovery/models.py                  66      0      0      0   100%
 src/finsight/discovery/router.py                  53      9      0      0    83%
-src/finsight/discovery/service.py                397     34    146     23    88%
+src/finsight/discovery/service.py                397     14    146     21    94%
 src/finsight/funds/__init__.py                     0      0      0      0   100%
 src/finsight/funds/router.py                      59     11      0      0    81%
 src/finsight/funds/service.py                    220      4     96      9    96%
@@ -75,8 +75,8 @@ src/finsight/main.py                              44      1      2      1    96%
 src/finsight/models.py                            14      0      0      0   100%
 src/finsight/relationships/__init__.py             0      0      0      0   100%
 src/finsight/relationships/models.py              40      0      0      0   100%
-src/finsight/relationships/router.py              37     11      2      0    67%
-src/finsight/relationships/service.py            466     68    200     41    81%
+src/finsight/relationships/router.py              37      0      2      1    97%
+src/finsight/relationships/service.py            466     36    200     34    89%
 src/finsight/reports/__init__.py                   0      0      0      0   100%
 src/finsight/reports/integrity.py                 23      5     16      5    74%
 src/finsight/reports/router.py                    37      6      2      0    79%
@@ -92,11 +92,11 @@ src/finsight/settings/models.py                   18      0      0      0   100%
 src/finsight/settings/router.py                   52     12     14      3    74%
 src/finsight/settings/service.py                  88     17     36      8    77%
 src/finsight/spending/__init__.py                  0      0      0      0   100%
-src/finsight/spending/cashflow.py                 96     20     26      7    76%
+src/finsight/spending/cashflow.py                 96      8     26      4    89%
 src/finsight/spending/merchants.py                52      0     18      1    99%
 src/finsight/spending/models.py                   16      0      0      0   100%
-src/finsight/spending/router.py                   54     20      2      0    61%
-src/finsight/spending/service.py                 211     40     84     15    75%
+src/finsight/spending/router.py                   54     17      2      0    66%
+src/finsight/spending/service.py                 211     10     84     11    93%
 src/finsight/statutory/__init__.py                 0      0      0      0   100%
 src/finsight/statutory/models.py                  17      0      0      0   100%
 src/finsight/statutory/router.py                   8      0      0      0   100%
@@ -107,5 +107,5 @@ src/finsight/transactions/models.py               44      0      0      0   100%
 src/finsight/transactions/router.py              172     36     54     10    72%
 src/finsight/transactions/service.py             270      4    108      6    97%
 --------------------------------------------------------------------------------
-TOTAL                                           8399   1003   2532    362    85%
-185 passed in 226.36s (0:03:46)
+TOTAL                                           8399    895   2532    347    87%
+199 passed in 215.75s (0:03:35)
