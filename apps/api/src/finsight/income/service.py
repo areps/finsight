@@ -35,6 +35,7 @@ DEDUCTION_ACCOUNTS = {
     "pcb": "5850",
     "zakat": "5870",
     "advance_recovery": "2370",
+    "loan_repayment": "9200",  # FR-LOAN-15: payroll-deducted loan repayment → liability, via 9200 until split (INV-12)
     "other_deduction": "5590",
 }
 EMPLOYER_LINES = {"employer_epf", "employer_socso", "employer_eis", "other_employer"}
@@ -137,7 +138,12 @@ def _breakdown_lines(
     for d in deductions:
         if d["type"] not in DEDUCTION_ACCOUNTS:
             raise Unprocessable("line_type_invalid", f"Unknown deduction type {d['type']}.")
-        if d["amount"] > ZERO:
+        if d["amount"] > ZERO and d["type"] == "loan_repayment":
+            loan = get_account(db, d["loan_account_id"]) if d.get("loan_account_id") else None
+            if loan is None or loan.kind != "loan":
+                raise Unprocessable("loan_required", "Choose the loan this payslip deduction repays.")
+            lines.append(ledger.Line("9200", d["amount"], "reclassification", ref_account_id=loan.id))
+        elif d["amount"] > ZERO:
             lines.append(
                 ledger.Line(DEDUCTION_ACCOUNTS[d["type"]], d["amount"], "reclassification", counterparty_id=cp_id)
             )

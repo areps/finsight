@@ -87,6 +87,10 @@ def _current_version(db: Session, c: Commitment, on: date | None = None) -> Comm
 
 def _regenerate(db: Session, c: Commitment, from_date: date) -> None:
     """Rebuild future expected occurrences that have no payments linked."""
+    from finsight.loans.models import ContractCommitment
+
+    if db.get(ContractCommitment, c.id) is not None:  # FR-COM-19: a contract's own schedule owns its occurrences
+        return
     linked = {o for (o,) in db.execute(select(CommitmentPaymentLink.occurrence_id))}
     for o in db.scalars(
         select(CommitmentOccurrence).where(

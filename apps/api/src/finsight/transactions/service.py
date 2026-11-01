@@ -414,6 +414,9 @@ def reimbursement_received(
         db.add(ReimbursementSettlement(portion_id=p.id, posting_id=receivable_line.id, amount=a))
         link(db, p.event_id, j.id, "settlement")
     db.flush()
+    from finsight.cards.credit_float import apply_reimbursement_rule
+
+    apply_reimbursement_rule(db, ev, plan)  # FR-SHARE-07: default off; never reserves unless the owner turned it on
     return ev, j
 
 

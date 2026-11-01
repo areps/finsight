@@ -140,7 +140,18 @@ def create_cycle(
     db.add(c)
     db.flush()
     reallocate(db, card)
+    _phase4_hooks(db, c)
     return c
+
+
+def _phase4_hooks(db: Session, c: CardCycle) -> None:
+    """A statement arrived: record the variance to any kept estimate (FR-CC-13) and assign each active plan's next
+    instalment to this cycle once (FR-CC-14). Neither posts anything."""
+    from finsight.cards.minimum import on_statement
+    from finsight.instalments.service import bill_due
+
+    on_statement(db, c)
+    bill_due(db, c.card_account_id, c)
 
 
 def update_cycle(db: Session, cycle_id: uuid.UUID, changes: dict, reason: str | None) -> CardCycle:
@@ -239,6 +250,7 @@ def record_statement(
         document_id=document_id,
     )
     reallocate(db, card)
+    _phase4_hooks(db, c)
     return c
 
 

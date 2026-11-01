@@ -99,6 +99,7 @@ def patch_source(source_id: uuid.UUID, body: SourcePatch, db: DB):
 class LineIn(In):
     type: str
     amount: Money
+    loan_account_id: uuid.UUID | None = None  # only for type 'loan_repayment' (FR-LOAN-15)
 
 
 class BreakdownIn(In):
