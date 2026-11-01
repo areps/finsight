@@ -142,10 +142,16 @@ def drop_work_copy(doc: Document) -> None:
 
 
 def delete_document(db: Session, doc: Document) -> None:
-    if db.scalar(select(Statement.id).where(Statement.document_id == doc.id, Statement.status == "posted")):
+    from finsight.imports.models import PayslipImport
+
+    if db.scalar(select(Statement.id).where(Statement.document_id == doc.id, Statement.status == "posted")) or (
+        db.scalar(select(PayslipImport.id).where(PayslipImport.document_id == doc.id, PayslipImport.status == "posted"))
+    ):
         raise Conflict("document_posted", "Transactions from this document are in your ledger; it can't be deleted.")
     for st in db.scalars(select(Statement).where(Statement.document_id == doc.id)):
         db.delete(st)
+    for ps in db.scalars(select(PayslipImport).where(PayslipImport.document_id == doc.id)):
+        db.delete(ps)
     db.flush()
     drop_work_copy(doc)
     files.delete(doc.storage_key)
@@ -533,17 +539,25 @@ def _card_cycle(db: Session, st: Statement, fa: FinancialAccount, lines: list[St
             key = "adjustments_debit" if ln.direction == "debit" else "adjustments_credit"
         if key:
             comps[key] = comps.get(key, Decimal("0.00")) + ln.amount
-    cards.record_statement(
-        db,
-        fa.id,
-        statement_date=st.issue_date,
-        due_date=st.due_date,
-        statement_balance=st.closing_balance,
-        minimum_due=Decimal(str(minimum)),
-        previous_balance=st.opening_balance,
-        components=comps,
-        document_id=st.document_id,
-    )
+    from finsight.core.errors import AppError
+
+    sp = db.begin_nested()
+    try:
+        cards.record_statement(
+            db,
+            fa.id,
+            statement_date=st.issue_date,
+            due_date=st.due_date,
+            statement_balance=st.closing_balance,
+            minimum_due=Decimal(str(minimum)),
+            previous_balance=st.opening_balance,
+            components=comps,
+            document_id=st.document_id,
+        )
+    except AppError as e:  # the bank's figures don't fit a card cycle: keep the rows, say why, never force it
+        sp.rollback()
+        return f"not recorded: {e.detail}"
+    sp.commit()
     return "recorded"
 
 

@@ -34,7 +34,12 @@ def job_out(j: ImportJob) -> dict:
 
 
 def doc_out(db, d: Document) -> dict:
+    from finsight.imports.models import PayslipImport
+
     st = db.scalar(select(Statement).where(Statement.document_id == d.id).order_by(Statement.created_at.desc()))
+    ps = db.scalar(
+        select(PayslipImport).where(PayslipImport.document_id == d.id).order_by(PayslipImport.created_at.desc())
+    )
     jl = db.scalars(select(ImportJob).where(ImportJob.document_id == d.id).order_by(ImportJob.created_at)).all()
     return {
         "id": str(d.id),
@@ -56,6 +61,7 @@ def doc_out(db, d: Document) -> dict:
         "notes": {k: x for k, x in (d.notes or {}).items() if k in ("outcome", "ocr_language", "parse_error")},
         "uploaded_at": d.uploaded_at.isoformat() if d.uploaded_at else None,
         "statement_id": str(st.id) if st else None,
+        "payslip_id": str(ps.id) if ps else None,
         "jobs": [job_out(j) for j in jl],
         # page image pixels per bbox point: PDFs render at 1.5×; photos are shown as-is (OCR'd at 300 dpi)
         "bbox_scale": 1.5 if d.mime == "application/pdf" else 300 / 72,
@@ -383,3 +389,102 @@ def import_settings(db: DB):
         "max_mb": files.MAX_BYTES // (1024 * 1024),
         "max_pages": files.MAX_PAGES,
     }
+
+
+# ------------------------------------------------------------------ payslips (FR-INC-03..10)
+def payslip_out(db, ps) -> dict:
+    from finsight.imports import payslips
+
+    return {
+        "id": str(ps.id),
+        "document_id": str(ps.document_id),
+        "income_source_id": str(ps.income_source_id) if ps.income_source_id else None,
+        "employer": ps.employer,
+        "period_start": ps.period_start.isoformat() if ps.period_start else None,
+        "period_end": ps.period_end.isoformat() if ps.period_end else None,
+        "pay_date": ps.pay_date.isoformat() if ps.pay_date else None,
+        "stated_gross": ps.stated_gross,
+        "stated_total_deductions": ps.stated_total_deductions,
+        "stated_net": ps.stated_net,
+        "ytd": ps.ytd,
+        "validation": ps.validation,
+        "readiness": ps.readiness,
+        "status": ps.status,
+        "tier": ps.tier,
+        "income_record_id": str(ps.income_record_id) if ps.income_record_id else None,
+        "items": [
+            {
+                "id": str(i.id),
+                "line_no": i.line_no,
+                "side": i.side,
+                "label": i.label,
+                "type": i.type,
+                "amount": i.amount,
+                "page": i.page,
+                "bbox": i.bbox,
+                "raw_text": i.raw_text,
+                "edited": i.edited,
+                "extracted": i.extracted,
+            }
+            for i in payslips.items_of(db, ps)
+        ],
+    }
+
+
+@router.get("/payslips/{ps_id}")
+def get_payslip(ps_id: uuid.UUID, db: DB):
+    from finsight.imports import payslips
+
+    return payslip_out(db, payslips.get(db, ps_id))
+
+
+class PayslipPatch(In):
+    income_source_id: uuid.UUID | None = None
+    period_start: dt.date | None = None
+    period_end: dt.date | None = None
+    pay_date: dt.date | None = None
+    stated_gross: Money | None = None
+    stated_total_deductions: Money | None = None
+    stated_net: Money | None = None
+
+
+@router.patch("/payslips/{ps_id}")
+def patch_payslip(ps_id: uuid.UUID, body: PayslipPatch, db: DB):
+    from finsight.imports import payslips
+
+    return payslip_out(db, payslips.edit_header(db, payslips.get(db, ps_id), body.model_dump(exclude_unset=True)))
+
+
+class ItemPatch(In):
+    type: str | None = None
+    amount: Money | None = Field(None, ge=Decimal("0"))
+
+
+@router.patch("/payslip-items/{item_id}")
+def patch_item(item_id: uuid.UUID, body: ItemPatch, db: DB):
+    from finsight.imports import payslips
+    from finsight.imports.models import PayslipImportItem
+
+    it = db.get(PayslipImportItem, item_id)
+    if it is None:
+        raise NotFound("item_not_found", "That payslip line doesn't exist.")
+    return payslip_out(db, payslips.edit_item(db, it, body.model_dump(exclude_unset=True)))
+
+
+@router.post("/payslips/{ps_id}/post")
+def post_payslip(ps_id: uuid.UUID, db: DB, idempotency_key: Annotated[str | None, Header()] = None):
+    from finsight.imports import payslips
+
+    return idempotent(
+        db,
+        idempotency_key,
+        {"post_payslip": str(ps_id)},
+        lambda: payslip_out(db, payslips.post(db, payslips.get(db, ps_id))),
+    )
+
+
+@router.post("/payslips/{ps_id}/reject")
+def reject_payslip(ps_id: uuid.UUID, body: RejectIn, db: DB):
+    from finsight.imports import payslips
+
+    return payslip_out(db, payslips.reject(db, payslips.get(db, ps_id), body.reason))

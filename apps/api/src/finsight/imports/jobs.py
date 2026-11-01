@@ -166,15 +166,24 @@ def process(db: Session, doc: Document, job: ImportJob) -> None:
     }
     if res.parser:
         doc.parser_id, doc.parser_version = res.parser.id, res.parser.version
-        doc.kind = {"bank": "bank_statement", "card": "card_statement", "ewallet": "ewallet_statement"}.get(
-            res.parser.statement_type, "unknown"
-        )
+        doc.kind = {
+            "bank": "bank_statement",
+            "card": "card_statement",
+            "ewallet": "ewallet_statement",
+            "payslip": "payslip",
+        }.get(res.parser.statement_type, "unknown")
     if res.detection:
         doc.layout_signature = res.detection.signature
-    if res.statement is not None:
+    if res.payslip is not None:
+        from finsight.imports import payslips
+
+        doc.kind = "payslip"
+        ps = payslips.stage(db, doc, res.payslip, res.tier)
+        doc.status = "drift" if res.outcome == "drift" or _figures_failed(ps.validation) else "staged"
+    elif res.statement is not None:
         st = service.stage(db, doc, res.statement, res.parser.profile, res.tier)
         # FR-IMP-04f: a known parser whose layout changed or whose result doesn't validate → drift (stop, ask)
-        doc.status = "drift" if res.outcome == "drift" or st.readiness == "failed" else "staged"
+        doc.status = "drift" if res.outcome == "drift" or _figures_failed(st.validation) else "staged"
     elif res.outcome == "drift":
         doc.status = "drift"
     elif ai_allowed(db) and unknown_layout_mode(db) == "auto":
@@ -186,6 +195,14 @@ def process(db: Session, doc: Document, job: ImportJob) -> None:
         doc.status = "needs_manual"  # AI off → T4 (never any outbound call, AT-78)
     doc.last_activity_at = _now()
     db.flush()
+
+
+OWNER_CHOICES = {"account_assigned", "income_source", "labels_mapped", "pay_period"}
+
+
+def _figures_failed(validation: list[dict]) -> bool:
+    """Drift = the figures don't check out. A missing choice (which account / employer) is not a layout problem."""
+    return any(c["status"] == "fail" and c["check"] not in OWNER_CHOICES for c in validation)
 
 
 def request_cancel(db: Session, doc: Document) -> None:
@@ -206,8 +223,16 @@ def retry(db: Session, doc: Document) -> ImportJob:
         raise Conflict("retry_not_allowed", "This document isn't waiting for a retry.")
     if db.scalar(select(Statement.id).where(Statement.document_id == doc.id, Statement.status == "posted")):
         raise Conflict("document_posted", "This document is already posted.")
+    from finsight.imports.models import PayslipImport
+
+    if db.scalar(select(PayslipImport.id).where(PayslipImport.document_id == doc.id, PayslipImport.status == "posted")):
+        raise Conflict("document_posted", "This document is already posted.")
     for st in db.scalars(select(Statement).where(Statement.document_id == doc.id, Statement.status == "staged")):
         db.delete(st)
+    for ps in db.scalars(
+        select(PayslipImport).where(PayslipImport.document_id == doc.id, PayslipImport.status == "staged")
+    ):
+        db.delete(ps)
     job = ImportJob(document_id=doc.id, stage="extract")
     db.add(job)
     doc.status, doc.error_code, doc.error_detail = "uploaded", None, None

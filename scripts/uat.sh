@@ -25,6 +25,7 @@ export FINSIGHT_UPLOAD_DIR="$(mktemp -d -t finsight-uat-uploads)"
 WORKER_PAT="finsight.cli worker --uat"
 cleanup_stale() { pkill -f "uvicorn finsight.main:app --host 127.0.0.1 --port 8001" 2>/dev/null || true; pkill -f "next dev -p 3001" 2>/dev/null || true; pkill -f "$WORKER_PAT" 2>/dev/null || true; sleep 1; }
 cleanup_stale
+rm -rf "$WEB/.next-uat"   # fresh dev build each run (a synced Desktop folder can leave "file 2" duplicates)
 if [ "${UAT_COVERAGE:-0}" = "1" ]; then   # measure API coverage while the UI is exercised
   (cd "$API" && COVERAGE_FILE="$API/.coverage.uat" .venv/bin/coverage run --branch --source=finsight -m uvicorn finsight.main:app --host 127.0.0.1 --port 8001 >"$LOG/api.log" 2>&1) & API_PID=$!
   (cd "$API" && COVERAGE_FILE="$API/.coverage.uat-worker" .venv/bin/coverage run --branch --source=finsight -m finsight.cli worker --uat >"$LOG/worker.log" 2>&1) & WORKER_PID=$!

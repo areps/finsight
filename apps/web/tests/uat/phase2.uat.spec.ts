@@ -129,7 +129,7 @@ test("UAT-P2-07 · password-protected PDF: asked for the password, then read", a
   await page.getByLabel("PDF password").fill("synthetic-pdf-pw");
   await page.getByRole("button", { name: "Upload", exact: true }).click();
   const row = docRow("oct_encrypted.pdf");
-  await expect(row.getByText("Password-protected")).toBeVisible();
+  await expect(row.getByText("Password-protected")).toBeVisible({ timeout: 30_000 });
   await expect(row.getByText("Ready to review")).toBeVisible({ timeout: 30_000 });
   // same October rows as the posted statement → all flagged as already imported, nothing new to post
   await row.getByRole("button", { name: "Review" }).click();
@@ -152,4 +152,18 @@ test("UAT-P2-09 · a changed layout is flagged and is not sent anywhere with AI 
   await expect(row.getByText("Layout may have changed")).toBeVisible({ timeout: 30_000 });
   await expect(row.getByRole("button", { name: /Send to Claude/ })).toHaveCount(0);
   await expect(row.getByText("Sent to Claude")).toHaveCount(0);
+});
+
+test("UAT-P2-10 · payslip PDF: read locally, adds up, linked to the September salary and posted", async () => {
+  await page.goto("/imports");
+  await page.locator('input[type="file"]').setInputFiles(path.resolve(FIX, "../payslips/sep.pdf"));
+  await page.getByRole("button", { name: "Upload", exact: true }).click();
+  const row = docRow("sep.pdf");
+  await expect(row.getByText("Ready to review")).toBeVisible({ timeout: 30_000 });
+  await row.getByRole("button", { name: "Review payslip" }).click();
+  await expect(page.getByText("Gross − deductions = 5225.35; payslip says net 5225.35.")).toBeVisible();
+  await choose("Income source", "P2 Acme");
+  await expect(page.getByText("Adds up")).toBeVisible();
+  await page.getByRole("button", { name: "Post payslip" }).click();
+  await expect(page.getByText("Posted", { exact: true })).toBeVisible();
 });

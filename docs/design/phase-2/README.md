@@ -270,3 +270,17 @@ Payslip staging (`payslip`, `payslip_line`) follows the same pattern in a later 
 | R5 | Bundling Tesseract/OCRmyPDF adds ~400 MB to the image; memory pressure on a 4-GB host | One job at a time, `--jobs 1`, RLIMIT, page cap. On macOS dev, `brew install tesseract tesseract-lang ocrmypdf` (OCR tests skip with a clear message only if they're missing, and `make verify` reports the skip). |
 | R6 | Malicious or odd PDFs (parser bugs, decompression bombs) | Parsing only in the worker, with limits and timeouts; magic-byte checks; pip-audit on pikepdf/pdfminer |
 | R7 | Phase 2 is the largest phase | Increments above; G2 once at the end, not per increment |
+
+## 12. Implementation notes (as built, 2026-11-01)
+
+Deviations and refinements found while building; none changes an approved requirement.
+
+| Item | As built | Why |
+|---|---|---|
+| OCR engine (D3) | Pages rasterised with pdfium and read with **Tesseract word-level TSV** directly; OCRmyPDF not used | Same recognition engine, no Ghostscript, lighter on a 4-GB host; words keep coordinates so OCR feeds the same parsers |
+| Duplicate rule (§4.3, C3) | Content key `(account, date, amount, direction, description)` **plus the printed running balance when both rows have one**. Without balances, the n-th identical row matches the n-th identical row of the earlier statement, and is automatic only on days strictly inside that statement's period; on its first/last day the owner confirms | **D-12** (found by the property test): two identical same-day purchases split across two statements were collapsed into one |
+| Drift (FR-IMP-04f) | Drift = the layout signature is unknown, the parser fails, or a **figure** check fails. A missing owner choice (which account, which employer, an unrecognised payslip label) is not drift | Avoids "layout may have changed" when nothing about the layout changed |
+| Card statements → card cycle (AT-136) | Recorded only from `reconciled` / `unanchored_confirmed` statements; figures that don't fit a cycle (e.g. minimum > balance) are reported as "not recorded: reason" and never block posting the rows | Figures are never forced |
+| Payslips (FR-INC-03..10) | Same pipeline; `payslip_import` + items (migration 0006); payroll validation (gross, total deductions, net, label mapping, YTD continuity within the calendar year); posting through `income.service` (payslip-first record, or non-cash breakdown of an existing deposit) | Salary counted once (INV-07); statutory cross-check (FR-INC-11) waits for verified FR-STAT rows (OI-14) |
+| CSV amounts | CSV accepts 0–2 decimals (`113.5`); PDF/OCR text stays strictly 2 decimals | Bank exports drop trailing zeros; a misread PDF amount must never pass |
+| Worker | Loads every ORM model at start; a failing iteration never stops the loop; SIGTERM/SIGINT stop it cleanly | **D-11** (found by UAT): a cold worker crashed on an unregistered table |

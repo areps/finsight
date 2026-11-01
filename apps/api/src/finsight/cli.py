@@ -84,10 +84,9 @@ def worker(
 ) -> None:
     """Run the document-extraction worker (one job at a time)."""
     import logging
+    import signal
 
     from finsight.imports.jobs import worker_loop
-
-    import signal
 
     def _stop(*_):  # SIGTERM (compose / scripts) and SIGINT stop between jobs' polls, cleanly
         raise KeyboardInterrupt

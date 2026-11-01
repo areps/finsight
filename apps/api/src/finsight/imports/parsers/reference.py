@@ -175,6 +175,8 @@ class ReferenceBankParser:
         )
 
 
+_FOREIGN = re.compile(r"\b(USD|SGD|EUR|GBP|AUD|JPY|THB|IDR|CNY|HKD)\s+([\d,]+\.\d{2})\b")
+
 CARD_COMPONENTS = {
     "PURCHASES": "purchase",
     "FEES": "fee",
@@ -272,6 +274,8 @@ class ReferenceCardParser:
                 if re.search(r"\bREFUND\b", upper)
                 else "adjustment"
             )
+        elif re.search(r"\b(FX FEE|FOREIGN TRANSACTION FEE|CROSS BORDER FEE)\b", upper):
+            lt = "fx_fee"
         elif re.search(r"\b(LATE CHARGE|FEE|FEES|ANNUAL FEE)\b", upper):
             lt = "fee"
         elif re.search(r"\b(FINANCE CHARGE|INTEREST)\b", upper):
@@ -280,6 +284,7 @@ class ReferenceCardParser:
             lt = "instalment"
         else:
             lt = "purchase"
+        fx = _FOREIGN.search(desc)  # e.g. "AMAZON US USD 10.00": settled MYR is the row amount (FR-FX)
         st.lines.append(
             ExtractedLine(
                 page=page.number,
@@ -290,5 +295,7 @@ class ReferenceCardParser:
                 amount=money(body[-1].text),
                 direction="credit" if credit else "debit",
                 line_type=lt,
+                original_currency=fx.group(1) if fx else None,
+                original_amount=money(fx.group(2)) if fx else None,
             )
         )

@@ -1,0 +1,46 @@
+
+> finsight-web@0.1.0 build /Users/arifafeef/Desktop/INFIN/apps/web
+> next build
+
+   ▲ Next.js 15.5.28
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 2.8s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/17) ...
+   Generating static pages (4/17) 
+   Generating static pages (8/17) 
+   Generating static pages (12/17) 
+ ✓ Generating static pages (17/17)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    6.48 kB         114 kB
+├ ○ /_not-found                            995 B         103 kB
+├ ○ /accounts                             2.5 kB         114 kB
+├ ƒ /accounts/[id]                        4.7 kB         112 kB
+├ ○ /cards                               4.69 kB         111 kB
+├ ○ /commitments                         5.25 kB         111 kB
+├ ○ /imports                              3.6 kB         115 kB
+├ ƒ /imports/[id]                        7.76 kB         119 kB
+├ ƒ /imports/payslips/[id]               5.76 kB         113 kB
+├ ○ /income                              6.11 kB         112 kB
+├ ○ /loans                                7.2 kB         109 kB
+├ ○ /login                               11.7 kB         114 kB
+├ ○ /reimbursements                      4.44 kB         112 kB
+├ ○ /set-aside                           4.79 kB         111 kB
+├ ○ /settings                            6.83 kB         109 kB
+├ ○ /setup                               3.97 kB         115 kB
+├ ○ /transactions                        2.38 kB         114 kB
+└ ○ /transactions/new                    4.88 kB         116 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/61-b46bb3398597d0a9.js          46 kB
+  ├ chunks/bc6d8c37-0b3b0522a5d19b6c.js  54.2 kB
+  └ other shared chunks (total)          1.92 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

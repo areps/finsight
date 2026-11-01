@@ -45,6 +45,9 @@ def main() -> None:
     write("faults/card_fee_subtotal_mismatch.pdf", s.render(s.october_card(wrong_printed={"FEES": "12.00"})))
     write("faults/bank_missing_page.pdf", s.render(s.october_bank(rows_per_page=4, drop_page=2)))
     write("faults/bank_layout_drift.pdf", s.render(s.october_bank(drift=True)))
+    pay = Path(__file__).parent / "payslips"
+    pay.mkdir(exist_ok=True)
+    (pay / "sep.pdf").write_bytes(s.payslip_pdf(s.september_payslip()))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,7 @@
+Combined 3 files
+== all backend
+TOTAL                                           5675    551   1558    205    88%
+== money modules (services + models; W-01 scope, same as Phase 1)
+TOTAL                                    1759     26    626     45    97%
+== HTTP routers (were routes.py; outside W-01 scope)
+TOTAL                                   936    105    106     16    85%

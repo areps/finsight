@@ -26,6 +26,7 @@ type Doc = {
   notes: { outcome?: string; ocr_language?: string; parse_error?: string };
   uploaded_at: string;
   statement_id: string | null;
+  payslip_id: string | null;
 };
 
 const STATUS: Record<string, { label: string; tone: "neutral" | "brand" | "warn" | "danger" | "info" }> = {
@@ -65,7 +66,7 @@ export default function ImportsPage() {
     <>
       <PageHeader
         title="Statements & imports"
-        subtitle="Upload bank, card and eWallet statements. Finsight reads them on this server, checks them, and nothing reaches your ledger until you accept it."
+        subtitle="Upload bank, card and eWallet statements and payslips. Finsight reads them on this server, checks them, and nothing reaches your ledger until you accept it."
       />
       <UploadCard onDone={docs.reload} cfg={cfg.data} />
       <h2 className="mb-2 mt-6 text-sm font-semibold text-muted">Your documents</h2>
@@ -197,6 +198,13 @@ function DocRow({ d, aiAllowed, reload }: { d: Doc; aiAllowed: boolean; reload: 
           {err && <p className="mt-1 text-xs text-danger">{err}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
+          {d.payslip_id && (
+            <Link href={`/imports/payslips/${d.payslip_id}`}>
+              <Button size="sm" variant={d.status === "posted" ? "secondary" : "primary"}>
+                {d.status === "posted" ? "View payslip" : "Review payslip"}
+              </Button>
+            </Link>
+          )}
           {d.statement_id && (
             <Link href={`/imports/${d.statement_id}`}>
               <Button size="sm" variant={d.status === "posted" ? "secondary" : "primary"}>
@@ -209,7 +217,7 @@ function DocRow({ d, aiAllowed, reload }: { d: Doc; aiAllowed: boolean; reload: 
               Send to Claude…
             </Button>
           )}
-          {!d.statement_id && ["needs_manual", "drift", "failed", "awaiting_ai_consent", "cancelled"].includes(d.status) && (
+          {!d.statement_id && !d.payslip_id && ["needs_manual", "drift", "failed", "awaiting_ai_consent", "cancelled"].includes(d.status) && (
             <Button size="sm" variant="secondary" onClick={() => setManual(true)}>
               Enter manually
             </Button>

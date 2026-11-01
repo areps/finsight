@@ -141,12 +141,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1473,
+                  "duration": 5120,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:14.437Z",
+                  "startTime": "2026-11-01T06:19:45.979Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -199,12 +199,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1902,
+                  "duration": 2150,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:17.043Z",
+                  "startTime": "2026-11-01T06:19:53.462Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -257,12 +257,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2043,
+                  "duration": 2504,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:18.964Z",
+                  "startTime": "2026-11-01T06:19:55.632Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -315,12 +315,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2643,
+                  "duration": 3182,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:21.026Z",
+                  "startTime": "2026-11-01T06:19:58.148Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -373,12 +373,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1595,
+                  "duration": 3762,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:23.681Z",
+                  "startTime": "2026-11-01T06:20:01.341Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -431,12 +431,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2658,
+                  "duration": 4808,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:25.284Z",
+                  "startTime": "2026-11-01T06:20:05.123Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -489,12 +489,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 922,
+                  "duration": 1337,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:27.953Z",
+                  "startTime": "2026-11-01T06:20:09.951Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -547,12 +547,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2434,
+                  "duration": 3713,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:28.882Z",
+                  "startTime": "2026-11-01T06:20:11.305Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -605,12 +605,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 997,
+                  "duration": 1732,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:31.325Z",
+                  "startTime": "2026-11-01T06:20:15.036Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -663,12 +663,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 790,
+                  "duration": 6637,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:32.331Z",
+                  "startTime": "2026-11-01T06:20:16.785Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -721,12 +721,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 765,
+                  "duration": 1621,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:33.130Z",
+                  "startTime": "2026-11-01T06:20:23.447Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -779,12 +779,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1897,
+                  "duration": 5824,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:33.905Z",
+                  "startTime": "2026-11-01T06:20:25.122Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -837,12 +837,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 174,
+                  "duration": 1017,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:35.811Z",
+                  "startTime": "2026-11-01T06:20:30.969Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -895,12 +895,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1828,
+                  "duration": 3775,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T18:11:35.993Z",
+                  "startTime": "2026-11-01T06:20:32.019Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -929,13 +929,601 @@
           "column": 5
         }
       ]
+    },
+    {
+      "title": "phase2.uat.spec.ts",
+      "file": "phase2.uat.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "UAT-P2-01 · sign in and create the accounts the statements belong to",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 150000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 59857,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-01T06:20:35.951Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/arifafeef/Desktop/INFIN/apps/web/test-results/phase2.uat-UAT-P2-01-·-sig-28cb2-ts-the-statements-belong-to-desktop/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b27011f4d6e0351db558-86d6ba87d0d43ad80b07",
+          "file": "phase2.uat.spec.ts",
+          "line": 60,
+          "column": 5
+        },
+        {
+          "title": "UAT-P2-02 · upload a bank PDF: read locally, reconciled, nothing posted yet",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6970,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-01T06:21:36.555Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/arifafeef/Desktop/INFIN/apps/web/test-results/phase2.uat-UAT-P2-02-·-upl-8525e-conciled-nothing-posted-yet-desktop/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b27011f4d6e0351db558-fbcaf9dbb6b2b6a0bf29",
+          "file": "phase2.uat.spec.ts",
+          "line": 79,
+          "column": 5
+        },
+        {
+          "title": "UAT-P2-03 · the page image highlights the selected row; transfers are never defaulted to spending",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1014,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-01T06:21:43.547Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/arifafeef/Desktop/INFIN/apps/web/test-results/phase2.uat-UAT-P2-03-·-the-60dd4-never-defaulted-to-spending-desktop/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b27011f4d6e0351db558-6341a4fcd36a7b7940cf",
+          "file": "phase2.uat.spec.ts",
+          "line": 91,
+          "column": 5
+        },
+        {
+          "title": "UAT-P2-04 · decide the transfer-like rows and post",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2115,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-01T06:21:44.582Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/arifafeef/Desktop/INFIN/apps/web/test-results/phase2.uat-UAT-P2-04-·-dec-61bb1-transfer-like-rows-and-post-desktop/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b27011f4d6e0351db558-53efda13e1da5f508e11",
+          "file": "phase2.uat.spec.ts",
+          "line": 99,
+          "column": 5
+        },
+        {
+          "title": "UAT-P2-05 · the account balance equals the statement's closing balance",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2029,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-01T06:21:46.707Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/arifafeef/Desktop/INFIN/apps/web/test-results/phase2.uat-UAT-P2-05-·-the-1d14f-statement-s-closing-balance-desktop/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b27011f4d6e0351db558-1dfe1d2f69e19c4e79bf",
+          "file": "phase2.uat.spec.ts",
+          "line": 116,
+          "column": 5
+        },
+        {
+          "title": "UAT-P2-06 · uploading the same file again is refused",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1748,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-01T06:21:48.748Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/arifafeef/Desktop/INFIN/apps/web/test-results/phase2.uat-UAT-P2-06-·-upl-3a4bc--same-file-again-is-refused-desktop/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b27011f4d6e0351db558-2b6671d74f7896cadf50",
+          "file": "phase2.uat.spec.ts",
+          "line": 121,
+          "column": 5
+        },
+        {
+          "title": "UAT-P2-07 · password-protected PDF: asked for the password, then read",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4343,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-01T06:21:50.513Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/arifafeef/Desktop/INFIN/apps/web/test-results/phase2.uat-UAT-P2-07-·-pas-83840--for-the-password-then-read-desktop/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b27011f4d6e0351db558-aa3b7a4aa279438e38b5",
+          "file": "phase2.uat.spec.ts",
+          "line": 126,
+          "column": 5
+        },
+        {
+          "title": "UAT-P2-08 · scanned card statement goes through local OCR and reconciles",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3848,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-01T06:21:54.870Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/arifafeef/Desktop/INFIN/apps/web/test-results/phase2.uat-UAT-P2-08-·-sca-a9ab9-gh-local-OCR-and-reconciles-desktop/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b27011f4d6e0351db558-428d09b67e815885f03b",
+          "file": "phase2.uat.spec.ts",
+          "line": 139,
+          "column": 5
+        },
+        {
+          "title": "UAT-P2-09 · a changed layout is flagged and is not sent anywhere with AI off",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3473,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-01T06:21:58.751Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/arifafeef/Desktop/INFIN/apps/web/test-results/phase2.uat-UAT-P2-09-·-a-c-19cc4-t-sent-anywhere-with-AI-off-desktop/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b27011f4d6e0351db558-7eb89fd8bfd7154ed2af",
+          "file": "phase2.uat.spec.ts",
+          "line": 149,
+          "column": 5
+        },
+        {
+          "title": "UAT-P2-10 · payslip PDF: read locally, adds up, linked to the September salary and posted",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7871,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-01T06:22:02.242Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/Users/arifafeef/Desktop/INFIN/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/arifafeef/Desktop/INFIN/apps/web/test-results/phase2.uat-UAT-P2-10-·-pay-ec8c2-September-salary-and-posted-desktop/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b27011f4d6e0351db558-51538265afea10e6396e",
+          "file": "phase2.uat.spec.ts",
+          "line": 157,
+          "column": 5
+        }
+      ]
     }
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-31T18:11:13.966Z",
-    "duration": 23997.806,
-    "expected": 14,
+    "startTime": "2026-11-01T06:19:45.183Z",
+    "duration": 145233.214,
+    "expected": 24,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

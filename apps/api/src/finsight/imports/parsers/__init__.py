@@ -5,7 +5,14 @@ from finsight.imports.parsers.csv_profiles import GENERIC
 from finsight.imports.parsers.reference import ReferenceBankParser, ReferenceCardParser
 from finsight.imports.schema import ParsedDoc
 
-PARSERS: list[StatementParser] = [ReferenceBankParser(), ReferenceCardParser(), *GENERIC]
+
+def _payslip_parsers() -> list:
+    from finsight.imports.payslips import ReferencePayslipParser
+
+    return [ReferencePayslipParser()]
+
+
+PARSERS: list[StatementParser] = [ReferenceBankParser(), ReferenceCardParser(), *GENERIC, *_payslip_parsers()]
 
 
 def by_id(parser_id: str) -> StatementParser | None:

@@ -912,3 +912,19 @@ def test_identical_rows_with_different_balances_are_different_transactions(api, 
     api.post(f"/statements/{sa['id']}/post", {})
     _, sb = import_doc(api, s.bank_csv(b), "b.csv", account_id=accts["cimb"])
     assert sb["lines"][0]["state"] == "staged"  # balance 76.00 ≠ 88.00: a second coffee, not a duplicate
+
+
+@pytest.mark.req("AT-103", "FR-FX")
+def test_foreign_card_row_posts_settled_myr_and_fx_fee_separately(api, accts, db):
+    spec = s.Spec(rows=[s.Row(OCT(3), "AMAZON US USD 10.00", D("47.20"), "debit", "purchase"),
+                        s.Row(OCT(3), "FX FEE", D("0.47"), "debit")],
+                  opening=D(0), period_start=OCT(1), period_end=OCT(25), kind="card", last4="5678")
+    _, st = import_doc(api, s.render(spec), "fx.pdf")
+    amz, fee = line(st, "AMAZON"), line(st, "FX FEE")
+    assert (amz["original_currency"], amz["original_amount"], amz["amount"]) == ("USD", "10.00", "47.20")
+    assert fee["line_type"] == "fx_fee" and fee["proposal"]["action"] == "charge"
+    assert fee["proposal"]["params"]["account_code"] == "5960"
+    api.post(f"/statements/{st['id']}/post", {})
+    db.expire_all()
+    assert code_bal(db, "5599") == D("47.20")  # spending at settled MYR, never an invented rate
+    assert code_bal(db, "5960") == D("0.47")  # FX fee separate, a financing cost

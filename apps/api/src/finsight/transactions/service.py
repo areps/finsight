@@ -358,9 +358,7 @@ def open_portions(db: Session, counterparty_id: uuid.UUID) -> list[EventPortion]
         .where(EventPortion.counterparty_id == counterparty_id, EventPortion.portion == "reimbursable")
         .order_by(TransactionEvent.effective_date, EventPortion.id)
     )
-    return [
-        p for p in db.scalars(q) if not is_event_reversed(db, p.event_id) and portion_outstanding(db, p) > ZERO
-    ]
+    return [p for p in db.scalars(q) if not is_event_reversed(db, p.event_id) and portion_outstanding(db, p) > ZERO]
 
 
 def reimbursement_received(

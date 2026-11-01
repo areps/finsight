@@ -24,6 +24,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 import finsight.accounts.models  # noqa: F401  (FK targets: institution, financial_account)
+import finsight.income.models  # noqa: F401  (income_source, income_record)
 import finsight.ledger.models  # noqa: F401  (posting)
 import finsight.transactions.models  # noqa: F401  (transaction_event)
 from finsight.core.db import MONEY, Base, CreatedMixin, IdMixin
@@ -232,3 +233,50 @@ class DescriptionRule(IdMixin, CreatedMixin, Base):
     normalised_description: Mapped[str] = mapped_column(Text)
     treatment: Mapped[dict] = mapped_column(JSONB)
     __table_args__ = (UniqueConstraint("financial_account_id", "direction", "normalised_description"),)
+
+
+class PayslipImport(IdMixin, CreatedMixin, Base):
+    """A payslip read from a document, staged for review (FR-INC-03..10). Posting goes through income.service:
+    salary is counted once against any bank deposit (INV-07) and history is never rewritten (INV-08)."""
+
+    __tablename__ = "payslip_import"
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("document.id", ondelete="CASCADE"), index=True)
+    income_source_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("income_source.id"))
+    employer: Mapped[str | None] = mapped_column(Text)
+    period_start: Mapped[date | None] = mapped_column(Date)
+    period_end: Mapped[date | None] = mapped_column(Date)
+    pay_date: Mapped[date | None] = mapped_column(Date)
+    stated_gross: Mapped[Decimal | None] = mapped_column(MONEY)
+    stated_total_deductions: Mapped[Decimal | None] = mapped_column(MONEY)
+    stated_net: Mapped[Decimal | None] = mapped_column(MONEY)
+    ytd: Mapped[dict] = mapped_column(JSONB, default=dict)
+    validation: Mapped[list] = mapped_column(JSONB, default=list)
+    readiness: Mapped[str] = mapped_column(String(16), default="failed")
+    status: Mapped[str] = mapped_column(String(16), default="staged")
+    tier: Mapped[str] = mapped_column(String(2))
+    income_record_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("income_record.id"))
+    posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (
+        CheckConstraint("readiness in ('ready','failed')", name="ck_payslip_readiness"),
+        CheckConstraint("status in ('staged','posted','rejected')", name="ck_payslip_status"),
+        CheckConstraint(f"tier in {TIERS}", name="ck_payslip_tier"),
+    )
+
+
+class PayslipImportItem(IdMixin, Base):
+    __tablename__ = "payslip_import_item"
+    payslip_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("payslip_import.id", ondelete="CASCADE"), index=True)
+    line_no: Mapped[int] = mapped_column(Integer)
+    side: Mapped[str] = mapped_column(String(24))
+    label: Mapped[str] = mapped_column(Text)
+    type: Mapped[str | None] = mapped_column(String(24))
+    amount: Mapped[Decimal] = mapped_column(MONEY)
+    page: Mapped[int | None] = mapped_column(Integer)
+    bbox: Mapped[list | None] = mapped_column(JSONB)
+    raw_text: Mapped[str | None] = mapped_column(Text)
+    extracted: Mapped[dict | None] = mapped_column(JSONB)
+    edited: Mapped[bool] = mapped_column(Boolean, default=False)
+    __table_args__ = (
+        CheckConstraint("side in ('earning','employee_deduction','employer_contribution')", name="ck_psi_side"),
+        CheckConstraint("amount >= 0", name="ck_psi_amount"),
+    )

@@ -180,8 +180,14 @@ def add_reported_figure(
     document_id: uuid.UUID | None = None,
 ) -> ReportedFigure:
     rf = ReportedFigure(
-        financial_account_id=account_id, subject=subject, kind=kind, amount=amount, as_of=as_of, note=note,
-        source=source, document_id=document_id,
+        financial_account_id=account_id,
+        subject=subject,
+        kind=kind,
+        amount=amount,
+        as_of=as_of,
+        note=note,
+        source=source,
+        document_id=document_id,
     )
     db.add(rf)
     db.flush()

@@ -21,6 +21,7 @@ class Extraction:
     parser: StatementParser | None = None
     detection: Detection | None = None
     statement: ExtractedStatement | None = None
+    payslip: object | None = None  # ExtractedPayslip when a payslip parser claimed the document
     ocr_language: str | None = None
     error: str | None = None
     notes: list[str] = field(default_factory=list)
@@ -57,7 +58,11 @@ def extract(mime: str, data: bytes, cancelled: Callable[[], bool] = lambda: Fals
     if parser is None:
         return res
     try:
-        res.statement = parser.parse(doc)
+        out = parser.parse(doc)
+        if parser.statement_type == "payslip":
+            res.payslip = out
+        else:
+            res.statement = out
     except (ParseError, ValueError) as e:  # ValueError: schema rejected a parsed value
         res.outcome, res.error = "drift", f"{type(e).__name__}: {e}"[:500]
     return res

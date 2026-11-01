@@ -147,6 +147,7 @@ CARD_LABELS = {
 
 
 def card_pdf(spec: Spec, minimum: Decimal = D(50), limit: Decimal = D(10000)) -> bytes:
+    minimum = min(minimum, max(spec.closing, D(0)))
     end = spec.period_end
     due = date(end.year + (end.month == 12), end.month % 12 + 1, 15)  # due the following month
     pdf = _pdf()
@@ -304,3 +305,76 @@ def october_card(**kw) -> Spec:
         last4="5678",
         **kw,
     )
+
+
+# ------------------------------------------------------------------ payslips (synthetic employer layout)
+@dataclass
+class Payslip:
+    period_start: date
+    period_end: date
+    pay_date: date
+    earnings: list[tuple[str, Decimal]]
+    deductions: list[tuple[str, Decimal]]
+    employer: list[tuple[str, Decimal]]
+    ytd: dict[str, Decimal] = field(default_factory=dict)
+    net_override: Decimal | None = None  # planted fault: printed net ≠ gross − deductions (AT-84)
+    employer_name: str = "ACME SDN BHD (SYNTHETIC)"
+
+    @property
+    def gross(self) -> Decimal:
+        return sum((a for _, a in self.earnings), D(0))
+
+    @property
+    def total_deductions(self) -> Decimal:
+        return sum((a for _, a in self.deductions), D(0))
+
+    @property
+    def net(self) -> Decimal:
+        return self.net_override if self.net_override is not None else self.gross - self.total_deductions
+
+
+def payslip_pdf(p: Payslip) -> bytes:
+    pdf = _pdf()
+    pdf.add_page()
+    pdf.set_font("Helvetica", "B", 11)
+    pdf.text(40, 50, "PAYSLIP (SYNTHETIC)")
+    pdf.set_font("Helvetica", size=9)
+    y = 70
+    for s in (f"Employer: {p.employer_name}", "Employee: SYNTHETIC EMPLOYEE",
+              f"Pay Period: {_fmt(p.period_start)} - {_fmt(p.period_end)}", f"Pay Date: {_fmt(p.pay_date)}"):
+        pdf.text(40, y, s)
+        y += 14
+    for title, rows in (("EARNINGS", p.earnings), ("DEDUCTIONS", p.deductions),
+                        ("EMPLOYER CONTRIBUTIONS", p.employer)):
+        y += 8
+        pdf.set_font("Helvetica", "B", 9)
+        pdf.text(40, y, title)
+        pdf.set_font("Helvetica", size=9)
+        y += 15
+        for label, amt in rows:
+            pdf.text(60, y, label)
+            _right(pdf, 400, y, _amt(amt))
+            y += 14
+    y += 10
+    for s in (f"Gross Pay: {_amt(p.gross)}", f"Total Deductions: {_amt(p.total_deductions)}",
+              f"Net Pay: {_amt(p.net)}"):
+        pdf.text(40, y, s)
+        y += 14
+    for k, label in (("gross", "YTD Gross"), ("employee_epf", "YTD EPF"), ("pcb", "YTD PCB")):
+        if k in p.ytd:
+            pdf.text(40, y, f"{label}: {_amt(p.ytd[k])}")
+            y += 14
+    return bytes(pdf.output())
+
+
+def september_payslip(**kw) -> Payslip:
+    """Figures are synthetic and NOT checked against statutory tables (FR-STAT rows unverified, OI-14)."""
+    args = dict(
+        period_start=date(2026, 9, 1), period_end=date(2026, 9, 30), pay_date=date(2026, 9, 28),
+        earnings=[("Basic Salary", D("5900.00")), ("Transport Allowance", D("300.00"))],
+        deductions=[("EPF", D("682.00")), ("SOCSO", D("29.75")), ("EIS", D("11.90")), ("PCB", D("251.00"))],
+        employer=[("EPF Employer", D("744.00")), ("SOCSO Employer", D("104.15")), ("EIS Employer", D("11.90"))],
+        ytd={"gross": D("55800.00"), "employee_epf": D("6138.00"), "pcb": D("2259.00")},
+    )
+    args.update(kw)
+    return Payslip(**args)

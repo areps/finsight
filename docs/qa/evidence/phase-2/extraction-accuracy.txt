@@ -1,0 +1,20 @@
+Finsight extraction accuracy (no AI calls; ground truth = *.truth.json)
+
+document                                     tier outcome   ready      rows(t/r)  date   amount dir    desc
+reference_bank/oct_balances.csv              T0   claimed   ready       10/10     100.0% 100.0% 100.0% 100.0%
+reference_bank/oct_encrypted.pdf             T1   claimed   ready       10/10     100.0% 100.0% 100.0% 100.0%
+reference_bank/oct_no_balances.csv           T0   claimed   unanchored  10/10     100.0% 100.0% 100.0% 100.0%
+reference_bank/oct_photo.jpg                 T2   claimed   ready       10/10     100.0% 100.0% 100.0% 100.0%
+reference_bank/oct_photo_degraded.jpg        T2   claimed   failed      10/8       80.0%  80.0%  80.0%  80.0%
+reference_bank/oct_scan.pdf                  T2   claimed   ready       10/10     100.0% 100.0% 100.0% 100.0%
+reference_bank/oct_text.pdf                  T1   claimed   ready       10/10     100.0% 100.0% 100.0% 100.0%
+reference_card/oct_photo_degraded.jpg        T2   claimed   ready        7/7      100.0% 100.0% 100.0% 100.0%
+reference_card/oct_scan.pdf                  T2   claimed   ready        7/7      100.0% 100.0% 100.0% 100.0%
+reference_card/oct_text.pdf                  T1   claimed   ready        7/7      100.0% 100.0% 100.0% 100.0%
+
+Per tier (field accuracy over all ground-truth rows):
+  T0: 2 document(s), 20 rows — date 100.0%, amount 100.0%, direction 100.0%, description 100.0%; 1/2 reconciled ready; runtime AI calls: 0
+  T1: 3 document(s), 27 rows — date 100.0%, amount 100.0%, direction 100.0%, description 100.0%; 3/3 reconciled ready; runtime AI calls: 0
+  T2: 5 document(s), 44 rows — date 95.5%, amount 95.5%, direction 95.5%, description 95.5%; 4/5 reconciled ready; runtime AI calls: 0
+
+Real bank-specific parsers exercised: none (synthetic reference layouts and generic CSV only).

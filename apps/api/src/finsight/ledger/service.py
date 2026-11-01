@@ -285,7 +285,11 @@ def evidence_status(db: Session, posting_id: uuid.UUID) -> str | None:
 
 
 def add_evidence(
-    db: Session, posting_id: uuid.UUID, status: str, *, statement_line_id: uuid.UUID | None = None,
+    db: Session,
+    posting_id: uuid.UUID,
+    status: str,
+    *,
+    statement_line_id: uuid.UUID | None = None,
     reason: str | None = None,
 ) -> None:
     """Append-only (INV-08): evidence is added, never edited."""
