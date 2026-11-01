@@ -5,9 +5,9 @@ platform darwin -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
 rootdir: /Users/arifafeef/dev/finsight/apps/api
 configfile: pyproject.toml
 plugins: cov-7.1.0, hypothesis-6.170.14, platformdirs-4.14.2, anyio-4.15.1
-collected 52 items / 44 deselected / 8 selected
+collected 55 items / 47 deselected / 8 selected
 
 tests/test_imports_extraction.py ......                                  [ 75%]
 tests/test_imports_e2e.py ..                                             [100%]
 
-====================== 8 passed, 44 deselected in 11.27s =======================
+====================== 8 passed, 47 deselected in 10.80s =======================
