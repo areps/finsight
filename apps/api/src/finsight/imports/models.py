@@ -151,6 +151,11 @@ class Statement(IdMixin, CreatedMixin, Base):
     tier: Mapped[str] = mapped_column(String(2))
     probable_redownload_of: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("statement.id"))
     posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Owner validation (G2 condition 2): header as extracted, the owner's header check, and when the owner confirmed
+    # every row and the header against the source document. Independent evidence for extraction accuracy.
+    extracted_header: Mapped[dict | None] = mapped_column(JSONB)
+    owner_header_check: Mapped[dict | None] = mapped_column(JSONB)
+    owner_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     __table_args__ = (
         CheckConstraint("statement_type in ('bank','card','ewallet')", name="ck_statement_type"),
         CheckConstraint(f"readiness in {READINESS}", name="ck_statement_readiness"),
@@ -180,6 +185,8 @@ class StatementLine(IdMixin, Base):
     line_type: Mapped[str] = mapped_column(String(24), default="other")
     original_currency: Mapped[str | None] = mapped_column(String(3))
     original_amount: Mapped[Decimal | None] = mapped_column(MONEY)
+    card: Mapped[str | None] = mapped_column(String(40))  # card on a multi-card statement (name + last 4)
+    owner_check: Mapped[dict | None] = mapped_column(JSONB)  # {"result": ok|wrong, "fields", "note", "at"}
     extracted: Mapped[dict | None] = mapped_column(JSONB)  # values as extracted, before any edit (FR-IMP-13)
     edited: Mapped[bool] = mapped_column(Boolean, default=False)
     fingerprint: Mapped[str] = mapped_column(String(64), index=True)

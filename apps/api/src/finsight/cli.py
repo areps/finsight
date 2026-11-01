@@ -114,6 +114,24 @@ def eval_extraction(
         out.write_text(text)
 
 
+@app.command("accuracy-report")
+def accuracy_report(
+    out: Path | None = typer.Option(None, help="Write the report here as well (counts only)"),
+) -> None:
+    """Owner-verified extraction accuracy per parser, from statements the owner checked in the review screen."""
+    from finsight.imports.verification import accuracy_report as report
+    from finsight.imports.verification import render_report
+
+    db = _db()
+    try:
+        text = render_report(report(db))
+    finally:
+        db.close()
+    typer.echo(text)
+    if out:
+        out.write_text(text)
+
+
 samples_app = typer.Typer(help="Real statement samples in data/samples/ (local, git-ignored; never sent anywhere)")
 app.add_typer(samples_app, name="samples")
 

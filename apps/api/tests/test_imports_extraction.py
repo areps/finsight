@@ -224,3 +224,37 @@ def test_multi_card_statement_without_its_last_page_fails():
         p.save(out)
     res = extract.extract("application/pdf", out.getvalue())
     assert res.outcome == "drift" or v.readiness(v.validate(res.statement, res.parser.profile)) == "failed"
+
+
+@pytest.mark.req("FR-IMP-05", "FR-IMP-08a", "G2-C3")
+def test_multi_card_statement_keeps_each_cards_identity_and_checks_its_own_charges():
+    """Alliance Platinum + Virtual on one statement: one combined liability, but every row carries its card (name +
+    last 4 only) — including payments printed before the card number line — and each card's rows must add up to
+    that card's printed charges, so a row put on the wrong card fails even though the statement total balances."""
+    res = extract.extract("application/pdf", s.alliance_card_pdf(s.alliance_october()))
+    st = res.statement
+    cards = {ln.card for ln in st.lines}
+    assert None not in cards and len(cards) == 2
+    assert all(c.endswith(("··2222", "··3333")) for c in cards) and all("0000" not in c for c in cards)
+    assert [ln.card for ln in st.lines if ln.direction == "credit"][0].endswith("··2222")  # payment before card no.
+    checks = {c.check: c for c in v.validate(st, res.parser.profile)}
+    assert checks["per_card_totals"].status == "pass"
+    moved = st.model_copy(deep=True)
+    other = next(c for c in cards if c != moved.lines[1].card)
+    moved.lines[1].card = other  # a debit attributed to the other card
+    checks = {c.check: c for c in v.validate(moved, res.parser.profile)}
+    assert checks["balance_equation"].status == "pass" and checks["per_card_totals"].status == "fail"
+
+
+@pytest.mark.req("G2-C3")
+def test_card_label_never_holds_a_full_card_number():
+    from finsight.imports.schema import ExtractedLine
+
+    with pytest.raises(ValueError):
+        ExtractedLine(
+            txn_date=date(2026, 10, 1),
+            description="x",
+            amount="1.00",
+            direction="debit",
+            card="VISA : 0000 0000 0000 1234",
+        )

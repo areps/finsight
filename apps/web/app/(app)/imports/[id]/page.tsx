@@ -30,6 +30,9 @@ type Line = {
   removed_reason: string | null;
   event_id: string | null;
   link: { posting_id: string; kind: string } | null;
+  card: string | null;
+  owner_check: { result: "ok" | "wrong"; fields: string[]; note: string | null } | null;
+  changed_fields: string[];
 };
 
 const RECON: Record<string, { label: string; tone: "brand" | "warn" | "danger" }> = {
@@ -143,6 +146,8 @@ export default function ReviewPage() {
           <Header s={s} staged={staged} run={run} />
           <Checks s={s} />
           {doc.data && <PageView doc={doc.data} page={page} setPage={setPage} line={current} />}
+          <OwnerCheck s={s} page={page} run={run} />
+          {s.cards?.length > 0 && <CardsPanel s={s} />}
         </div>
         <div className="space-y-4">
           <Card title={`Rows (${s.counts.rows})`} action={s.counts.need_decision > 0 ? <Badge tone="warn">{s.counts.need_decision} need your decision</Badge> : undefined}>
@@ -292,6 +297,9 @@ function LineRow({ l, selected, onClick }: { l: Line; selected: boolean; onClick
             {needs && <Badge tone="warn">Needs decision</Badge>}
             {!needs && l.state !== "posted" && l.state !== "removed" && t.action && <Badge tone="neutral">{ACTION_LABEL[t.action]}</Badge>}
             {l.edited && <Badge tone="info">Edited</Badge>}
+            {l.card && <Badge tone="neutral">{l.card}</Badge>}
+            {l.owner_check?.result === "ok" && <Badge tone="brand">Checked</Badge>}
+            {l.owner_check?.result === "wrong" && <Badge tone="danger">Read wrongly</Badge>}
             {l.tier === "T3" && <Badge tone="warn">Claude</Badge>}
           </div>
         </div>
@@ -324,7 +332,32 @@ function LinePanel({ l, s, run }: { l: Line; s: any; run: (fn: () => Promise<any
           value={`${(l as any).original_currency} ${(l as any).original_amount} · rate ${(l as any).fx_rate_derived} (derived from the statement)`}
         />
       )}
+      {l.card && <Row label="Card" value={l.card} />}
       {l.raw_text && <p className="mt-1 rounded bg-surface-2 px-2 py-1 font-mono text-xs text-muted">{l.raw_text}</p>}
+      {l.state !== "removed" && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2">
+          <span className="text-sm">Does this row match the document?</span>
+          <Button size="sm" variant={l.owner_check?.result === "ok" ? "primary" : "secondary"} onClick={() => run(() => api(`/statement-lines/${l.id}/check`, { method: "PUT", body: { result: "ok" } }))}>
+            Yes, matches
+          </Button>
+          {staged ? (
+            <Button size="sm" variant="ghost" onClick={() => setEdit(true)}>
+              No — fix it
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                const note = prompt("What was read wrongly? (e.g. the date, the description)");
+                if (note) run(() => api(`/statement-lines/${l.id}/check`, { method: "PUT", body: { result: "wrong", note } }));
+              }}
+            >
+              No — it was read wrongly
+            </Button>
+          )}
+        </div>
+      )}
       {l.edited && l.extracted && (
         <p className="mt-1 text-xs text-muted">
           As read: {l.extracted.txn_date} · {l.extracted.description} · {l.extracted.amount} {l.extracted.direction}
@@ -397,7 +430,7 @@ function LinePanel({ l, s, run }: { l: Line; s: any; run: (fn: () => Promise<any
           </Button>
         </div>
       )}
-      <EditModal open={edit} onClose={() => setEdit(false)} l={l} run={run} />
+      <EditModal open={edit} onClose={() => setEdit(false)} l={l} cards={(s.cards ?? []).map((c: any) => c.card)} run={run} />
       <CorrectModal open={correct} onClose={() => setCorrect(false)} l={l} s={s} run={run} />
     </Card>
   );
@@ -577,8 +610,8 @@ function shiftDate(iso: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
-function EditModal({ open, onClose, l, run }: { open: boolean; onClose: () => void; l: Line; run: (fn: () => Promise<any>) => void }) {
-  const [f, setF] = useState({ txn_date: l.txn_date, description: l.description, amount: l.amount, direction: l.direction, running_balance: l.running_balance ?? "" });
+function EditModal({ open, onClose, l, cards, run }: { open: boolean; onClose: () => void; l: Line; cards: string[]; run: (fn: () => Promise<any>) => void }) {
+  const [f, setF] = useState({ txn_date: l.txn_date, description: l.description, amount: l.amount, direction: l.direction, running_balance: l.running_balance ?? "", card: l.card ?? "" });
   return (
     <Modal open={open} onClose={onClose} title="Fix what was read">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -602,11 +635,25 @@ function EditModal({ open, onClose, l, run }: { open: boolean; onClose: () => vo
         <Field label="Balance printed">
           <Input inputMode="decimal" value={f.running_balance} onChange={(e) => setF({ ...f, running_balance: e.target.value })} />
         </Field>
+        {cards.length > 1 && (
+          <div className="sm:col-span-2">
+            <Field label="Card">
+              <Select value={f.card} onChange={(e) => setF({ ...f, card: e.target.value })}>
+                {cards.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+        )}
         <p className="text-xs text-muted sm:col-span-2">The value as originally read is kept, and the change is recorded.</p>
         <div className="flex justify-end sm:col-span-2">
           <Button
             onClick={() => {
-              const body: any = { ...f, running_balance: f.running_balance || null };
+              const body: any = { ...f, running_balance: f.running_balance || null, card: f.card || null };
+              if (!l.card && !f.card) delete body.card;
               run(() => api(`/statement-lines/${l.id}`, { method: "PATCH", body }));
               onClose();
             }}
@@ -755,6 +802,100 @@ function PostPanel({ s, run }: { s: any; run: (fn: () => Promise<any>) => void }
           Reject
         </Button>
       </div>
+    </Card>
+  );
+}
+
+const HEADER_LABEL: Record<string, string> = {
+  period_start: "Period start",
+  period_end: "Period end",
+  opening_balance: "Opening balance",
+  closing_balance: "Closing balance",
+  issue_date: "Statement date",
+  due_date: "Due date",
+};
+
+function OwnerCheck({ s, page, run }: { s: any; page: number; run: (fn: () => Promise<any>) => void }) {
+  const v = s.owner_validation;
+  const [wrong, setWrong] = useState<string[]>([]);
+  const onPage = s.lines.filter((l: Line) => l.page === page && l.state !== "removed" && !l.owner_check).length;
+  const a = v.accuracy;
+  return (
+    <Card title="Your check against the document" action={v.verified_at ? <Badge tone="brand">Verified by you</Badge> : <Badge tone="neutral">{v.rows_checked} / {v.rows} rows checked</Badge>}>
+      <p className="text-sm text-muted">
+        Look at each page beside its rows. Fix anything read wrongly, then confirm the rest. When every row and the header are checked, mark the statement verified — this, not the parser, is what extraction accuracy is measured against.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" disabled={onPage === 0} onClick={() => run(() => api(`/statements/${s.id}/check-rows`, { method: "POST", body: { page } }))}>
+          {onPage === 0 ? `Page ${page}: all rows checked` : `All ${onPage} unchecked rows on page ${page} match`}
+        </Button>
+      </div>
+      <div className="mt-3 rounded-lg border border-line px-3 py-2">
+        <p className="text-sm font-medium">Header (dates and balances)</p>
+        {v.header_checked ? (
+          <p className="mt-1 text-sm text-muted">
+            {s.owner_header_check?.result === "wrong" ? "Marked as read wrongly." : "Checked."}{" "}
+            <button className="font-semibold text-brand" onClick={() => run(() => api(`/statements/${s.id}/header-check`, { method: "PUT", body: { result: null } }))}>
+              Undo
+            </button>
+          </p>
+        ) : (
+          <>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {Object.entries(HEADER_LABEL).map(([k, label]) => (
+                <label key={k} className="flex items-center gap-1 text-xs">
+                  <input type="checkbox" checked={wrong.includes(k)} onChange={(e) => setWrong(e.target.checked ? [...wrong, k] : wrong.filter((x) => x !== k))} />
+                  {label} wrong
+                </label>
+              ))}
+            </div>
+            <div className="mt-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => run(() => api(`/statements/${s.id}/header-check`, { method: "PUT", body: wrong.length ? { result: "wrong", fields: wrong } : { result: "ok" } }))}
+              >
+                {wrong.length ? "Record what was wrong" : "Header matches the document"}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+      {!v.verified_at && (
+        <div className="mt-3">
+          <Button disabled={v.rows_checked < v.rows || !v.header_checked} onClick={() => run(() => api(`/statements/${s.id}/owner-verify`, { method: "POST" }))}>
+            Mark statement as verified by me
+          </Button>
+          {v.unchecked_pages.length > 0 && <p className="mt-1 text-xs text-muted">Pages still to check: {v.unchecked_pages.join(", ")}</p>}
+        </div>
+      )}
+      {a && (
+        <div className="mt-3 text-sm">
+          <Row label="Rows read correctly" value={`${a.rows_correct} of ${a.rows_truth} (${a.row_accuracy ?? "—"}%)`} />
+          <Row label="Fields read correctly" value={`${a.field_accuracy ?? "—"}%`} />
+          {(a.rows_missed > 0 || a.rows_spurious > 0) && <Row label="Rows missed / extra" value={`${a.rows_missed} / ${a.rows_spurious}`} />}
+          {a.header_fields_wrong.length > 0 && <Row label="Header read wrongly" value={a.header_fields_wrong.map((f: string) => HEADER_LABEL[f] ?? f).join(", ")} />}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function CardsPanel({ s }: { s: any }) {
+  return (
+    <Card title="Cards on this statement">
+      <p className="mb-2 text-sm text-muted">One combined card balance in your ledger; each row keeps the card it was charged to.</p>
+      {s.cards.map((c: any) => (
+        <Row
+          key={c.card}
+          label={c.card}
+          value={
+            <>
+              {c.rows} rows · out <Money value={c.debits} /> · in <Money value={c.credits} />
+            </>
+          }
+        />
+      ))}
     </Card>
   );
 }

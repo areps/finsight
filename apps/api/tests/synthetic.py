@@ -624,11 +624,15 @@ def alliance_card_pdf(cards: list[tuple[str, Spec]], *, minimum: Decimal = D("50
         pdf.text(195, y, "PREVIOUS STATEMENT BALANCE")
         _right(pdf, 535, y, _amt(spec.opening))
         y += 10
-        pdf.text(195, y, name + " : " + " ".join(["0000", "0000", "0000", spec.last4]))
-        y += 10
-        pdf.text(195, y, "SYNTHETIC CARDHOLDER")
-        y += 10
-        for r in spec.rows:
+        # as on the real statement: the card's payments/credits print before its card number line
+        rows = [r for r in spec.rows if r.direction == "credit"] + [r for r in spec.rows if r.direction == "debit"]
+        n_credit = sum(r.direction == "credit" for r in spec.rows)
+        for i, r in enumerate(rows):
+            if i == n_credit:
+                pdf.text(195, y, name + " : " + " ".join(["0000", "0000", "0000", spec.last4]))
+                y += 10
+                pdf.text(195, y, "SYNTHETIC CARDHOLDER")
+                y += 10
             pdf.text(59, y, r.on.strftime("%d/%m/%y"))
             pdf.text(133, y, r.on.strftime("%d/%m/%y"))
             pdf.text(195, y, r.desc)
@@ -637,6 +641,9 @@ def alliance_card_pdf(cards: list[tuple[str, Spec]], *, minimum: Decimal = D("50
                 pdf.text(522, y, "CR")
             else:
                 _right(pdf, 535, y, _amt(r.amount))
+            y += 10
+        if n_credit == len(rows):
+            pdf.text(195, y, name + " : " + " ".join(["0000", "0000", "0000", spec.last4]))
             y += 10
         pdf.text(195, y, "CHARGES THIS MONTH:")
         pdf.text(291, y, _amt(spec.total("debit")))

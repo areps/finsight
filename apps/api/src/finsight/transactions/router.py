@@ -272,6 +272,7 @@ def evidence_sources(db: Session, journal_ids) -> list[dict]:
                 "page": ln.page,
                 "line_no": ln.line_no,
                 "printed": ln.raw_text,
+                "card": ln.card,  # which card on a multi-card statement (name + last 4)
                 "link_kind": lk.link_kind,
                 "period_end": st.period_end.isoformat() if st.period_end else None,
                 "reconciliation_status": st.reconciliation_status,

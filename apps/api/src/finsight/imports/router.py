@@ -14,7 +14,7 @@ from sqlalchemy import select
 from finsight.core.errors import NotFound, Unprocessable
 from finsight.core.http import DB, In, idempotent
 from finsight.core.money import Money
-from finsight.imports import ai, files, jobs, passwords
+from finsight.imports import ai, files, jobs, passwords, verification
 from finsight.imports import service as svc
 from finsight.imports.models import Document, ImportJob, Statement, StatementLine, StatementLineLink
 from finsight.security.deps import protected
@@ -193,6 +193,9 @@ def line_out(db, ln: StatementLine) -> dict:
         "line_type": ln.line_type,
         "original_currency": ln.original_currency,
         "original_amount": ln.original_amount,
+        "card": ln.card,
+        "owner_check": ln.owner_check,
+        "changed_fields": verification.changed_fields(ln),
         # FR-FX-01/02: rate derived from the statement's own figures (settled MYR ÷ original), never a market rate
         "fx_rate_derived": str((ln.amount / ln.original_amount).quantize(Decimal("0.0001")))
         if ln.original_amount
@@ -246,8 +249,23 @@ def statement_out(db, st: Statement) -> dict:
             "need_decision": sum(1 for ln in open_ if not svc._treatment(ln)),
             "posted": sum(ln.state == "posted" for ln in lines),
         },
+        "owner_validation": verification.progress(db, st),
+        "owner_header_check": st.owner_header_check,
+        "cards": _cards(lines),
         "lines": [line_out(db, ln) for ln in lines],
     }
+
+
+def _cards(lines: list[StatementLine]) -> list[dict]:
+    """G2 condition 3: one combined card liability, but each card's own rows and totals stay visible."""
+    out: dict[str, dict] = {}
+    for ln in lines:
+        if ln.card is None or ln.state == "removed":
+            continue
+        c = out.setdefault(ln.card, {"card": ln.card, "rows": 0, "debits": Decimal("0.00"), "credits": Decimal("0.00")})
+        c["rows"] += 1
+        c["debits" if ln.direction == "debit" else "credits"] += ln.amount
+    return list(out.values())
 
 
 @router.get("/statements")
@@ -312,6 +330,7 @@ class LinePatch(In):
     direction: Literal["debit", "credit"] | None = None
     running_balance: Money | None = None
     line_type: str | None = None
+    card: str | None = Field(None, max_length=40)
 
 
 @router.patch("/statement-lines/{line_id}")
@@ -359,6 +378,47 @@ def correct(line_id: uuid.UUID, body: CorrectIn, db: DB):
 class PostIn(In):
     confirm_unanchored: bool = False
     exception_reason: str | None = None
+
+
+# ------------------------------------------------------------------ owner validation (G2 condition 2)
+class CheckIn(In):
+    result: Literal["ok", "wrong"] | None
+    fields: list[str] = Field(default_factory=list)
+    note: str | None = Field(None, max_length=500)
+
+
+@router.put("/statement-lines/{line_id}/check")
+def check_line(line_id: uuid.UUID, body: CheckIn, db: DB):
+    ln = verification.check_line(db, _line(db, line_id), body.result, body.fields, body.note)
+    return statement_out(db, svc.get_statement(db, ln.statement_id))
+
+
+class CheckRowsIn(In):
+    page: int | None = None
+
+
+@router.post("/statements/{st_id}/check-rows")
+def check_rows(st_id: uuid.UUID, body: CheckRowsIn, db: DB):
+    st = svc.get_statement(db, st_id)
+    verification.check_rows(db, st, body.page)
+    return statement_out(db, st)
+
+
+@router.put("/statements/{st_id}/header-check")
+def check_header(st_id: uuid.UUID, body: CheckIn, db: DB):
+    st = verification.check_header(db, svc.get_statement(db, st_id), body.result, body.fields, body.note)
+    return statement_out(db, st)
+
+
+@router.post("/statements/{st_id}/owner-verify")
+def owner_verify(st_id: uuid.UUID, db: DB):
+    st = verification.verify(db, svc.get_statement(db, st_id))
+    return statement_out(db, st)
+
+
+@router.get("/imports/accuracy")
+def accuracy(db: DB):
+    return verification.accuracy_report(db)
 
 
 @router.post("/statements/{st_id}/post")

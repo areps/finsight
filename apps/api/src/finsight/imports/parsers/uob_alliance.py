@@ -12,6 +12,7 @@ from finsight.imports.schema import ExtractedLine, ExtractedStatement, Page, Par
 
 _AMT = re.compile(r"^(\d{1,3}(,\d{3})*)?\.\d{2}$")
 _DMY = re.compile(r"^\d{2}/\d{2}/\d{2}$")
+_CARD_NO = re.compile(r"^(.+?)\s*:\s*(?:\d{4}\s+){3}(\d{4})$")  # "CARD NAME : nnnn nnnn nnnn 1234"
 _MON = {
     m: i for i, m in enumerate(("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"), 1)
 }
@@ -211,7 +212,7 @@ class AllianceCardParser:
     institution_code = "ABMB"
     statement_type = "card"
     supported = False
-    profile = Profile(opening_closing=True, debit_credit_totals=True)
+    profile = Profile(opening_closing=True, debit_credit_totals=True, per_card_totals=True)
     MARKERS = (
         "ALLIANCE BANK",
         "PAYMENT ADVICE",
@@ -238,6 +239,8 @@ class AllianceCardParser:
         st = ExtractedStatement(statement_type="card")
         opening, charges, ended = Decimal("0.00"), Decimal("0.00"), False
         seen_prev = 0
+        card: str | None = None  # the card whose section we are in (name + last 4 digits)
+        section = 0
         for page in doc.pages:
             rows = page.lines()
             in_table = False
@@ -260,6 +263,8 @@ class AllianceCardParser:
                     continue
                 amts = [w for w in row if _AMT.match(w.text)]
                 if up.startswith("PREVIOUS STATEMENT BALANCE"):
+                    # a card's section opens here; its payment rows can come before the card number line
+                    card, section = None, len(st.lines)
                     if amts:
                         v = _m(amts[-1].text)
                         opening += -v if row[-1].text == "CR" else v
@@ -268,6 +273,13 @@ class AllianceCardParser:
                 if up.startswith("CHARGES THIS MONTH"):
                     if amts:
                         charges += _m(amts[-1].text)
+                        if card:
+                            st.printed.card_debit_totals[card] = _m(amts[-1].text)
+                    continue
+                if (cm := _CARD_NO.match(t)) is not None:
+                    card = f"{cm.group(1).strip()[:32]} ··{cm.group(2)}"
+                    for ln in st.lines[section:]:
+                        ln.card = card
                     continue
                 if up.startswith("CURRENT BALANCE"):
                     if amts:
@@ -281,7 +293,7 @@ class AllianceCardParser:
                     continue
                 if not _DMY.match(row[0].text):
                     continue  # card name / card number / cardholder name lines inside the table
-                self._row(st, page, row)
+                self._row(st, page, row, card)
             if page.number in st.transaction_pages:
                 st.pages_parsed.append(page.number)
         if not st.transaction_pages:
@@ -298,7 +310,7 @@ class AllianceCardParser:
         d, m, y = (int(x) for x in s.split("/"))
         return date(2000 + y, m, d)
 
-    def _row(self, st: ExtractedStatement, page: Page, row: list[Word]) -> None:
+    def _row(self, st: ExtractedStatement, page: Page, row: list[Word], card: str | None) -> None:
         raw = _text(row)
         credit = row[-1].text == "CR"
         body = row[:-1] if credit else row
@@ -318,5 +330,6 @@ class AllianceCardParser:
                 amount=_m(amt.text),
                 direction="credit" if credit else "debit",
                 line_type=_card_type(desc.upper(), credit),
+                card=card,
             )
         )

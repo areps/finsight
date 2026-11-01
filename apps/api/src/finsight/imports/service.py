@@ -216,6 +216,10 @@ def stage(db: Session, doc: Document, est: ExtractedStatement, profile: Profile,
         },
         profile=profile.model_dump(mode="json"),
         tier=tier,
+        extracted_header={
+            k: (str(v) if v is not None else None)
+            for k, v in est.model_dump(include=set(HEADER_FIELDS) - {"financial_account_id"}).items()
+        },
     )
     db.add(st)
     db.flush()
@@ -242,6 +246,7 @@ def _line_from(st: Statement, n: int, ln: ExtractedLine, tier: str) -> Statement
         line_type=ln.line_type,
         original_currency=ln.original_currency,
         original_amount=ln.original_amount,
+        card=ln.card,
         extracted=ln.model_dump(mode="json"),
         tier=tier,
         fingerprint="-",
@@ -278,6 +283,7 @@ def as_extracted(db: Session, st: Statement) -> ExtractedStatement:
                 direction=ln.direction,
                 running_balance=ln.running_balance,
                 line_type=ln.line_type,
+                card=ln.card,
             )
             for ln in lines
         ],
@@ -381,11 +387,22 @@ def edit_header(db: Session, st: Statement, changes: dict) -> Statement:
                 doc.financial_account_id = fa.id
         audit(db, "statement_header_edit", statement_id=st.id, field=k, old=getattr(st, k), new=val)
         setattr(st, k, val)
+    st.owner_header_check = None
+    st.owner_verified_at = None
     db.flush()
     return refresh(db, st)
 
 
-LINE_FIELDS = ("txn_date", "posting_date", "description", "amount", "direction", "running_balance", "line_type")
+LINE_FIELDS = (
+    "txn_date",
+    "posting_date",
+    "description",
+    "amount",
+    "direction",
+    "running_balance",
+    "line_type",
+    "card",
+)
 
 
 def edit_line(db: Session, ln: StatementLine, changes: dict) -> StatementLine:
@@ -396,10 +413,14 @@ def edit_line(db: Session, ln: StatementLine, changes: dict) -> StatementLine:
     for k, val in changes.items():
         if k not in LINE_FIELDS:
             raise Unprocessable("field_invalid", f"{k} can't be edited.")
+        if k == "card" and val is not None and val not in {x.card for x in lines_of(db, st) if x.card}:
+            raise Unprocessable("card_invalid", "Choose one of the cards printed on this statement.")
         audit(db, "statement_line_edit", line_id=ln.id, field=k, old=getattr(ln, k), new=val)
         setattr(ln, k, val)
     ln.edited = True
     ln.decision = None
+    ln.owner_check = None  # the owner re-checks a row after changing it
+    st.owner_verified_at = None
     db.flush()
     refresh(db, st)
     return ln
@@ -413,6 +434,7 @@ def add_line(db: Session, st: Statement, data: dict) -> StatementLine:
     ln.extracted = None  # entered by the owner, not extracted
     ln.edited = True
     db.add(ln)
+    st.owner_verified_at = None
     db.flush()
     audit(db, "statement_line_added", statement_id=st.id, line_no=n)
     refresh(db, st)
@@ -425,6 +447,7 @@ def remove_line(db: Session, ln: StatementLine, reason: str) -> None:
     if not reason or len(reason.strip()) < 3:
         raise Unprocessable("reason_required", "Say why this row should not be imported.")
     ln.state, ln.removed_reason = "removed", reason
+    st.owner_verified_at = None
     audit(db, "statement_line_removed", line_id=ln.id, reason=reason)
     db.flush()
     refresh(db, st)

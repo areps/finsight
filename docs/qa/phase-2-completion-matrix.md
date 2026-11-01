@@ -48,15 +48,34 @@ Evidence kinds are kept separate:
 |---|---|---|
 | FR-IMP-05 field extraction | period, dates, balances, minimum, credit limit, rows, components, FX | **available credit** and **current outstanding** aren't extracted by the reference parsers. Real parsers must take every printed field. |
 | FR-FX-04 unsettled foreign txn not posted | schema requires a settled MYR amount; statements only list settled rows | no explicit "pending foreign" handling (comes with real card layouts) |
-| FR-INC-08 zakat via payroll | posted to zakat (5870), separate from other deductions | **tax-rebate-eligible flag (owner-confirmed)** missing |
 | NFR-AI-02 configurable model per task | extraction model via `FINSIGHT_AI_EXTRACTION_MODEL`, shown in Settings | the only Phase 2 AI task is extraction; per-task models (e.g. Haiku for classification) arrive with those Phase 3 tasks |
 | FR-FX-01 stated exchange rate | derived rate shown | a rate **printed** on the statement isn't parsed by the reference parsers; real card parsers must capture it |
 
-## Incomplete (Must) — not dependent on real samples
+## G2 conditions (owner decision 2026-11-01)
 
-| Requirement | Status |
-|---|---|
-| — | No Must remains incomplete that is independent of real samples or official data. |
+| Condition | Status | Evidence |
+|---|---|---|
+| C1 drafted truth JSON is not independent evidence | **Kept**. Drafts stay `"verified": false` and are not counted. | `real-samples.txt` |
+| C2 owner validation workflow, no JSON editing | **Built** (migration 0010). The review screen has: "Does this row match the document?" per row; "All unchecked rows on page N match" beside the page image; a header check; and "Mark statement as verified by me". Accuracy is measured against what the owner confirmed: edited fields, rows marked wrong, missed rows the owner added, extra rows the owner removed. Any later edit withdraws the verification. Report: `GET /imports/accuracy`; `finsight accuracy-report --out docs/qa/evidence/phase-2/owner-verified-accuracy.txt` (counts only). | `test_owner_validation.py`, UAT-P2-03b |
+| C3 Alliance Platinum / Virtual | **Built**. There is one combined card account (liability). Every row keeps its card: name + last 4 digits; a full number is refused by the schema. This includes payments printed before the card-number line. The new check `per_card_totals` requires each card's rows to equal that card's printed charges, so a row on the wrong card fails even when the total balances. The card is shown on the review rows, in a per-card summary, and on each transaction's source evidence. The owner can reassign a row's card (only to cards on that statement). Verified on the owner's real Alliance statement: 21 rows, 2 cards, every row attributed, `per_card_totals` pass. | `test_multi_card_statement_keeps_each_cards_identity_and_checks_its_own_charges`, `test_combined_card_liability_keeps_per_card_attribution` |
+| C4 incomplete Musts recorded; waivers separate | This section, plus `docs/qa/phase-2-waiver-proposals.md` | — |
+| C5 live Claude optional until AI enabled | Kept; AI-off path is fully functional (socket-guard tests) | — |
+| C6 no architecture expansion / SRS reopening / CI | Kept | — |
+
+## Incomplete (Must) — recorded explicitly (condition 4)
+
+None of these is marked complete. A waiver proposal for each is in `docs/qa/phase-2-waiver-proposals.md`. The **owner decides** on each one.
+
+| # | Requirement | What is missing | Blocked by |
+|---|---|---|---|
+| I-1 | FR-STAT-02/03 (EPF Third Schedule, EIS table, PERKESO bands below the ceiling, YA2026 tax) | Tables are not loaded. FR-INC-11 shows "not checked: rule not loaded" for these. | Official tables verified by the owner (OI-14) |
+| I-2 | FR-IMP-22 ≥ 90 % routine statements with zero AI calls | Not measurable yet. 4 real documents ran with 0 AI calls, but this is 1 month per issuer. | Several months of real statements per bank |
+| I-3 | FR-IMP-08d / FR-IMP-18 **real** extraction accuracy | No statement has been owner-verified yet. The C2 workflow now exists to do it. | Owner verification in the app |
+| I-4 | FR-ACC-02 Maybank **AMEX** and **Mastercard** parsers | Not built. | Owner samples |
+| I-5 | FR-ACC-02 bank support claim (`supported=True`) for Maybank savings/VISA, UOB, Alliance | Parsers reconcile on real documents; no support claim until owner-verified accuracy is 100 % | I-3 |
+| I-6 | FR-IMP-05 available credit / current outstanding; FR-FX-01 printed rate | Captured only where real layouts print them; reference parsers don't | Real layouts that print them |
+| I-7 | Real employer payslip parser (FR-INC-03 T1) | Synthetic payslip only | Owner payslip sample |
+| I-8 | FR-IMP-04c with live Claude (optional per C5) | Mocked AI only | Owner enables AI + API key |
 
 ## Blocked by real samples or an API key
 
@@ -81,4 +100,4 @@ Evidence kinds are kept separate:
 | NFR-AI-05 delete source documents on demand | S | **Partial**: unposted documents can be deleted. Proposal: allow deleting a posted document's *file* while keeping its rows and provenance. |
 | FR-AI-01 (Phase 2 part = extraction fallback) | M (2–5) | Phase 2 part done (mocked). Intelligence features are Phases 3–5. |
 
-**Not deferred:** every Must above stays in Phase 2 scope. No waiver is proposed for any Must.
+**Waivers:** proposed separately in `phase-2-waiver-proposals.md`. None is granted until the owner approves it.

@@ -1,6 +1,7 @@
 """Common extraction schema. Every tier (CSV profile, PDF parser, OCR + parser, Claude) produces an
 `ExtractedStatement`; the same validation then decides pass/fail (FR-IMP-04a/04c). Unknown → None (FR-IMP-06)."""
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -69,6 +70,7 @@ class Profile(BaseModel):
     row_count: bool = False
     page_numbers: bool = False
     components: list[str] = Field(default_factory=list)  # line types with a printed subtotal
+    per_card_totals: bool = False  # multi-card statement printing each card's own charges
 
 
 class ExtractedLine(BaseModel):
@@ -85,6 +87,15 @@ class ExtractedLine(BaseModel):
     line_type: str = "other"
     original_currency: str | None = None
     original_amount: Decimal | None = None
+    # Which card on a multi-card statement (e.g. Alliance Platinum + Virtual): name + last 4 digits only.
+    card: str | None = Field(None, max_length=40)
+
+    @field_validator("card")
+    @classmethod
+    def _card_masked(cls, v):
+        if v is not None and re.search(r"\d{5,}", v.replace(" ", "")):
+            raise ValueError("card label holds the last 4 digits only")
+        return v
 
     @field_validator("amount", "running_balance", "original_amount")
     @classmethod
@@ -109,6 +120,7 @@ class Printed(BaseModel):
     components: dict[str, Decimal] = Field(default_factory=dict)
     minimum_payment: Decimal | None = None
     credit_limit: Decimal | None = None
+    card_debit_totals: dict[str, Decimal] = Field(default_factory=dict)  # per card label → printed charges
 
 
 class ExtractedStatement(BaseModel):

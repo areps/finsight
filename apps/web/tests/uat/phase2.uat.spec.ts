@@ -97,6 +97,15 @@ test("UAT-P2-03 · the page image highlights the selected row; transfers are nev
   await expect(page.getByText("Looks like an eWallet reload — not spending.")).toBeVisible();
 });
 
+test("UAT-P2-03b · the owner checks rows beside the page and verifies the statement (G2 condition 2)", async () => {
+  await page.getByRole("button", { name: /unchecked rows on page 1 match/ }).click();
+  await expect(page.getByRole("button", { name: "Page 1: all rows checked" })).toBeVisible();
+  await page.getByRole("button", { name: "Header matches the document" }).click();
+  await page.getByRole("button", { name: "Mark statement as verified by me" }).click();
+  await expect(page.getByText("Verified by you")).toBeVisible();
+  await expect(page.getByText("Rows read correctly")).toBeVisible();
+});
+
 test("UAT-P2-04 · decide the transfer-like rows and post", async () => {
   await decide("PAYMENT TO AMEX CARD", "Credit card payment", { label: "Money went to", option: "P2 Card" });
   await decide("TNG EWALLET RELOAD", "eWallet reload", { label: "Money went to", option: "P2 TNG" });

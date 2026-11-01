@@ -95,6 +95,11 @@ def validate(
     else:
         out.append(Check("debit_credit_totals", "n/a", "No printed debit/credit totals."))
 
+    # ---- per-card charges on a multi-card statement: each card's rows add up to its own printed charges, so a row
+    # attributed to the wrong card is caught even when the statement total still balances
+    if profile.per_card_totals:
+        out.append(_per_card(st))
+
     # ---- running balance continuity, row by row (AT-118)
     if profile.running_balance:
         out.append(_running(st))
@@ -275,3 +280,23 @@ def difference(st: ExtractedStatement) -> Decimal | None:
     if exp is None or st.closing_balance is None:
         return None
     return st.closing_balance - exp
+
+
+def _per_card(st: ExtractedStatement) -> Check:
+    printed = st.printed.card_debit_totals
+    if not printed:
+        return Check("per_card_totals", "fail", "Each card's charges are printed on this layout but weren't read.")
+    unattributed = sum(1 for ln in st.lines if ln.card is None)
+    bad = []
+    for card, want in printed.items():
+        got = sum((ln.amount for ln in st.lines if ln.card == card and ln.direction == "debit"), ZERO)
+        if got != want:
+            bad.append(f"{card}: rows {got:.2f} vs printed {_m(want)}")
+    unknown = {ln.card for ln in st.lines if ln.card is not None} - set(printed)
+    if unknown:
+        bad.append(f"rows on a card with no printed charges: {', '.join(sorted(unknown))}")
+    if unattributed:
+        bad.append(f"{unattributed} rows not attributed to a card")
+    if bad:
+        return Check("per_card_totals", "fail", "Per-card charges don't match: " + "; ".join(bad) + ".")
+    return Check("per_card_totals", "pass", f"{len(printed)} cards: each card's rows match its printed charges.")
