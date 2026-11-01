@@ -31,7 +31,7 @@ step "Local OCR end to end (mandatory)" ocr.txt bash -c "command -v tesseract >/
 step "Extraction accuracy (no AI)" extraction-accuracy.txt bash -c \
   "cd '$API' && .venv/bin/finsight eval-extraction tests/fixtures/statements"
 step "Migrations upgrade/downgrade/upgrade" migrations.txt bash -c "cd '$API' && \
-  export FINSIGHT_MIGRATION_DATABASE_URL=postgresql+psycopg://finsight_owner:finsight_owner_dev@127.0.0.1:5433/finsight_test && \
+  export FINSIGHT_MIGRATION_DATABASE_URL=postgresql+psycopg://finsight_owner:finsight_owner_dev@127.0.0.1:5433/${FINSIGHT_TEST_DB:-finsight_test} && \
   .venv/bin/alembic upgrade head && .venv/bin/alembic downgrade 0004 && .venv/bin/alembic upgrade head && .venv/bin/alembic check"
 step "Worked examples S1-S8 (design)" worked-examples.txt bash -c \
   "python3 '$ROOT/docs/design/phase-1/verification/worked_examples.py' | tee /dev/stderr | diff - '$ROOT/docs/design/phase-1/verification/worked_examples.out.txt'"

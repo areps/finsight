@@ -36,3 +36,4 @@ tests/e2e/shots/
 .uat-logs/
 docs/qa/uat-report/
 apps/web/test-results/
+.run-logs/

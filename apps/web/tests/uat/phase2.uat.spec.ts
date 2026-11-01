@@ -7,7 +7,7 @@ import path from "node:path";
 
 const PW = process.env.UAT_PASSWORD || "uat-password-12345";
 const FIX = path.resolve(__dirname, "../../../api/tests/fixtures/statements");
-const ORIGIN = "http://localhost:3001";
+const ORIGIN = process.env.UAT_BASE_URL || "http://localhost:3001";
 
 test.describe.configure({ mode: "serial" });
 let page: Page;

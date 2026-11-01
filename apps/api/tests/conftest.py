@@ -11,8 +11,9 @@ import pytest
 
 HOST = os.environ.get("FINSIGHT_TEST_DB_HOST", "127.0.0.1")
 PORT = os.environ.get("FINSIGHT_TEST_DB_PORT", "5433")
-OWNER = f"postgresql+psycopg://finsight_owner:finsight_owner_dev@{HOST}:{PORT}/finsight_test"
-APP = f"postgresql+psycopg://finsight_app:finsight_app_dev@{HOST}:{PORT}/finsight_test"
+TEST_DB = os.environ.get("FINSIGHT_TEST_DB", "finsight_test")  # per-worktree name lets suites run in parallel
+OWNER = f"postgresql+psycopg://finsight_owner:finsight_owner_dev@{HOST}:{PORT}/{TEST_DB}"
+APP = f"postgresql+psycopg://finsight_app:finsight_app_dev@{HOST}:{PORT}/{TEST_DB}"
 
 os.environ.update(
     {
@@ -29,7 +30,7 @@ os.environ.update(
 API_DIR = Path(__file__).resolve().parents[1]
 
 
-def _owner_conn(db="finsight_test"):
+def _owner_conn(db=TEST_DB):
     return psycopg.connect(
         host=HOST, port=PORT, user="finsight_owner", password="finsight_owner_dev", dbname=db, autocommit=True
     )
@@ -38,8 +39,8 @@ def _owner_conn(db="finsight_test"):
 @pytest.fixture(scope="session", autouse=True)
 def database():
     with _owner_conn("finsight") as c:
-        c.execute("DROP DATABASE IF EXISTS finsight_test WITH (FORCE)")
-        c.execute("CREATE DATABASE finsight_test")
+        c.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
+        c.execute(f"CREATE DATABASE {TEST_DB}")
     r = subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "head"],
         cwd=API_DIR,

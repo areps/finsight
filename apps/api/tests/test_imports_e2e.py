@@ -231,7 +231,7 @@ def test_encrypted_pdf_decrypted_on_server_and_working_copy_is_temporary(api, ac
     import psycopg
 
     with psycopg.connect(
-        host="127.0.0.1", port=5433, user="finsight_owner", password="finsight_owner_dev", dbname="finsight_test"
+        host="127.0.0.1", port=5433, user="finsight_owner", password="finsight_owner_dev", dbname=__import__("tests.conftest", fromlist=["TEST_DB"]).TEST_DB
     ) as c:
         for (t,) in c.execute("select tablename from pg_tables where schemaname='public'").fetchall():
             hit = c.execute(f"select count(*) from {t} where {t}::text like %s", ("%synthetic-pdf-pw%",)).fetchone()  # noqa: S608
