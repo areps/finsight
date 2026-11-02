@@ -57,10 +57,9 @@ test("UAT-P45-02 · setup by chat: drafts appear, nothing saved until confirmed,
 test("UAT-P45-03 · card-style reload by chat: preview shows RM0 personal expense, confirm once", async () => {
   await page.getByLabel("Message").fill("uat assistant reload");
   await page.getByRole("button", { name: "Send" }).click();
-  const card = page.locator("section,div").filter({ hasText: "eWallet reload · t1" }).last();
   await expect(page.getByText("eWallet reload · t1")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Your personal expense")).toBeVisible();
-  await expect(card.getByText("RM0.00").first()).toBeVisible();
+  await expect(page.getByText("Your personal expense").locator("..")).toContainText("RM0.00");
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(page.getByText("Saved through the normal Finsight rules.").last()).toBeVisible();
   const accts = await (await page.request.get("/api/v1/accounts")).json();
