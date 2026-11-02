@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | CR | CR-009, **approved by the owner 2026-11-02**: build now; scope = setup **and** manual transactions |
-| Status | **Design for owner G1 review. No assistant code is written until this note is approved.** |
+| Status | **G1 APPROVED by the owner 2026-11-02** with mandatory safeguards (below); implemented the same day. |
 | Baseline | SRS v0.6 + change register; Phases 1–4 merged (`d8f97a6`); AI rules NFR-AI-01..04, FR-AI-05 |
 
 ## 1. What it is
@@ -128,9 +128,33 @@ All routes require a session and CSRF:
 | Cost | Shared monthly cap, context capped at 20 turns, short read-only context |
 | Can't be used without AI | Stated in the UI; every manual form stays the primary path |
 
-## 10. Decisions for the owner at G1
+## 10. Owner G1 decisions (2026-11-02)
 
-1. **Read-only questions** ("what's my AMEX balance?"): **recommend no in 4.5**. Answers would come from deterministic reports, which is Phase 5.
-2. **"Confirm all"** for setup proposals only: **recommend yes**. Transactions are always confirmed one by one.
-3. **Message retention:** **recommend** keeping messages until the owner deletes a session (proposals are kept for audit).
-4. **Default model:** **Sonnet** (configurable).
+1. **Read-only questions: no.** Balance queries, analytics and advice are deferred to Phase 5.
+2. **Confirm all: yes, but only for setup cards that are complete, validated and independent.**
+   - Never for transactions, uncertain amounts, missing opening balances, or cards with dependencies or conflicts.
+   - BNPL plans are also excluded, because they move money.
+3. **Retention:** conversations are kept until the owner deletes them. Passwords, API keys, PINs, hashes and full card/account numbers are never persisted; they are scrubbed before storing or sending.
+4. **Model:** Sonnet by default (`FINSIGHT_AI_CHAT_MODEL`), configurable.
+
+Mandatory safeguards, and where each is implemented:
+- **Drafts only:** `assistant/service.py`.
+- **Strict versioned schemas:** `assistant/schemas.py`, v1.
+- **Domain services only.**
+- **Idempotent, concurrency-safe confirm:** row lock, unique `chat_confirmation.proposal_id`, Idempotency-Key.
+- **Revalidation at confirm.**
+- **Decimal MYR, nothing invented.**
+- **Preview** of gross / personal / accounts / liabilities / receivables.
+- **Immutable audit:** no UPDATE/DELETE grant, plus a trigger.
+- **Shared server-side token cap.**
+- **AI off = zero calls.**
+- **Minimum context:** no balances, statements or history.
+- **Regression tests:** `test_assistant*.py`.
+
+## 11. Not covered by this approval (tracked separately, owner instruction)
+
+Phase 3/4 acceptance stays separate. These stay **open** and are not approved by the Phase 4.5 decision:
+- **AT-43:** a BNPL charge that also arrives as an imported card-statement row needs detection against double counting.
+- **FR-LOAN-07 / FR-LOAN-09:** property and ASB equity are not in the net-worth headline.
+
+Both are listed in `docs/qa/phase-3-4-status.md`.

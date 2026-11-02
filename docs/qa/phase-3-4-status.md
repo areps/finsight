@@ -29,3 +29,10 @@
 
 - `uat.sh`: the worker was killed by its subshell's PID, so orphaned workers kept claiming UAT jobs. Fixed (`72b23b9`), plus a regression in that fix (`7778559`) and a bounded health wait.
 - Money-coverage gate only measured Phase 1 modules. It now includes the Phase 3/4 money modules, and tests were added to keep it ≥95% (`938e088`, `dd3bc7f`).
+
+## Explicitly open — not approved by any later decision (owner instruction 2026-11-02)
+
+| Item | Gap |
+|---|---|
+| AT-43 BNPL ↔ card double counting | The services prevent a second expense when BNPL is paid by card. Nothing detects a BNPL charge that also arrives as an **imported card-statement row**. |
+| FR-LOAN-07 / FR-LOAN-09 net worth | Property and ASB value and equity show on Loans only. They are **not** in the net-worth headline. |
