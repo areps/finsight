@@ -18,7 +18,7 @@
 | ↳ Condition 4: run the local checks and keep the evidence | ✅ done (`SUMMARY.txt`) | CI dropped by the owner |
 | ↳ Condition 5: explain the RM500 net-worth difference | ✅ explained: the fixtures differ, not a defect (§4) | `test_uat_dataset_reconciles_to_s1` |
 | ↳ **Waiver W-01** (money-module coverage target 95%) | ⏳ **temporary waiver approved**; now **94%**; must reach **≥ 95% before Phase 2 G2 exit** | `coverage-combined.txt` |
-| **G3 UAT** | **Automated browser UAT: PASSED** (14/14). **Owner acceptance: PENDING** until the owner tests the app personally. Not signed on the owner's behalf. | — |
+| **G3 UAT** | Automated browser UAT: PASSED (14/14). **Owner acceptance: ACCEPTED 2026-11-02** — the owner completed hands-on testing and accepted Phase 1 G3 (recorded at the owner's explicit instruction). | Owner |
 
 ## 1. Results summary (final `make verify`, see `evidence/phase-1/SUMMARY.txt`)
 

@@ -729,5 +729,6 @@ G0 approval covers: SRS v0.5, `docs/SDLC.md` v0.4, `docs/domain/malaysia-persona
 | CR-006 | Gross vs personal spending event model | G1 review B6 | **Approved 2026-10-31 (G1)** | FR-SPEND-10, FR-SHARE-08, INV-11 |
 | CR-007 | Event↔journal link table; reported figures | G1 review D | **Approved 2026-10-31 (G1)** | FR-LED-10/12 |
 | CR-008 | Precise cash-evidence invariants; EPF reconciliation; formal suspense reporting; partial classification | G1 review B2/B4/B5 | **Approved 2026-10-31 (G1)** | FR-LED-11, FR-PASS-09..11, FR-INC-21..23, INV-09a/b/c |
+| CR-009 | AI chat assistant that drafts setup (banks, cards, eWallets, loans, income sources, commitments, settings) **and manual transactions** from plain language; every draft is shown as a proposal and saved only on owner confirmation through the normal domain services; Claude never posts or computes balances; AI off = feature unavailable, zero calls | Owner request 2026-11-01 | **Approved 2026-11-02** (owner): build now as Phase 4.5, scope setup + manual transactions | New FR-CHAT (to be specified in the Phase 4.5 design note); NFR-AI-01..04 apply; Ph 4.5 |
 
 No previously approved behaviour is removed. The only behaviour **replaced** is the Phase 1 design default (never part of the approved SRS) that posted an unknown loan split to principal; it is withdrawn by CR-003.
