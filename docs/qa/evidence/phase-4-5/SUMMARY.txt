@@ -1,4 +1,4 @@
-Finsight local verification — 2026-11-02 19:35 +08 — commit 5158ddb+uncommitted
+Finsight local verification — 2026-11-02 23:12 +08 — commit 0e42789+uncommitted
 Hypothesis examples per property test: 100
 PASS  Backend lint (ruff)  (ruff.txt)
 PASS  Backend tests + properties (pytest)  (pytest-coverage.txt)

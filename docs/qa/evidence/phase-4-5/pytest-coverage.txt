@@ -1,7 +1,7 @@
 ........................................................................ [ 28%]
-........................................................................ [ 57%]
-........................................................................ [ 85%]
-....................................                                     [100%]
+........................................................................ [ 56%]
+........................................................................ [ 84%]
+........................................                                 [100%]
 ================================ tests coverage ================================
 _______________ coverage: platform darwin, python 3.14.4-final-0 _______________
 
@@ -15,7 +15,7 @@ src/finsight/accounts/service.py                  81      1     22      0    99%
 src/finsight/assistant/__init__.py                 0      0      0      0   100%
 src/finsight/assistant/models.py                  47      0      0      0   100%
 src/finsight/assistant/provider.py                59      5     12      1    89%
-src/finsight/assistant/router.py                  38      5      0      0    87%
+src/finsight/assistant/router.py                  38      4      0      0    89%
 src/finsight/assistant/schemas.py                156      3     22      3    97%
 src/finsight/assistant/secrets.py                  9      0      4      0   100%
 src/finsight/assistant/service.py                363     15    136     16    94%
@@ -132,7 +132,7 @@ src/finsight/statutory/service.py                 79      3     26      2    95%
 src/finsight/transactions/__init__.py              0      0      0      0   100%
 src/finsight/transactions/models.py               44      0      0      0   100%
 src/finsight/transactions/router.py              172     36     54     10    72%
-src/finsight/transactions/service.py             272      4    108      5    98%
+src/finsight/transactions/service.py             272      4    108      6    97%
 --------------------------------------------------------------------------------
-TOTAL                                          10568    951   3118    409    89%
-252 passed in 341.09s (0:05:41)
+TOTAL                                          10568    950   3118    410    89%
+256 passed in 362.48s (0:06:02)

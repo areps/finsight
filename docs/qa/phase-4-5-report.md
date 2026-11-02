@@ -5,14 +5,14 @@
 | Date | 2026-11-02 |
 | Scope | CR-009 AI setup & entry assistant. Design: `docs/design/phase-4-5/README.md` (G1 approved by the owner 2026-11-02, with mandatory safeguards) |
 | Commits | `98f170f` feature, `5158ddb` tests + UAT fix (plus docs commits) |
-| Verification | `make verify` on `5158ddb`: **all checks passed**. Evidence: `docs/qa/evidence/phase-4-5/` |
+| Verification | `make verify` on `0e42789` (includes the preview non-persistence tests): **all checks passed**. Evidence: `docs/qa/evidence/phase-4-5/` |
 | Gates | Phase 4.5 G2/G3 **not requested, not recorded**. Phase 3/4 acceptance stays separate. |
 
 ## Results
 
 | Check | Result |
 |---|---|
-| Backend tests (incl. Hypothesis at 100 examples) | **252 passed** |
+| Backend tests (incl. Hypothesis at 100 examples) | **256 passed** |
 | Browser UAT (Playwright, phases 1–4.5) | **42/42 passed**, including UAT-P45-01..03 |
 | Money-module coverage (gate ≥95%, now including `assistant/`, `bnpl/`, `instalments/`, `debtcal/`) | **95%** |
 | All backend / routers | 89% / 82% |
