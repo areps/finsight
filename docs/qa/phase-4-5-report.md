@@ -41,6 +41,30 @@
 | Failed writes | `test_failed_write_saves_nothing` |
 | Canonical examples | Card→TNG reload (expense 0), card repayment (no new expense), ZUS shared (personal 12), BNPL purchase once, loan payment awaiting allocation, unknown money → suspense |
 
+## Preview non-persistence (owner acceptance requirement, 2026-11-02)
+
+**Mechanism:** `assistant/service.py` `preview()`:
+1. `sp = db.begin_nested()` opens a SAVEPOINT.
+2. It runs the real domain service (`_execute`) and calls `db.flush()`.
+3. It reads the effects (`_effects`).
+4. `finally: sp.rollback()` issues `ROLLBACK TO SAVEPOINT`, **always**: on success, on an AppError, and on any other exception.
+
+Nothing is ever committed for a preview, and no reversal journal is posted. The only `commit` in the module is the savepoint release in `confirm()`.
+
+**Why nothing can escape the rollback (code inspection):**
+- No domain module calls `commit()`, opens its own session or connection, registers ORM event listeners, enqueues jobs, or makes network calls. The only commits are in the import worker and login throttling, and neither is on the preview path.
+- All IDs are Python-generated UUIDs. The only sequence is `login_attempt`, which previews never touch.
+- There are no module-level caches. `ledger._resolve` uses a local per-call cache.
+- The ledger balance triggers are `DEFERRABLE INITIALLY DEFERRED`, and their queued events for rolled-back rows are discarded.
+
+**Regression evidence** (`tests/test_assistant_preview.py`): an md5 fingerprint of every table's full contents, plus every sequence, must be identical before and after:
+- repeated previews (3×) of every financial kind, with the surrounding transaction committed as a GET does. No reversal or assistant journals result.
+- previews that fail **after** the service has written and flushed (AppError), and an unexpected RuntimeError.
+- 4 concurrent sessions × 2 rounds of previews.
+- HTTP GETs of the conversation; only login-session bookkeeping may change. The preview equals the confirmed result (ZUS: gross 60, personal 12, receivable +48).
+
+**Mutation check:** with `sp.rollback()` changed to `sp.commit()`, all 4 tests fail. Restored.
+
 ## Defects found during the build (fixed)
 
 1. The secret scrubber corrupted account UUIDs in drafts (digit runs read as card numbers). Valid UUIDs are now references and never scrubbed.
