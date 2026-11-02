@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-11-01 |
 | Baseline | SRS v0.6 requirements scheduled for Phase 2 (`Ph` = 2, `2–5`, `all`), design `docs/design/phase-2/README.md` |
-| Status | **Phase 2 G2 pending** (owner decision 2026-11-01: real-world document processing and the outstanding Musts first) |
+| Status | **Phase 2 G2 CLOSED 2026-11-02 by the owner — conditional, with waivers W-P2-01..08 approved.** Items I-1..I-8 remain open and tracked to their target phases. |
 
 Legend:
 - **Done**: built and covered by passing tests in `make verify`.
@@ -100,4 +100,4 @@ None of these is marked complete. A waiver proposal for each is in `docs/qa/phas
 | NFR-AI-05 delete source documents on demand | S | **Partial**: unposted documents can be deleted. Proposal: allow deleting a posted document's *file* while keeping its rows and provenance. |
 | FR-AI-01 (Phase 2 part = extraction fallback) | M (2–5) | Phase 2 part done (mocked). Intelligence features are Phases 3–5. |
 
-**Waivers:** proposed separately in `phase-2-waiver-proposals.md`. None is granted until the owner approves it.
+**Waivers:** W-P2-01..08 in `phase-2-waiver-proposals.md`, **approved by the owner 2026-11-02**.

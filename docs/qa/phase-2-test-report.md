@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Date | 2026-11-01 (interim — Phase 2 G2 not yet requested) |
+| Date | 2026-11-01 (interim); **G2 closed by the owner 2026-11-02** — conditional, waivers W-P2-01..08 approved (`phase-2-waiver-proposals.md`); final evidence: `make verify` PASS on `d8f97a6` |
 | Design | `docs/design/phase-2/README.md` (G1 approved 2026-11-01, C1–C5; §12 as-built notes) |
 | Reproduce | `make verify` → evidence in `docs/qa/evidence/phase-2/` (`SUMMARY.txt`) |
 | CI | None (owner decision). Nothing here claims a remote CI run. |

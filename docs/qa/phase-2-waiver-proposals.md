@@ -1,9 +1,9 @@
-# Finsight — Phase 2 waiver proposals (for owner decision)
+# Finsight — Phase 2 waivers
 
 | | |
 |---|---|
 | Date | 2026-11-01 |
-| Status | **Proposed. Nothing is waived until the owner approves each item.** |
+| Status | **All eight APPROVED by the owner 2026-11-02** after the written justification. Items stay **open and tracked**; none is complete. |
 | Context | Phase 2 G2 conditional approval in principle; condition 4 (owner decision 2026-11-01) |
 
 A waiver lets Phase 2 G2 close while the item stays **open** and tracked. Nothing below is marked complete. Each waiver needs the acceptance criteria met by its target phase, or the owner reviews it again.
