@@ -162,6 +162,10 @@ def usage_this_month(db: Session) -> dict:
             func.coalesce(func.sum(ImportJob.ai_tokens_in), 0), func.coalesce(func.sum(ImportJob.ai_tokens_out), 0)
         ).where(ImportJob.created_at >= start)
     ).one()
+    from finsight.assistant.service import tokens_this_month
+
+    cin, cout = tokens_this_month(db, start)  # CR-009: one monthly cap covers extraction and the assistant
+    tin, tout = int(tin) + cin, int(tout) + cout
     s = get_settings()
     cost = None
     if s.ai_price_input_per_mtok and s.ai_price_output_per_mtok:
@@ -177,6 +181,8 @@ def usage_this_month(db: Session) -> dict:
         "cap": cap,
         "cost_usd": cost,
         "model": s.ai_extraction_model,
+        "chat_model": s.ai_chat_model,
+        "chat_tokens": cin + cout,
     }
 
 

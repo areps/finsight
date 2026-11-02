@@ -18,6 +18,9 @@ export FINSIGHT_DATABASE_URL="postgresql+psycopg://finsight_app:finsight_app_dev
 export FINSIGHT_MIGRATION_DATABASE_URL="postgresql+psycopg://finsight_owner:finsight_owner_dev@127.0.0.1:5433/$UDB"
 export FINSIGHT_SESSION_SECRET="$(python3 -c 'import secrets;print(secrets.token_hex(32))')"
 export FINSIGHT_PUBLIC_BASE_URL="http://localhost:$WP" FINSIGHT_COOKIE_SECURE=false FINSIGHT_LOGIN_LOCKOUT_MIN=1
+# CR-009: the assistant runs against an offline scripted provider on this local stack (never the network; the app
+# refuses this flag unless the base URL is localhost with insecure cookies). The owner AI switch stays off by default.
+export FINSIGHT_AI_ENABLED=true FINSIGHT_ANTHROPIC_API_KEY=uat-not-a-real-key FINSIGHT_AI_FAKE_PROVIDER=true
 export PYTHONPATH="$API/src"   # macOS may hide .pth files (Python 3.14 skips them)
 export FINSIGHT_UPLOAD_DIR="$(mktemp -d -t finsight-uat-uploads)"
 (cd "$API" && .venv/bin/alembic upgrade head >/dev/null && .venv/bin/finsight seed >/dev/null \
@@ -48,7 +51,7 @@ trap cleanup EXIT
 wait_for() { for _ in $(seq 180); do curl -sf -o /dev/null "$1" && return 0; sleep 1; done; echo "UAT: $1 did not come up — see $LOG/"; tail -5 "$LOG/api.log" "$LOG/web.log"; exit 1; }
 wait_for http://127.0.0.1:$AP/api/v1/health
 wait_for http://localhost:$WP/login
-for p in / /setup /transactions /transactions/new /accounts /income /cards /loans /set-aside /reimbursements /commitments /settings /imports /imports/warmup /imports/payslips/warmup /instalments /bnpl /debt-calendar /spending /cash-flow /unmatched; do
+for p in / /setup /transactions /transactions/new /accounts /income /cards /loans /set-aside /reimbursements /commitments /settings /imports /imports/warmup /imports/payslips/warmup /instalments /bnpl /debt-calendar /spending /cash-flow /unmatched /assistant; do
   curl -s -o /dev/null "http://localhost:$WP$p"   # warm up dev compilation
 done
 

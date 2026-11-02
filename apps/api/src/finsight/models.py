@@ -1,6 +1,7 @@
 """Import every model so metadata is complete (Alembic, tests)."""
 
 from finsight.accounts.models import *  # noqa: F403
+from finsight.assistant.models import *  # noqa: F403
 from finsight.bnpl.models import *  # noqa: F403
 from finsight.cards.models import *  # noqa: F403
 from finsight.cards.models_p4 import *  # noqa: F403

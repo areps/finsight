@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     ai_enabled: bool = False  # server-level AI switch; the owner's setting can only narrow it, never widen it
     anthropic_api_key: str | None = None
     ai_extraction_model: str = "claude-sonnet-5-5"
+    ai_chat_model: str = "claude-sonnet-5-5"  # CR-009 assistant (owner decision: Sonnet default, configurable)
+    # UAT/dev only: the assistant uses a scripted, offline provider (never the network). Refused with secure cookies.
+    ai_fake_provider: bool = False
     # optional, USD per million tokens, from the provider's published price list; without them cost isn't shown
     ai_price_input_per_mtok: str | None = None
     ai_price_output_per_mtok: str | None = None
@@ -35,6 +38,8 @@ class Settings(BaseSettings):
         host = urlparse(self.public_base_url).hostname or ""
         if not self.cookie_secure and host not in {"localhost", "127.0.0.1"}:
             raise ValueError("FINSIGHT_COOKIE_SECURE=false is only allowed with a localhost base URL")
+        if self.ai_fake_provider and (self.cookie_secure or host not in {"localhost", "127.0.0.1"}):
+            raise ValueError("FINSIGHT_AI_FAKE_PROVIDER is for the local UAT stack only (localhost, insecure cookies)")
         return self
 
     @property
