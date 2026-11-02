@@ -6,7 +6,7 @@
 | Scope | CR-009 AI setup & entry assistant. Design: `docs/design/phase-4-5/README.md` (G1 approved by the owner 2026-11-02, with mandatory safeguards) |
 | Commits | `98f170f` feature, `5158ddb` tests + UAT fix (plus docs commits) |
 | Verification | `make verify` on `0e42789` (includes the preview non-persistence tests): **all checks passed**. Evidence: `docs/qa/evidence/phase-4-5/` |
-| Gates | Phase 4.5 G2/G3 **not requested, not recorded**. Phase 3/4 acceptance stays separate. |
+| Gates | **Phase 4.5 G2 CONDITIONALLY APPROVED by the owner 2026-11-03** with conditions C-45-1..3 (below). G3 not requested. Phase 3/4 acceptance stays separate. |
 
 ## Results
 
@@ -78,3 +78,16 @@ Nothing is ever committed for a preview, and no reversal journal is posted. The 
 - **Invalid AI output** is shown as a card. It is not retried automatically with Claude; the owner rephrases.
 - **Live Claude conversation:** not tested (W-P2-08).
 - **Still open from Phase 3/4, not affected by this work:** AT-43 (BNPL charge also imported as a card row), FR-LOAN-07/09 (property/ASB equity not in net worth).
+
+## G2 decision (owner, 2026-11-03): conditional approval
+
+| ID | Condition | Closes when | Target |
+|---|---|---|---|
+| C-45-1 | **Live Claude integration test outstanding** (same item as W-P2-08) | Owner enables AI and adds a key. Then one conversation runs on synthetic data, its drafts are validated like any AI output, and the result is saved as `live-ai.txt` | When AI is enabled |
+| C-45-2 | Loan contract terms and EPP/instalment plans are not available through chat | Accepted limit, or a later change request | Owner's call (Phase 5 or later) |
+| C-45-3 | Unreadable AI suggestions are not retried with Claude automatically | Accepted limit | — |
+
+**Not covered by this decision**, still open and tracked:
+- AT-43 (BNPL ↔ imported card-row double counting).
+- FR-LOAN-07/09 (property/ASB equity not in net worth).
+- Phase 3/4 G2/G3 (not requested).
