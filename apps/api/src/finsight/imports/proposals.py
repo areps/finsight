@@ -289,6 +289,8 @@ def propose(db: Session, st: Statement, ln: StatementLine, fa: FinancialAccount 
             "why": f"Same amount as “{cands[0]['description']}” on {cands[0]['date']} already in Finsight. "
             "Confirm it's the same transaction, or record it as new.",
         }
+    if ln.direction == "debit" and (bnpl := _bnpl_instalment(db, ln)) is not None:
+        return bnpl
     card = fa.kind == "credit_card"
     hint = _hint(db, ln.description, fa)
     if card and ln.line_type in CARD_TYPE_ACCOUNTS and ln.direction == "debit":
@@ -397,3 +399,50 @@ def _payslip_waiting(db: Session, fa: FinancialAccount, ln: StatementLine):
 
 def _p(action: str, params: dict, source: str, why: str) -> dict:
     return {"action": action, "params": params, "needs_decision": False, "source": source, "why": why}
+
+
+BNPL_WINDOW_DAYS = 10
+
+
+def _bnpl_instalment(db: Session, ln: StatementLine) -> dict | None:
+    """AT-43 / FR-BNPL-04: a BNPL provider's row on a card or bank statement is a BNPL *repayment* — the purchase
+    was recognised when the plan was recorded, so booking the row as spending would count it twice.
+    - matches a due instalment of the same amount (±10 days) → propose settling that instalment from this account;
+    - no matching plan → never defaulted to spending: flagged for the owner with the reason."""
+    from finsight.bnpl.models import BnplInstalment, BnplPlan
+    from finsight.spending import merchants
+
+    known = merchants.known_for(ln.description)
+    if known is None or known.kind != "bnpl_plan":
+        return None
+    rows = db.execute(
+        select(BnplInstalment, BnplPlan)
+        .join(BnplPlan, BnplPlan.id == BnplInstalment.plan_id)
+        .where(
+            BnplInstalment.status == "due",
+            BnplInstalment.amount == ln.amount,
+            BnplInstalment.due_date.between(
+                ln.txn_date - timedelta(days=BNPL_WINDOW_DAYS), ln.txn_date + timedelta(days=BNPL_WINDOW_DAYS)
+            ),
+        )
+        .order_by(BnplInstalment.due_date)
+    ).all()
+    rows = [(i, p) for i, p in rows if merchants.known_for(p.provider) in (None, known)] or rows
+    if not rows:
+        return {
+            "action": None,
+            "params": {},
+            "needs_decision": True,
+            "source": "bnpl",
+            "why": f"Looks like a {known.display} repayment. If the purchase is already in Finsight as a BNPL plan, "
+            "record it against that plan — booking it as spending would count the purchase twice.",
+        }
+    inst, plan = min(rows, key=lambda r: abs((r[0].due_date - ln.txn_date).days))
+    return {
+        "action": "bnpl_instalment",
+        "params": {"instalment_id": str(inst.id)},
+        "needs_decision": True,  # the owner confirms; equal amounts alone never force a match
+        "source": "bnpl",
+        "why": f"{plan.provider} instalment {inst.instalment_no} of RM{inst.amount} (due {inst.due_date}) paid from "
+        "this account. It settles the BNPL plan — not new spending (the purchase was counted once, when recorded).",
+    }

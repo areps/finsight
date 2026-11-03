@@ -63,6 +63,24 @@ export default function Dashboard() {
         />
       </div>
 
+      {p.net_worth_with_estimates && (
+        <Card className="mt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <div>
+              <span className="font-medium">Net worth including estimated property / ASB values: </span>
+              <span className="num font-semibold">{rm(p.net_worth_with_estimates.amount)}</span> <Badge tone="warn">Estimate</Badge>
+              <p className="mt-1 text-xs text-muted">
+                {p.estimated_assets.map((a: any) => `${a.asset}: value ${rm(a.estimated_value)} (as of ${shortDate(a.value_as_of)}), equity ${rm(a.equity)}`).join(" · ")}. Not cash, never
+                spendable; the figure above uses recorded amounts.
+              </p>
+            </div>
+            <Link href="/loans" className="text-sm font-semibold text-brand">
+              Loans & assets →
+            </Link>
+          </div>
+        </Card>
+      )}
+
       {(unresolved.length > 0 || !isZero(p.set_aside.held_for_others) || !isZero(p.set_aside.owned_earmarks) || !isZero(nw.awaiting_allocation_amount)) && (
         <Card className="mt-3">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">

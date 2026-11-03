@@ -466,6 +466,7 @@ ACTIONS = {
     "ewallet_reload",
     "card_repayment",
     "loan_repayment",
+    "bnpl_instalment",
     "reimbursement",
     "salary",
 }

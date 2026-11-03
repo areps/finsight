@@ -105,6 +105,14 @@ def execute(db: Session, action: str, params: dict, fa: FinancialAccount, ln: St
             else:
                 _need(debit, ln, "a card payment leaves the bank.")
                 ev, _ = tx.card_repayment(db, on=on, amount=amt, card_account_id=other, from_account_id=fa.id)
+        case "bnpl_instalment":  # AT-43: settles the instalment; the purchase was recognised once, at the plan
+            from finsight.bnpl import service as bnpl
+
+            _need(debit, ln, "a BNPL repayment leaves this account.")
+            inst = bnpl.pay_instalment(
+                db, _uuid(params, "instalment_id", "the BNPL instalment"), on=on, from_account_id=fa.id, amount=amt
+            )
+            ev = db.get(TransactionEvent, inst.paid_event_id)
         case "loan_repayment":
             _need(debit, ln, "a loan payment leaves the account.")
             ev, _ = loans.loan_payment(

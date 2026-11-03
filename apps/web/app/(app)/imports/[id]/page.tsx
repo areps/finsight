@@ -60,11 +60,12 @@ const ACTION_LABEL: Record<string, string> = {
   ewallet_reload: "eWallet reload",
   card_repayment: "Credit card payment",
   loan_repayment: "Loan / financing payment",
+  bnpl_instalment: "BNPL instalment paid from this account (not new spending)",
   reimbursement: "Someone paying me back",
   salary: "Salary",
   replace: "Replaces my manual entry (amount was wrong)",
 };
-const DEBIT_ACTIONS = ["attach", "spend", "charge", "transfer", "ewallet_reload", "card_repayment", "loan_repayment", "replace"];
+const DEBIT_ACTIONS = ["attach", "spend", "charge", "transfer", "ewallet_reload", "card_repayment", "loan_repayment", "bnpl_instalment", "replace"];
 const CREDIT_ACTIONS = ["attach", "refund", "charge_reversal", "income_other", "unknown_money", "transfer", "ewallet_reload", "card_repayment", "reimbursement", "salary", "replace"];
 const CHARGE_CODES = [
   ["5990", "Bank charges"],

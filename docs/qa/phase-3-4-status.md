@@ -34,5 +34,5 @@
 
 | Item | Gap |
 |---|---|
-| AT-43 BNPL ↔ card double counting | The services prevent a second expense when BNPL is paid by card. Nothing detects a BNPL charge that also arrives as an **imported card-statement row**. |
-| FR-LOAN-07 / FR-LOAN-09 net worth | Property and ASB value and equity show on Loans only. They are **not** in the net-worth headline. |
+| AT-43 BNPL ↔ card double counting | **Closed 2026-11-03.** A BNPL provider's row on an imported card/bank statement is proposed as settling the matching due instalment (`bnpl_instalment`, via `bnpl.pay_instalment`). Without a match it is never defaulted to spending. An instalment already paid by card is matched, not reposted. Tests: `test_bnpl_card_import.py`. |
+| FR-LOAN-07 / FR-LOAN-09 net worth | **Closed 2026-11-03.** The position report and dashboard show "net worth including estimated property / ASB values", labelled Estimate, per asset (value, as-of, secured debt, equity). The recorded net worth and spendable cash are unchanged. Test: `test_net_worth_estimates.py`. |

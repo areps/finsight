@@ -74,6 +74,7 @@ def position(db: Session, as_of: date) -> dict:
     y = -by_class["suspense_unresolved"]  # unresolved receipts (credit balance)
     z = by_class["suspense_allocation"]  # loan payments awaiting split (debit balance)
     nw = by_class["asset"] - by_class["liability"]
+    est = estimated_assets(db)
     from finsight.income.service import epf_status
 
     st = epf_status(db)
@@ -96,14 +97,60 @@ def position(db: Session, as_of: date) -> dict:
             "awaiting_allocation_amount": z,
             "range": [nw - y, nw + z],
         },
+        # FR-LOAN-07/09: property / ASB at the owner's estimated value — a separate, labelled figure. The ledger
+        # (recorded) net worth above is unchanged; estimates are never cash and never spendable.
+        "estimated_assets": est,
+        "net_worth_with_estimates": {
+            "amount": nw + sum((a["estimate_minus_recorded"] for a in est), ZERO),
+            "label": "Estimate",
+            "oldest_valuation": min(a["value_as_of"] for a in est),
+        }
+        if est
+        else None,
         "explain": {
             "spendable_cash": "Bank, cash and eWallet balances excluding money set aside, held for others or "
             "with unresolved ownership.",
             "net_worth": "Everything you own minus everything you owe. Provisional while ownership of some money is "
             "unresolved (lower bound assumes it isn't yours) or a loan payment awaits its split "
             "(upper bound assumes it was all principal).",
+            "net_worth_with_estimates": "Net worth with property and ASB at your own estimated values instead of "
+            "their recorded cost. An estimate, not cash: equity is value minus the debt secured on it.",
         },
     }
+
+
+def estimated_assets(db: Session) -> list[dict]:
+    """Property / investment (ASB) accounts with an owner-entered *estimate*: value, recorded figure, the debt secured
+    on them and the resulting equity (FR-LOAN-07/09). Accounts without an estimate are not included."""
+    from finsight.ledger import service as ledger
+    from finsight.loans.terms import asset_value, secured_debt
+
+    out = []
+    for fa in db.scalars(
+        select(FinancialAccount).where(
+            FinancialAccount.kind.in_(("property", "investment")), FinancialAccount.archived.is_(False)
+        )
+    ):
+        v = asset_value(db, fa)
+        if v["label"] != "Estimate":
+            continue
+        recorded = ledger.balance(db, fa.ledger_account_id)
+        debt = secured_debt(db, fa.id)
+        out.append(
+            {
+                "account_id": str(fa.id),
+                "asset": fa.nickname,
+                "kind": fa.kind,
+                "recorded": recorded,
+                "estimated_value": v["value"],
+                "value_as_of": v["as_of"],
+                "estimate_minus_recorded": v["value"] - recorded,
+                "secured_debt": debt,
+                "equity": v["value"] - debt,
+                "label": "Estimate",
+            }
+        )
+    return out
 
 
 def period_report(db: Session, start: date, end: date) -> dict:
