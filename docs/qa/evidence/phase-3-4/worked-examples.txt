@@ -1,0 +1,127 @@
+
+== S1 baseline J1-J14 (loan split known)
+   cash              4405.35
+   spendable         4205.35
+   assets            4985.35
+   liabilities     264640.00
+   net_worth      -259654.65
+   spending (personal)          20.00
+   gross merchant ZUS           60.00
+   reimbursable / reimbursed / owed 48.00 / 18.00 / 30.00
+   income gross                 5000.00
+   held for Father              200.00
+
+== S2a RM3,000 received, ownership unknown
+   cash              4000.00
+   spendable         1000.00
+   assets            4000.00
+   liabilities          0.00
+   net_worth         4000.00
+   PROVISIONAL  range 1000.00 .. 4000.00  (unresolved 3000.00, awaiting allocation 0.00)
+
+== S2b RM2,500 confirmed held for Father, RM500 still unresolved
+   cash              4000.00
+   spendable         1000.00
+   assets            4000.00
+   liabilities       2500.00
+   net_worth         1500.00
+   PROVISIONAL  range 1000.00 .. 1500.00  (unresolved 500.00, awaiting allocation 0.00)
+
+== S2c remaining RM500 classified as a free gift to me
+   cash              4000.00
+   spendable         1500.00
+   assets            4000.00
+   liabilities       2500.00
+   net_worth         1500.00
+
+== S2X paid law firm RM2,800 BEFORE classifying -> classified as held
+   cash              1200.00
+   spendable         1000.00
+   assets            1200.00
+   liabilities        200.00
+   net_worth         1000.00
+   spending                     0.00
+
+== S2X paid law firm RM2,800 BEFORE classifying -> classified as gift_earmarked
+   cash              1200.00
+   spendable         1000.00
+   assets            1200.00
+   liabilities          0.00
+   net_worth         1200.00
+   spending                     2800.00
+
+== S3a RM1,300 housing payment, split unknown (9200 awaiting allocation)
+   cash              3700.00
+   spendable         3700.00
+   assets            3700.00
+   liabilities     265000.00
+   net_worth      -261300.00
+   PROVISIONAL  range -261300.00 .. -260000.00  (unresolved 0.00, awaiting allocation 1300.00)
+   verified principal           265000.00
+   awaiting allocation          1300.00
+   remaining balance (provisional) 263700.00 .. 265000.00
+
+== S3b lender breakdown applied: principal 820 / profit 480 (no new cash line)
+   cash              3700.00
+   spendable         3700.00
+   assets            3700.00
+   liabilities     264180.00
+   net_worth      -260480.00
+   principal outstanding        264180.00
+
+== S3c next month with accrued profit 475 then payment allocated 475/825
+   cash              2400.00
+   spendable         2400.00
+   assets            2400.00
+   liabilities     263355.00
+   net_worth      -260955.00
+   principal outstanding        263355.00
+   accrued profit due           0.00
+
+== S4 three payslips (+RM200 advance recovery x2) then official EPF balance 30,000
+   cash             13486.05
+   spendable        13486.05
+   assets           43486.05
+   liabilities        200.00
+   net_worth        43286.05
+   gap before reconciliation    28350.00
+   EPF after                    30000.00
+   take-home cash               12486.05
+   employer advance left        200.00
+
+== S4b official EPF 30,000 with no evidence: nothing posted, EPF unverified, unreconciled difference 29450.00 (memo)
+
+== S5 reverse unverified manual entry allowed; reconciled cash only re-categorised
+   cash               930.00
+   spendable          930.00
+   assets             930.00
+   liabilities          0.00
+   net_worth          930.00
+
+== S5b controlled correction of a statement-matched import: reversal + replacement, re-reconciled to statement 993.00; original kept (7 journals)
+
+== S6 Netflix + Atome via AMEX: forecast cash outflow de-duplicated
+   cash              2900.00
+   spendable         2900.00
+   assets            2900.00
+   liabilities        255.00
+   net_worth         2645.00
+   personal spending            355.00
+   AMEX payable (contains Netflix+Atome 2/3) 155.00
+   forecast cash outflow this cycle 1455.00
+   next AMEX cycle estimate (Atome 3/3) 100.00 (Estimate)
+
+== S7 ZUS gross 60 / personal 12; Ben paid 18, Chong paid 10
+   cash                28.00
+   spendable           28.00
+   assets              48.00
+   liabilities         60.00
+   net_worth          -12.00
+   gross merchant               60.00
+   reimbursed                   28.00
+   still owed                   {'Aina': Decimal('12.00'), 'Ben': Decimal('0.00'), 'Chong': Decimal('8.00')}
+
+== S8 card repayment allocation (oldest open cycle first)
+   payment 1,000 -> [('2026-09-25', Decimal('800.00')), ('2026-10-25', Decimal('200.00'))]; payment 1,300 -> [('2026-10-25', Decimal('1060.00'))]; credit towards next statement 240.00
+
+ALL ASSERTIONS PASSED — INV-01, F1-F5, INV-03, INV-06, INV-07, INV-09a/b/c verified on S1-S8.
