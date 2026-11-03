@@ -205,6 +205,13 @@ def check(root: Path = ROOT) -> list[SampleResult]:
             checks = v.validate(st, res.parser.profile)
             r.checks = {c.check: c.status for c in checks}
             r.readiness = v.readiness(checks)
+        elif res.payslip is not None:  # payslips: payroll arithmetic checks (FR-INC-10); "rows" = payslip items
+            from finsight.imports.payslips import validate_payslip
+
+            checks = validate_payslip(res.payslip)
+            r.rows = len(res.payslip.items)
+            r.checks = {c.check: c.status for c in checks}
+            r.readiness = "failed" if v.readiness(checks) == "failed" else "ready"  # same rule as the app
         t = path.with_name(path.stem + ".truth.json")
         if t.exists():
             truth = json.loads(t.read_text())

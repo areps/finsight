@@ -20,3 +20,11 @@ A waiver lets Phase 2 G2 close while the item stays **open** and tracked. Nothin
 | W-P2-08 | I-8 live Claude test | Optional by owner decision (C5) | One controlled synthetic document through T3 with a real key. The result is validated like a parser. Saved as `live-ai.txt` | When the owner enables AI |
 
 Not proposed for waiver: anything that changes money correctness. The ledger invariants, reconciliation, dedupe, the AI-off path and the security baseline must pass in every `make verify`.
+
+## Progress
+
+- **2026-11-03 — W-P2-04 and W-P2-07: parsers built from the owner's samples.**
+  - Maybank 2 Cards (AMEX + Mastercard), and the employer MTD/YTD payslip.
+  - Every applicable check passes on the real documents, with 0 AI calls.
+  - Both waivers stay open until the owner verifies the extracted rows in the app (the W-P2-03 rule). After that, `supported=True` may be set.
+

@@ -258,3 +258,30 @@ def test_card_label_never_holds_a_full_card_number():
             direction="debit",
             card="VISA : 0000 0000 0000 1234",
         )
+
+
+@pytest.mark.req("FR-ACC-02", "FR-IMP-08a", "G2-C3", "W-P2-04")
+def test_maybank_2cards_amex_and_mastercard_each_card_checked_one_liability():
+    """Maybank "2 Cards" (AMEX + Mastercard on one statement), committed replica of the owner's real layout:
+    statement totals are the sum of each card's section; every row keeps its card; a row on the wrong card fails."""
+    res = extract.extract("application/pdf", (FIX / "maybank_2cards_replica/oct.pdf").read_bytes())
+    assert res.outcome == "claimed" and res.parser.id == "maybank.card.v1"
+    st = res.statement
+    assert len(st.lines) == 8 and all(ln.card for ln in st.lines)
+    assert sorted(st.printed.card_debit_totals) == ["MAYBANK 2 GOLD AMEX ··2222", "MAYBANK 2 GOLD MASTERCARD ··1111"]
+    assert st.opening_balance == s.D("450.00") and st.printed.debit_total == s.D("288.35")
+    checks = {c.check: c for c in v.validate(st, res.parser.profile)}
+    assert all(checks[k].status == "pass" for k in ("balance_equation", "debit_credit_totals", "per_card_totals"))
+    moved = st.model_copy(deep=True)
+    debit = next(ln for ln in moved.lines if ln.direction == "debit")
+    debit.card = next(c for c in st.printed.card_debit_totals if c != debit.card)
+    checks = {c.check: c for c in v.validate(moved, res.parser.profile)}
+    assert checks["balance_equation"].status == "pass" and checks["per_card_totals"].status == "fail"
+
+
+@pytest.mark.req("FR-ACC-02")
+def test_maybank_single_card_statement_has_no_per_card_split():
+    res = extract.extract("application/pdf", (FIX / "maybank_card_replica/oct.pdf").read_bytes())
+    st = res.statement
+    assert st.printed.card_debit_totals == {} and all(ln.card is None for ln in st.lines)
+    assert "per_card_totals" not in {c.check for c in v.validate(st, res.parser.profile)}

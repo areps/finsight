@@ -388,6 +388,100 @@ def september_payslip(**kw) -> Payslip:
     return Payslip(**args)
 
 
+def mtdytd_payslip_pdf(p: Payslip) -> bytes:
+    """Replica of the owner's employer payslip layout (2026-11-03): earnings and employee deductions on the left;
+    an "MTD / YTD" block for E.P.F, SOCSO, E.I.S and Tax on the right. PCB isn't in the left list — it appears
+    under Tax, and the printed Total Deduction includes it. Fictional values only."""
+    pdf = _pdf()
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=7)
+    ded = dict(p.deductions)
+    emp = {k.split()[0].upper(): v for k, v in p.employer}
+    pcb = ded.get("PCB", D(0))
+    left_ded = [(k, v) for k, v in p.deductions if k != "PCB"]
+    total_ded = sum((v for _, v in p.deductions), D(0))
+    ytd = {
+        "EPF": p.ytd.get("employee_epf"),
+        "SOCSO": p.ytd.get("socso"),
+        "EIS": p.ytd.get("eis"),
+        "PCB": p.ytd.get("pcb"),
+    }
+    mon = p.period_end.strftime("%b %Y")
+    pdf.text(23, 31, "SYNTHCO SDN BHD")
+    pdf.text(270, 31, "PAYSLIP")
+    pdf.text(503, 31, "Date :")
+    pdf.text(541, 31, p.pay_date.strftime("%d/%m/%Y"))
+    pdf.text(23, 46, "Pay Period Date :")
+    pdf.text(153, 46, "To")
+    pdf.text(284, 46, mon)
+    pdf.text(23, 59, "Employee No : S-0001  Name: SYNTHETIC EMPLOYEE")
+    pdf.text(448, 59, "Payment Method: Bank Transfer")
+    pdf.text(500, 74, "MTD")
+    pdf.text(561, 74, "YTD")
+    y = 74
+    for i, (k, v) in enumerate(p.earnings):
+        pdf.text(23, y, k)
+        if i == 0:
+            pdf.text(273, y, "RM")
+        _right(pdf, 360, y, _amt(v))
+        y += 13
+    right = [
+        ("E.P.F", 92),
+        ("EMPLOYEE", 107, ded.get("EPF"), ytd["EPF"]),
+        ("EMPLOYER", 119, emp.get("EPF"), None),
+        ("SOCSO", 155),
+        ("EMPLOYEE", 170, ded.get("SOCSO"), ytd["SOCSO"]),
+        ("EMPLOYER", 182, emp.get("SOCSO"), None),
+        ("E.I.S", 221),
+        ("EMPLOYEE", 233, ded.get("EIS"), ytd["EIS"]),
+        ("EMPLOYER", 246, emp.get("EIS"), None),
+        ("Tax", 283),
+        ("EMPLOYEE", 299, pcb, ytd["PCB"]),
+    ]
+    for r in right:
+        if len(r) == 2:
+            pdf.text(478, r[1], r[0])
+            continue
+        who, ry, mtd, yt = r
+        pdf.text(398, ry, who)
+        pdf.text(451, ry, ":")
+        _right(pdf, 530, ry, _amt(mtd or D(0)))
+        if yt is not None:
+            _right(pdf, 590, ry, _amt(yt))
+    gy = max(y + 4, 200)
+    pdf.text(23, gy, "GROSS PAY")
+    _right(pdf, 360, gy, _amt(p.gross))
+    pdf.text(23, gy + 12, "Less :")
+    y = gy + 24
+    for k, v in left_ded:
+        pdf.text(59, y, f"Employee {k}")
+        _right(pdf, 330, y, _amt(v))
+        y += 12
+    y = max(y + 6, 336)
+    pdf.text(59, y, "Total Deduction")
+    _right(pdf, 360, y, _amt(total_ded))
+    pdf.text(23, y + 14, "Net Pay")
+    _right(pdf, 360, y + 14, _amt(p.net))
+    pdf.text(23, y + 31, "PCB: Current:")
+    _right(pdf, 120, y + 31, _amt(pcb))
+    return bytes(pdf.output())
+
+
+def april_mtdytd_payslip(**kw) -> Payslip:
+    args = dict(
+        period_start=date(2026, 4, 1),
+        period_end=date(2026, 4, 30),
+        pay_date=date(2026, 4, 28),
+        earnings=[("Basic Salary", D("4200.00"))],
+        deductions=[("EPF", D("462.00")), ("SOCSO", D("20.75")), ("EIS", D("8.30")), ("PCB", D("35.00"))],
+        employer=[("EPF Employer", D("546.00")), ("SOCSO Employer", D("72.65")), ("EIS Employer", D("8.30"))],
+        ytd={"employee_epf": D("1848.00"), "socso": D("83.00"), "eis": D("33.20"), "pcb": D("140.00")},
+        employer_name="SYNTHCO SDN BHD",
+    )
+    args.update(kw)
+    return Payslip(**args)
+
+
 # ------------------------------------------------------------------ Maybank layout replicas (fictional data only)
 # Same structure as the owner's Maybank statements (positions, labels, number formats); every value is invented.
 def maybank_savings_pdf(spec: Spec, *, rows_per_page: int = 14) -> bytes:
@@ -496,6 +590,96 @@ def maybank_card_pdf(spec: Spec, minimum: Decimal = D("50.00"), limit: str = "9,
     pdf.text(421, y, "SUB TOTAL/JUMLAH")
     _right(pdf, 570, y, _amt(spec.closing))
     return bytes(pdf.output())
+
+
+def maybank_2cards_pdf(cards: list[tuple[str, Spec]], minimum: Decimal = D("50.00"), limit: str = "9,000") -> bytes:
+    """Maybank "2 Cards" replica (e.g. AMEX + Mastercard on one statement): one section per card, each with its own
+    card-number line, previous balance, monthly totals and sub-total — as on the owner's real statement."""
+    pdf = _pdf()
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=7)
+    first = cards[0][1]
+    end = first.period_end
+    due = date(end.year + (end.month == 12), end.month % 12 + 1, 20)
+    total = sum((sp.closing for _, sp in cards), D(0))
+    pdf.text(182, 40, "STATEMENT OF CREDIT CARD ACCOUNT")
+    pdf.text(181, 50, "PENYATA AKAUN KAD KREDIT")
+    pdf.text(475, 40, "Maybank Berhad")
+    pdf.set_font("Helvetica", size=5)
+    pdf.text(402, 70, "Statement Date")
+    pdf.text(491, 70, "Payment Due Date")
+    pdf.set_font("Helvetica", size=7)
+    pdf.text(414, 80, end.strftime("%d %b %y").upper())
+    pdf.text(521, 80, due.strftime("%d %b %y").upper())
+    pdf.text(36, 110, "Account Number/Nombor Akaun")
+    pdf.text(182, 110, "Current Balance/Baki Semasa")
+    pdf.text(314, 110, "Minimum Payment/Bayaran Minima")
+    for x, g in zip((52, 74, 95, 117), ["0000", "0000", "0000", first.last4], strict=True):
+        pdf.text(x, 120, g)
+    _right(pdf, 290, 120, _amt(total))
+    _right(pdf, 440, 120, _amt(min(minimum, total)))
+    y = 150
+    pdf.text(27, y, "Posting Date / Transaction Date / Transaction Description / Amount(RM) /")
+    y += 14
+    for name, spec in cards:
+        groups = ["0000", "000000", "0" + spec.last4] if "AMEX" in name else ["0000", "0000", "0000", spec.last4]
+        pdf.text(166, y, f"{name} : " + " ".join(groups))
+        y += 11
+        pdf.text(166, y, "YOUR COMBINED FACILITY LIMIT (RM)")
+        pdf.text(404, y, limit)
+        y += 11
+        pdf.text(166, y, "YOUR PREVIOUS STATEMENT BALANCE")
+        _right(pdf, 570, y, _amt(spec.opening))
+        y += 11
+        for r in spec.rows:
+            pdf.text(42, y, r.on.strftime("%d/%m"))
+            pdf.text(113, y, r.on.strftime("%d/%m"))
+            pdf.text(166, y, r.desc)
+            pdf.text(404, y, "KUALA LUMPUR MY")
+            _right(pdf, 570, y, _amt(r.amount) + ("CR" if r.direction == "credit" else ""))
+            y += 11
+        for label, v in (
+            ("TOTAL CREDIT THIS MONTH", spec.total("credit")),
+            ("TOTAL DEBIT THIS MONTH", spec.total("debit")),
+        ):
+            pdf.text(166, y, label)
+            pdf.text(404, y, _amt(v))
+            y += 11
+        pdf.text(421, y, "SUB TOTAL/JUMLAH")
+        _right(pdf, 570, y, _amt(spec.closing))
+        y += 16
+    return bytes(pdf.output())
+
+
+def maybank_october_2cards() -> list[tuple[str, Spec]]:
+    OC = lambda d: date(2026, 10, d)  # noqa: E731
+    mc = Spec(
+        rows=[
+            Row(OC(3), "PAYMENT - THANK YOU", D("50.00"), "credit", "payment"),
+            Row(OC(6), "SYNTH PETROL STATION SHAH ALAM", D("80.00"), "debit", "purchase"),
+            Row(OC(14), "SYNTH GROCER PJ", D("42.35"), "debit", "purchase"),
+        ],
+        opening=D("50.00"),
+        period_start=date(2026, 9, 21),
+        period_end=OC(20),
+        kind="card",
+        last4="1111",
+    )
+    amex = Spec(
+        rows=[
+            Row(OC(2), "PAYMENT - THANK YOU", D("400.00"), "credit", "payment"),
+            Row(OC(4), "SYNTH ONLINE STORE KL", D("129.00"), "debit", "purchase"),
+            Row(OC(9), "SYNTH CAFE BANGSAR", D("18.50"), "debit", "purchase"),
+            Row(OC(9), "SYNTH CAFE BANGSAR", D("18.50"), "debit", "purchase"),
+            Row(OC(12), "CASHBACK", D("5.00"), "credit", "cashback"),
+        ],
+        opening=D("400.00"),
+        period_start=date(2026, 9, 21),
+        period_end=OC(20),
+        kind="card",
+        last4="2222",
+    )
+    return [("MAYBANK 2 GOLD MASTERCARD", mc), ("MAYBANK 2 GOLD AMEX", amex)]
 
 
 def maybank_october_savings() -> Spec:

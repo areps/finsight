@@ -237,6 +237,168 @@ class ReferencePayslipParser:
         return p
 
 
+# ------------------------------------------------------------------ real layout: two-column "MTD / YTD" payslip
+_MONTHS = {m: i for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(), 1)}
+_MONTH_YEAR = re.compile(r"\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\s+(\d{4})\b")
+_DMY = re.compile(r"^\d{2}/\d{2}/\d{4}$")
+_RIGHT_SECTIONS = {
+    "E.P.F": "epf",
+    "EPF": "epf",
+    "KWSP": "epf",
+    "K.W.S.P": "epf",
+    "SOCSO": "socso",
+    "PERKESO": "socso",
+    "E.I.S": "eis",
+    "EIS": "eis",
+    "SIP": "eis",
+    "TAX": "pcb",
+    "PCB": "pcb",
+}
+
+
+class MtdYtdPayslipParser:
+    """Employer payslip with earnings / deductions on the left and an "MTD / YTD" block (EPF, SOCSO, EIS, Tax —
+    employee and employer rows) on the right. Built from the owner's redacted sample (2026-11-03). Every figure is
+    read as printed; employer contributions are recorded as such (never cash). supported=False until owner-verified."""
+
+    id = "payslip.mtdytd.v1"
+    version = "1"
+    institution_code = None
+    statement_type = "payslip"
+    supported = False
+    MARKERS = ("PAYSLIP", "GROSS PAY", "TOTAL DEDUCTION", "NET PAY", "MTD|YTD")
+    known_signatures = {signature(list(MARKERS))}
+    SPLIT_X = 390  # left: earnings & deductions; right: MTD / YTD statutory block
+
+    def _markers(self, doc: ParsedDoc) -> list[str]:
+        if doc.source == "csv" or not doc.pages:
+            return []
+        text = doc.full_text().upper()
+        if "PAYSLIP (SYNTHETIC)" in text:
+            return []
+        out = [m for m in self.MARKERS[:4] if m in text]
+        if any({"MTD", "YTD"} <= {w.text.upper() for w in r} for p in doc.pages for r in p.lines()):
+            out.append(self.MARKERS[4])
+        return out
+
+    def detect(self, doc: ParsedDoc) -> Detection | None:
+        m = self._markers(doc)
+        if "PAYSLIP" not in m or "NET PAY" not in m or "MTD|YTD" not in m:
+            return None
+        return Detection(score=len(m) / len(self.MARKERS), signature=signature(m), markers=m)
+
+    @staticmethod
+    def _amounts(words) -> list:
+        return [w for w in words if is_amount(w.text)]
+
+    def parse(self, doc: ParsedDoc) -> ExtractedPayslip:
+        import calendar
+
+        p = ExtractedPayslip()
+        zone, right_sec = "earnings", None
+        right: dict[tuple[str, str], tuple[Decimal, Decimal | None]] = {}
+        pcb_line = None
+        for page in doc.pages:
+            for row in page.lines():
+                up = " ".join(w.text for w in row).upper()
+                if p.employer is None and "PAYSLIP" in up:
+                    words = [w.text for w in row]
+                    p.employer = " ".join(words[: [x.upper() for x in words].index("PAYSLIP")]) or None
+                    dates = [w.text for w in row if _DMY.match(w.text)]
+                    if dates:
+                        p.pay_date = parse_date(dates[-1], _FMT)
+                    continue
+                if p.period_start is None and (m := _MONTH_YEAR.search(up)):
+                    y, mo = int(m.group(2)), _MONTHS[m.group(1)]
+                    p.period_start, p.period_end = date(y, mo, 1), date(y, mo, calendar.monthrange(y, mo)[1])
+                left = [w for w in row if w.x0 < self.SPLIT_X]
+                rgt = [w for w in row if w.x0 >= self.SPLIT_X]
+                if rgt:
+                    head = rgt[0].text.upper().rstrip(":")
+                    if len(rgt) == 1 and head in _RIGHT_SECTIONS:
+                        right_sec = _RIGHT_SECTIONS[head]
+                    elif right_sec and head in ("EMPLOYEE", "EMPLOYER"):
+                        a = self._amounts(rgt)
+                        if a:
+                            right[(right_sec, head.lower())] = (
+                                money(a[0].text),
+                                money(a[1].text) if len(a) > 1 else None,
+                            )
+                if not left:
+                    continue
+                lup = " ".join(w.text for w in left).upper()
+                amts = self._amounts(left)
+                if lup.startswith("GROSS PAY"):
+                    p.stated_gross = money(amts[-1].text) if amts else None
+                    zone = "deductions"
+                    continue
+                if lup.startswith("TOTAL DEDUCTION"):
+                    p.stated_total_deductions = money(amts[-1].text) if amts else None
+                    zone = "after"
+                    continue
+                if lup.startswith("NET PAY"):
+                    p.stated_net = money(amts[-1].text) if amts else None
+                    continue
+                if lup.startswith("PCB"):
+                    pcb_line = money(amts[-1].text) if amts else None
+                    continue
+                if not amts or zone == "after" or p.employer is None:
+                    continue
+                label = " ".join(w.text for w in left if not is_amount(w.text) and w.text.upper() != "RM").strip()
+                if not label or label.upper().startswith(("EMPLOYEE NO", "PAYMENT")):
+                    continue
+                side = "earning" if zone == "earnings" else "employee_deduction"
+                p.items.append(
+                    PayslipItem(
+                        side=side,
+                        label=label,
+                        type=map_label(label, side),
+                        amount=money(amts[-1].text),
+                        page=page.number,
+                        raw_text=" ".join(w.text for w in left),
+                        bbox=[
+                            min(w.x0 for w in left),
+                            min(w.top for w in left),
+                            max(w.x1 for w in left),
+                            max(w.bottom for w in left),
+                        ],
+                    )
+                )
+        if not p.items or p.stated_net is None:
+            raise ParseError("payslip lines not found")
+        # PCB: deducted only if the printed total says so (the left list may omit it). Never assumed.
+        tax_mtd = (right.get(("pcb", "employee")) or (pcb_line, None))[0]
+        listed = sum((i.amount for i in p.items if i.side == "employee_deduction"), ZERO)
+        if tax_mtd and not any(i.type == "pcb" for i in p.items) and p.stated_total_deductions is not None:
+            if listed + tax_mtd == p.stated_total_deductions:
+                p.items.append(
+                    PayslipItem(
+                        side="employee_deduction",
+                        label="PCB (tax, MTD)",
+                        type="pcb",
+                        amount=tax_mtd,
+                        raw_text="Tax EMPLOYEE (MTD)",
+                    )
+                )
+        for sec, label in (("epf", "Employer EPF"), ("socso", "Employer SOCSO"), ("eis", "Employer EIS")):
+            mtd = right.get((sec, "employer"), (None,))[0]
+            if mtd:
+                p.items.append(
+                    PayslipItem(
+                        side="employer_contribution",
+                        label=label,
+                        type=map_label(label, "employer_contribution"),
+                        amount=mtd,
+                        raw_text=f"{sec.upper()} EMPLOYER (MTD)",
+                    )
+                )
+        for sec, key in (("epf", "employee_epf"), ("socso", "socso"), ("eis", "eis"), ("pcb", "pcb")):
+            ytd = right.get((sec, "employee"), (None, None))[1]
+            if ytd is not None:
+                p.ytd[key] = ytd
+        return p
+
+
 # ------------------------------------------------------------------ staging, review, posting
 def _now():
     from datetime import UTC, datetime

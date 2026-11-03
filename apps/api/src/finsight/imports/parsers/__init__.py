@@ -9,9 +9,9 @@ from finsight.imports.schema import ParsedDoc
 
 
 def _payslip_parsers() -> list:
-    from finsight.imports.payslips import ReferencePayslipParser
+    from finsight.imports.payslips import MtdYtdPayslipParser, ReferencePayslipParser
 
-    return [ReferencePayslipParser()]
+    return [MtdYtdPayslipParser(), ReferencePayslipParser()]
 
 
 PARSERS: list[StatementParser] = [

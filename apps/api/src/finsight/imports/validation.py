@@ -97,7 +97,7 @@ def validate(
 
     # ---- per-card charges on a multi-card statement: each card's rows add up to its own printed charges, so a row
     # attributed to the wrong card is caught even when the statement total still balances
-    if profile.per_card_totals:
+    if profile.per_card_totals or len(st.printed.card_debit_totals) > 1:  # any statement printing ≥2 card sections
         out.append(_per_card(st))
 
     # ---- running balance continuity, row by row (AT-118)

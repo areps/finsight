@@ -17,9 +17,7 @@ AS_OF = date(2026, 12, 31)
 
 @pytest.mark.req("FR-LOAN-07", "FR-LOAN-09", "FR-LOAN-06")
 def test_estimated_property_and_asb_are_a_separate_labelled_net_worth_figure(db):
-    accounts.create_account(
-        db, kind="bank", nickname="Bank", opening_balance=D(10000), opening_date=date(2026, 10, 1)
-    )
+    accounts.create_account(db, kind="bank", nickname="Bank", opening_balance=D(10000), opening_date=date(2026, 10, 1))
     prop = accounts.create_account(db, kind="property", nickname="Condo")
     hl = accounts.create_account(db, kind="loan", loan_type="housing", nickname="Home loan")
     terms.set_terms(

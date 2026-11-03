@@ -71,10 +71,10 @@ None of these is marked complete. A waiver proposal for each is in `docs/qa/phas
 | I-1 | FR-STAT-02/03 (EPF Third Schedule, EIS table, PERKESO bands below the ceiling, YA2026 tax) | Tables are not loaded. FR-INC-11 shows "not checked: rule not loaded" for these. | Official tables verified by the owner (OI-14) |
 | I-2 | FR-IMP-22 ≥ 90 % routine statements with zero AI calls | Not measurable yet. 4 real documents ran with 0 AI calls, but this is 1 month per issuer. | Several months of real statements per bank |
 | I-3 | FR-IMP-08d / FR-IMP-18 **real** extraction accuracy | No statement has been owner-verified yet. The C2 workflow now exists to do it. | Owner verification in the app |
-| I-4 | FR-ACC-02 Maybank **AMEX** and **Mastercard** parsers | Not built. | Owner samples |
+| I-4 | FR-ACC-02 Maybank **AMEX** and **Mastercard** parsers | **Built 2026-11-03** from the owner's Maybank "2 Cards" statement (AMEX + Mastercard on one statement). It reads each card section separately: one combined liability, every row attributed to its card, and per-card totals checked. On the real document all checks pass (11 rows, 2 cards). Committed replica golden test. **Support claim waits for owner verification (I-3).** | Owner verification |
 | I-5 | FR-ACC-02 bank support claim (`supported=True`) for Maybank savings/VISA, UOB, Alliance | Parsers reconcile on real documents; no support claim until owner-verified accuracy is 100 % | I-3 |
 | I-6 | FR-IMP-05 available credit / current outstanding; FR-FX-01 printed rate | Captured only where real layouts print them; reference parsers don't | Real layouts that print them |
-| I-7 | Real employer payslip parser (FR-INC-03 T1) | Synthetic payslip only | Owner payslip sample |
+| I-7 | Real employer payslip parser (FR-INC-03 T1) | **Built 2026-11-03** (`payslip.mtdytd.v1`, two-column MTD/YTD layout). On the owner's real payslip, gross, total deductions and net all pass; employer contributions are recorded as such; YTD is captured. Replica plus posting tests. **Support claim waits for owner verification.** | Owner verification |
 | I-8 | FR-IMP-04c with live Claude (optional per C5) | Mocked AI only | Owner enables AI + API key |
 
 ## Blocked by real samples or an API key

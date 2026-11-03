@@ -1,9 +1,11 @@
 Finsight REAL bank-statement samples (local, git-ignored; no AI calls; counts only, no contents)
 
 alliance #1                  tier T1  claimed   parser alliance.card.v1         supported=False rows  21 ready=ready failing=- | accuracy NOT MEASURED (truth: unverified)
+maybank_2cards #1            tier T1  claimed   parser maybank.card.v1          supported=False rows  11 ready=ready failing=- | accuracy NOT MEASURED (truth: none)
 maybank_card #1              tier T1  claimed   parser maybank.card.v1          supported=False rows  34 ready=ready failing=- | accuracy NOT MEASURED (truth: unverified)
 maybank_savings #1           tier T1  claimed   parser maybank.savings.v1       supported=False rows  77 ready=ready failing=- | accuracy NOT MEASURED (truth: unverified)
+payslip #1                   tier T1  claimed   parser payslip.mtdytd.v1        supported=False rows   7 ready=ready failing=- | accuracy NOT MEASURED (truth: none)
 uob #1                       tier T1  claimed   parser uob.card.v1              supported=False rows  48 ready=ready failing=- | accuracy NOT MEASURED (truth: unverified)
 
-Documents: 4; owner-verified truth: 0; meeting the support bar (supported parser, all checks pass, 100% vs verified truth): 0
+Documents: 6; owner-verified truth: 0; meeting the support bar (supported parser, all checks pass, 100% vs verified truth): 0
 Runtime AI calls: 0 (this check never calls AI).

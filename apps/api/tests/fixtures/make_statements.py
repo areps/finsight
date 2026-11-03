@@ -53,6 +53,11 @@ def main() -> None:
         ln["description"] += " KUALA LUMPUR MY"  # merchant location column
     write("maybank_savings_replica/oct.pdf", s.maybank_savings_pdf(msav), t_sav)
     write("maybank_card_replica/oct.pdf", s.maybank_card_pdf(mcard), t_card)
+    two = s.maybank_october_2cards()
+    t_two = {"lines": [ln for _, spec in two for ln in spec.truth()["lines"]]}
+    for ln in t_two["lines"]:
+        ln["description"] += " KUALA LUMPUR MY"  # merchant location column
+    write("maybank_2cards_replica/oct.pdf", s.maybank_2cards_pdf(two), t_two)
     uob = s.uob_september()
     write("uob_card_replica/sep.pdf", s.uob_card_pdf(uob, fx={3: ("USD", "10.00")}), uob.truth())
     cards = s.alliance_october()

@@ -15,6 +15,7 @@ _SIGNED = re.compile(r"^\d{1,3}(,\d{3})*\.\d{2}[+-]$")  # 1,234.50- (out) / 1,23
 _PLAIN = re.compile(r"^\d{1,3}(,\d{3})*\.\d{2}-?$")
 _CARD_AMT = re.compile(r"^\d{1,3}(,\d{3})*\.\d{2}(CR)?$")
 _DMY = re.compile(r"^\d{2}/\d{2}/\d{2,4}$")
+_CARD_LINE = re.compile(r"^(?P<name>.*\b(?:VISA|MASTERCARD|AMEX|AMERICAN EXPRESS)\b.*?)\s*:\s*(?P<num>\d[\d ]{11,})$")
 _DM = re.compile(r"^\d{2}/\d{2}$")
 
 
@@ -201,7 +202,11 @@ class MaybankCardParser:
                 if len(amts) >= 2:
                     st.printed.minimum_payment = money(amts[1].text.removesuffix("CR"))
         st.period_end = st.issue_date
-        cards = 0
+        # Maybank "2 Cards" statements carry several card sections (e.g. AMEX + Mastercard), each with its own
+        # previous balance, monthly totals and sub-total. One combined card liability; each row keeps its card.
+        card, section, seen = None, 0, {"opening": False, "credit": False, "debit": False, "closing": False}
+        opening = credit = debit = closing = Decimal("0.00")
+        cards: list[str] = []
         for page in doc.pages:
             rows = page.lines()
             h = next((i for i, r in enumerate(rows) if _text(r).startswith("Posting Date")), None)
@@ -210,10 +215,13 @@ class MaybankCardParser:
             st.transaction_pages.append(page.number)
             for row in rows[h + 1 :]:
                 t = _text(row).upper()
-                if re.match(r"^(VISA|MASTERCARD|AMEX|AMERICAN EXPRESS)\b.*:\s*\d{4}", t):
-                    cards += 1
+                if (cm := _CARD_LINE.match(t)) is not None:
+                    digits = re.sub(r"\D", "", cm.group("num"))
+                    card = f"{cm.group('name').strip()[:32]} ··{digits[-4:]}"
+                    cards.append(card)
+                    section = len(st.lines)
                     continue
-                if "COMBINED FACILITY LIMIT" in t:
+                if "COMBINED FACILITY LIMIT" in t or "CREDIT LIMIT" in t:
                     nums = [w.text for w in row if re.fullmatch(r"[\d,]+(\.\d{2})?", w.text)]
                     if nums:
                         try:
@@ -222,23 +230,42 @@ class MaybankCardParser:
                             pass
                     continue
                 if "PREVIOUS STATEMENT BALANCE" in t:
-                    st.opening_balance = self._signed(row[-1].text)
+                    opening += self._signed(row[-1].text)
+                    seen["opening"] = True
                     continue
                 if t.startswith("TOTAL CREDIT THIS MONTH"):
-                    st.printed.credit_total = self._amount_in(row)
+                    if (v := self._amount_in(row)) is not None:
+                        credit += v
+                        seen["credit"] = True
                     continue
                 if t.startswith("TOTAL DEBIT THIS MONTH"):
-                    st.printed.debit_total = self._amount_in(row)
+                    if (v := self._amount_in(row)) is not None:
+                        debit += v
+                        seen["debit"] = True
+                        if card:
+                            st.printed.card_debit_totals[card] = v
                     continue
                 if t.startswith("SUB TOTAL"):
-                    st.closing_balance = self._signed(row[-1].text)
+                    closing += self._signed(row[-1].text)
+                    seen["closing"] = True
+                    for ln in st.lines[section:]:
+                        ln.card = card
+                    section = len(st.lines)
                     continue
                 self._row(st, page, row)
             st.pages_parsed.append(page.number)
         if not st.transaction_pages:
             raise ParseError("transaction table not found")
-        if cards > 1:
-            raise ParseError("more than one card on this statement: not covered by this parser version")
+        if len(set(cards)) != len(cards):
+            raise ParseError("the same card section appears twice")
+        st.opening_balance = opening if seen["opening"] else None
+        st.closing_balance = closing if seen["closing"] else None
+        st.printed.credit_total = credit if seen["credit"] else None
+        st.printed.debit_total = debit if seen["debit"] else None
+        if len(cards) < 2:  # single-card statement: no per-card split to check
+            st.printed.card_debit_totals = {}
+            for ln in st.lines:
+                ln.card = None
         return st
 
     @staticmethod
