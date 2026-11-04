@@ -1,8 +1,8 @@
-........................................................................ [ 23%]
-........................................................................ [ 47%]
-........................................................................ [ 71%]
-........................................................................ [ 95%]
-..............                                                           [100%]
+[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m [ 23%]
+[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m [ 47%]
+[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m [ 71%]
+[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m [ 95%]
+[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                                          [100%][0m
 ================================ tests coverage ================================
 _______________ coverage: platform darwin, python 3.14.4-final-0 _______________
 
@@ -29,7 +29,7 @@ src/finsight/budgets/alerts.py                    75      1     36      3    96%
 src/finsight/budgets/models.py                    38      0      0      0   100%
 src/finsight/budgets/reviews.py                   80      4     28      4    93%
 src/finsight/budgets/router.py                    60      2      0      0    97%
-src/finsight/budgets/service.py                  195     10     72      9    93%
+src/finsight/budgets/service.py                  197     10     72      9    93%
 src/finsight/cards/__init__.py                     0      0      0      0   100%
 src/finsight/cards/credit_float.py               134      2     56      5    96%
 src/finsight/cards/minimum.py                    121      2     22      1    97%
@@ -84,7 +84,7 @@ src/finsight/imports/parsers/uob_alliance.py     251     21    126     22    87%
 src/finsight/imports/passwords.py                 43     27     12      1    31%
 src/finsight/imports/payslips.py                 358     12    126     18    94%
 src/finsight/imports/pdf.py                       59     12     10      3    78%
-src/finsight/imports/proposals.py                186      7     90      7    95%
+src/finsight/imports/proposals.py                186      8     90      8    94%
 src/finsight/imports/router.py                   254      8     12      4    95%
 src/finsight/imports/samples.py                  158     37     50      6    70%
 src/finsight/imports/schema.py                   102      2     14      2    97%
@@ -108,14 +108,14 @@ src/finsight/loans/contracts.py                   50      0     18      1    99%
 src/finsight/loans/models.py                      74      0      0      0   100%
 src/finsight/loans/router.py                      31      5      0      0    84%
 src/finsight/loans/router_p4.py                   81      0      0      0   100%
-src/finsight/loans/service.py                     80      0     32      1    99%
+src/finsight/loans/service.py                     80      0     32      2    98%
 src/finsight/loans/terms.py                      304      6    116      7    97%
 src/finsight/main.py                              44      1      2      1    96%
 src/finsight/models.py                            21      0      0      0   100%
 src/finsight/relationships/__init__.py             0      0      0      0   100%
 src/finsight/relationships/models.py              40      0      0      0   100%
 src/finsight/relationships/router.py              37      0      2      1    97%
-src/finsight/relationships/service.py            466     36    200     34    89%
+src/finsight/relationships/service.py            466     38    200     35    88%
 src/finsight/reports/__init__.py                   0      0      0      0   100%
 src/finsight/reports/integrity.py                 23      5     16      5    74%
 src/finsight/reports/router.py                    37      6      2      0    79%
@@ -144,23 +144,23 @@ src/finsight/statutory/service.py                 79      3     26      2    95%
 src/finsight/transactions/__init__.py              0      0      0      0   100%
 src/finsight/transactions/models.py               44      0      0      0   100%
 src/finsight/transactions/router.py              172     36     54     10    72%
-src/finsight/transactions/service.py             272      4    108      5    98%
+src/finsight/transactions/service.py             272      4    108      6    97%
 --------------------------------------------------------------------------------
-TOTAL                                          11692    974   3496    435    89%
+TOTAL                                          11694    977   3496    439    89%
 ============================= slowest 15 durations =============================
-31.80s call     tests/test_properties.py::test_lifecycles_with_reversals_keep_every_invariant
-27.99s call     tests/test_phase4_properties.py::test_epp_never_double_counts_purchase_or_liability
-22.46s call     tests/test_phase3_properties.py::test_confirming_or_rejecting_matches_never_breaks_the_books
-18.60s call     tests/test_properties.py::test_random_event_streams_keep_every_invariant
-13.63s call     tests/test_imports_properties.py::test_overlapping_imports_post_the_union_exactly_once
-9.75s call     tests/test_phase3_properties.py::test_discovery_never_posts_or_confirms
-7.78s call     tests/test_phase4_properties.py::test_bnpl_paid_by_bank_or_card_counts_purchase_once
-7.38s call     tests/test_assistant_properties.py::test_any_confirm_discard_sequence_keeps_the_books
-6.11s call     tests/test_phase4_properties.py::test_loan_principal_falls_only_by_allocated_principal
-4.93s setup    tests/test_api_security.py::test_everything_requires_session
-3.83s setup    tests/test_imports_e2e.py::test_repeated_purchase_at_the_same_balance_is_not_a_duplicate[0]
-3.57s setup    tests/test_phase4_properties.py::test_bnpl_paid_by_bank_or_card_counts_purchase_once
-1.95s setup    tests/test_imports_e2e.py::test_ai_result_is_cached_and_never_resent
-1.94s call     tests/test_phase4_api.py::test_phase4_routes_end_to_end
-1.83s setup    tests/test_imports_e2e.py::test_foreign_card_row_posts_settled_myr_and_fx_fee_separately
-302 passed in 346.95s (0:05:46)
+38.72s call     tests/test_properties.py::test_lifecycles_with_reversals_keep_every_invariant
+20.74s call     tests/test_properties.py::test_random_event_streams_keep_every_invariant
+17.61s call     tests/test_phase3_properties.py::test_confirming_or_rejecting_matches_never_breaks_the_books
+17.39s call     tests/test_phase4_properties.py::test_epp_never_double_counts_purchase_or_liability
+11.97s call     tests/test_imports_properties.py::test_overlapping_imports_post_the_union_exactly_once
+8.27s call     tests/test_assistant_properties.py::test_any_confirm_discard_sequence_keeps_the_books
+8.15s call     tests/test_phase4_properties.py::test_bnpl_paid_by_bank_or_card_counts_purchase_once
+7.71s call     tests/test_phase3_properties.py::test_discovery_never_posts_or_confirms
+5.95s call     tests/test_phase4_properties.py::test_loan_principal_falls_only_by_allocated_principal
+4.21s setup    tests/test_api_security.py::test_everything_requires_session
+1.44s call     tests/test_imports_properties.py::test_worker_process_starts_cold_and_processes_a_job
+1.39s call     tests/test_imports_extraction.py::test_ocr_reads_scanned_pdf_and_photo_like_the_text_pdf
+1.22s call     tests/test_assistant_more.py::test_claude_adapter_parses_text_and_tool_calls_and_handles_failures
+1.19s call     tests/test_imports_e2e.py::test_scanned_statement_goes_through_ocr_to_the_same_rows
+1.16s call     tests/test_phase4_api.py::test_phase4_routes_end_to_end
+[32m[32m[1m303 passed[0m[32m in 306.49s (0:05:06)[0m[0m
