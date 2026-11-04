@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API="$ROOT/apps/api"; WEB="$ROOT/apps/web"
 OUT="$ROOT/docs/qa/evidence/${1:-phase-2}"; mkdir -p "$OUT"
 export PYTHONPATH="$API/src" FINSIGHT_HYPOTHESIS_EXAMPLES="${FINSIGHT_HYPOTHESIS_EXAMPLES:-300}"
-MONEY="src/finsight/ledger/*,src/finsight/transactions/*,src/finsight/funds/*,src/finsight/income/*,src/finsight/loans/*,src/finsight/cards/*,src/finsight/reports/*,src/finsight/commitments/*,src/finsight/spending/*,src/finsight/relationships/*,src/finsight/discovery/*,src/finsight/bnpl/*,src/finsight/instalments/*,src/finsight/debtcal/*,src/finsight/assistant/*,src/finsight/forecast/*"
+MONEY="src/finsight/ledger/*,src/finsight/transactions/*,src/finsight/funds/*,src/finsight/income/*,src/finsight/loans/*,src/finsight/cards/*,src/finsight/reports/*,src/finsight/commitments/*,src/finsight/spending/*,src/finsight/relationships/*,src/finsight/discovery/*,src/finsight/bnpl/*,src/finsight/instalments/*,src/finsight/debtcal/*,src/finsight/assistant/*,src/finsight/forecast/*,src/finsight/budgets/*"
 declare -a RESULTS; FAIL=0
 
 step() {  # step <name> <evidence-file> <command...>
@@ -23,7 +23,7 @@ docker compose -f "$ROOT/docker-compose.yml" up -d db >/dev/null
 
 step "Backend lint (ruff)" ruff.txt bash -c "cd '$API' && .venv/bin/ruff check src tests"
 step "Backend tests + properties (pytest)" pytest-coverage.txt bash -c \
-  "cd '$API' && COVERAGE_FILE=.coverage.pytest .venv/bin/pytest -p no:warnings --cov=finsight --cov-branch --cov-report=term"
+  "cd '$API' && COVERAGE_FILE=.coverage.pytest .venv/bin/pytest -p no:warnings --durations=15 --cov=finsight --cov-branch --cov-report=term"
 step "Local OCR end to end (mandatory)" ocr.txt bash -c "command -v tesseract >/dev/null || \
   { echo 'OCR: SKIPPED — NOT PASSED (Tesseract is not installed; brew install tesseract tesseract-lang)'; exit 1; }; \
   tesseract --version | head -1; tesseract --list-langs | tail -n +2 | tr '\\n' ' '; echo; \

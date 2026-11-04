@@ -227,7 +227,15 @@ def _card_cycles(profile: CreditCardProfile, after: date, today: date, until: da
             out.append((s, due))
 
 
-def _card_lines(db: Session, today: date, until: date, mode: str, card_charges: list[dict], essentials_card: dict):
+def _card_lines(
+    db: Session,
+    today: date,
+    until: date,
+    mode: str,
+    card_charges: list[dict],
+    essentials_card: dict,
+    removed: set | None = None,
+):
     """One cash line per card bill. `mode` full = pay the whole bill, minimum = only the minimum."""
     from finsight.cards import service as cards
     from finsight.cards.minimum import estimate_minimum
@@ -325,7 +333,10 @@ def _card_lines(db: Session, today: date, until: date, mode: str, card_charges: 
             # first future bill also takes anything due/charged up to its statement date (from today on)
             lo = (lambda d, st=stmt: d <= st) if k == 0 else (lambda d, ws=window_start, st=stmt: ws < d <= st)
             committed_amt += sum((row_total(r) for r in plan_rows if lo(r.due_date)), ZERO)
-            committed_amt += sum((o.expected_amount or ZERO for o, _ in via_card if lo(o.due_date)), ZERO)
+            committed_amt += sum(
+                (o.expected_amount or ZERO for o, c in via_card if lo(o.due_date) and str(c.id) not in (removed or ())),
+                ZERO,
+            )
             committed_amt += sum(
                 (
                     c["amount"]
@@ -387,7 +398,10 @@ def forecast(
     ess = essentials(db, today)
 
     flows: list[dict] = []
+    removed = set(extra.get("remove_commitments", []))  # what-if: cancelled commitments (in memory only)
     for i in _occurrence_items(db, today, until):
+        if i.get("commitment_id") in removed:
+            continue
         if not i["cash"]:
             continue  # charged to a card (inside its bill) or deducted from salary: no separate cash outflow
         flows.append(
@@ -442,7 +456,7 @@ def forecast(
     card_charges = []
     if extra.get("method") in ("card", "epp"):
         card_charges = extra.get("card_charges", [])
-    card_flows, card_notes = _card_lines(db, today, until, card_payments, card_charges, ess_card)
+    card_flows, card_notes = _card_lines(db, today, until, card_payments, card_charges, ess_card, removed)
     for c in card_flows:
         (est_flows if c.get("estimate_only") else flows).append({**c, "amount": -c["amount"]})
     for f in extra.get("cash_flows", []):

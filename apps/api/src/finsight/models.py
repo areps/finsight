@@ -3,6 +3,7 @@
 from finsight.accounts.models import *  # noqa: F403
 from finsight.assistant.models import *  # noqa: F403
 from finsight.bnpl.models import *  # noqa: F403
+from finsight.budgets.models import *  # noqa: F403
 from finsight.cards.models import *  # noqa: F403
 from finsight.cards.models_p4 import *  # noqa: F403
 from finsight.commitments.models import *  # noqa: F403

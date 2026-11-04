@@ -104,6 +104,7 @@ export default function ForecastPage() {
             </Card>
             <div className="space-y-4">
               <Afford />
+              <Scenarios />
               {ds.data && (
                 <Card title="Debt payments, next 30 days">
                   {Object.entries(ds.data.next_30_days).map(([k, v]: any) => (
@@ -235,3 +236,55 @@ function Afford() {
     </Card>
   );
 }
+
+const SCENARIOS: [string, string][] = [
+  ["pay_cards_in_full", "Pay every card bill in full"],
+  ["pay_minimum_only", "Pay only card minimums"],
+  ["extra_debt_payment", "Put extra money towards debt"],
+  ["cut_discretionary", "Cut discretionary spending"],
+];
+
+function Scenarios() {
+  const [kind, setKind] = useState("pay_minimum_only");
+  const [amount, setAmount] = useState("500");
+  const [pct, setPct] = useState("20");
+  const [out, setOut] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const go = async () => {
+    setErr(null);
+    try {
+      const params = kind === "extra_debt_payment" ? { amount } : kind === "cut_discretionary" ? { pct: Number(pct) } : {};
+      setOut(await api("/scenarios", { method: "POST", body: { kind, params } }));
+    } catch (x) {
+      setErr((x as ApiError).problem.detail);
+    }
+  };
+  return (
+    <Card title="What if…" action={<Badge tone="neutral">Simulation</Badge>}>
+      <div className="flex flex-wrap items-end gap-2">
+        <Field label="Scenario">
+          <Select aria-label="Scenario" value={kind} onChange={(e) => { setKind(e.target.value); setOut(null); }}>
+            {SCENARIOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </Select>
+        </Field>
+        {kind === "extra_debt_payment" && <Field label="Amount (RM)"><Input aria-label="Extra amount" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>}
+        {kind === "cut_discretionary" && <Field label="Cut by %"><Input aria-label="Cut percent" value={pct} onChange={(e) => setPct(e.target.value)} /></Field>}
+        <Button onClick={go}>Run</Button>
+      </div>
+      {err && <div className="mt-2"><Alert tone="danger">{err}</Alert></div>}
+      {out && (
+        <div className="mt-3 space-y-1 text-sm">
+          <Row label="End balance (committed only)" value={<>{rm(out.baseline.committed.end)} → {rm(out.scenario.committed.end)}</>} />
+          <Row label="Lowest (committed only)" value={<>{rm(out.baseline.committed.lowest.balance)} → {rm(out.scenario.committed.lowest.balance)}</>} />
+          <Row label="Lowest (with estimates)" value={<>{rm(out.baseline.with_estimates.lowest.balance)} → {rm(out.scenario.with_estimates.lowest.balance)}</>} />
+          {out.debt?.card_debt_left_at_end && <Row label="Card debt left after 60 days" value={<>{rm(out.debt.card_debt_left_if_paid_in_full)} (full) vs {rm(out.debt.card_debt_left_at_end)} (minimum)</>} strong />}
+          {out.debt?.interest_note && <p className="text-xs text-warn">{out.debt.interest_note}</p>}
+          {out.debt?.estimated_cash_kept_60_days && <Row label="Cash kept over 60 days" value={<>{rm(out.debt.estimated_cash_kept_60_days)} <Badge tone="warn">Estimate</Badge></>} />}
+          {out.notes.map((n: string) => <p key={n} className="text-xs text-muted">{n}</p>)}
+          <p className="text-xs text-muted">{out.scenario.committed.confidence} {out.label}.</p>
+        </div>
+      )}
+    </Card>
+  );
+}
+

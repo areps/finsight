@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from finsight.accounts.router import router as accounts
 from finsight.assistant.router import router as assistant
 from finsight.bnpl.router import router as bnpl
+from finsight.budgets.router import router as budgets
 from finsight.cards.router import router as cards
 from finsight.cards.router_p4 import router as cards_p4
 from finsight.commitments.router import router as commitments
@@ -50,6 +51,7 @@ for r in (
     debtcal,
     assistant,
     forecast,
+    budgets,
 ):
     router.include_router(r)
 

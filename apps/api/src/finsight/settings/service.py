@@ -60,6 +60,17 @@ def patch_settings(db: Session, changes: dict) -> dict:
             raise Unprocessable("setting_invalid", "Unknown layouts: 'ask' or 'auto'.")
         if k == "ai_enabled" and v and not ai_available_on_server():
             raise Unprocessable("ai_unavailable", "AI is turned off on this server (FINSIGHT_AI_ENABLED / API key).")
+        if k in ("alert_upcoming_days", "alert_card_due_days") and (
+            isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= 60
+        ):
+            raise Unprocessable("setting_invalid", f"{k} is a number of days (0–60).")
+        if k == "alert_budget_warn_pct" and (isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 100):
+            raise Unprocessable("setting_invalid", "The budget warning is a percentage (1–100).")
+        if k == "alerts_disabled":
+            from finsight.budgets.alerts import TYPES
+
+            if not isinstance(v, list) or any(x not in TYPES for x in v):
+                raise Unprocessable("setting_invalid", f"Alert types are: {', '.join(TYPES)}.")
         if k == "forecast_buffer":
             from decimal import Decimal, InvalidOperation
 

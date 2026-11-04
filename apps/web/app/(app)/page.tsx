@@ -4,7 +4,7 @@ import { ArrowRight, Info } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, Card, Empty, Money, PageHeader, Row, Stat } from "@/components/ui";
-import { useApi } from "@/lib/api";
+import { api, useApi } from "@/lib/api";
 import { isZero, monthISO, rm, shortDate } from "@/lib/format";
 
 export default function Dashboard() {
@@ -18,6 +18,7 @@ export default function Dashboard() {
   const funds = useApi<any[]>("/funds");
   const payday = useApi<any>("/forecast/until-payday");
   const health = useApi<any>("/health-metrics");
+  const alertsQ = useApi<any[]>("/alerts");
 
   const p = pos.data;
   const r = period.data;
@@ -65,6 +66,28 @@ export default function Dashboard() {
         />
       </div>
 
+      {(alertsQ.data ?? []).length > 0 && (
+        <Card className="mt-3" title="Heads up">
+          <ul className="space-y-1.5 text-sm">
+            {(alertsQ.data ?? []).map((a: any) => (
+              <li key={a.id} className="flex items-start justify-between gap-3">
+                <Link href={a.link ?? "/"} className={a.severity === "high" ? "text-danger" : a.severity === "medium" ? "text-warn" : ""}>
+                  {a.new && <Badge tone="info">new</Badge>} {a.message}
+                </Link>
+                <button
+                  className="shrink-0 text-xs text-muted hover:underline"
+                  onClick={async () => {
+                    await api(`/alerts/${a.id}/dismiss`, { method: "POST" });
+                    alertsQ.reload();
+                  }}
+                >
+                  dismiss
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {payday.data && (
         <Card className="mt-3">
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
