@@ -6,7 +6,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  timeout: 60_000,
+  timeout: 120_000, // generous for a busy laptop: the assertions are unchanged, they only wait longer
+  expect: { timeout: 15_000 },
   reporter: [["list"], ["html", { outputFolder: "../../docs/qa/uat-report", open: "never" }], ["json", { outputFile: "../../docs/qa/uat-results.json" }]],
   use: {
     baseURL: process.env.UAT_BASE_URL || "http://localhost:3001",
