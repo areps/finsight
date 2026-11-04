@@ -531,13 +531,14 @@ def test_credit_float_analysis(db, w):
     src = income.create_source(
         db, name="Acme", employer="Acme", deposit_account_id=w["bank"].id, payday_rule={"day": 25}
     )
-    income.create_record(
-        db,
-        source_id=src.id,
-        period_start=date(2026, 10, 1),
-        period_end=date(2026, 10, 31),
-        deposit={"account_id": w["bank"].id, "date": date(2026, 10, 25), "amount": D(5200)},
-    )
+    for m in (8, 9, 10):  # expected salary needs 3 months of net pay matched to a deposit (Phase 5a, FR-INC-17)
+        income.create_record(
+            db,
+            source_id=src.id,
+            period_start=date(2026, m, 1),
+            period_end=date(2026, m, 28),
+            deposit={"account_id": w["bank"].id, "date": date(2026, m, 25), "amount": D(5200)},
+        )
     cards.create_cycle(
         db,
         w["card"].id,
@@ -1131,13 +1132,14 @@ def test_debt_calendar_lists_each_obligation_once(db, w):
     src = income.create_source(
         db, name="Acme", employer="Acme", deposit_account_id=w["bank"].id, payday_rule={"day": 25}
     )
-    income.create_record(
-        db,
-        source_id=src.id,
-        period_start=date(2026, 10, 1),
-        period_end=date(2026, 10, 31),
-        deposit={"account_id": w["bank"].id, "date": date(2026, 10, 25), "amount": D(4000)},
-    )
+    for m in (8, 9, 10):  # expected salary needs 3 months of net pay matched to a deposit (Phase 5a, FR-INC-17)
+        income.create_record(
+            db,
+            source_id=src.id,
+            period_start=date(2026, m, 1),
+            period_end=date(2026, m, 28),
+            deposit={"account_id": w["bank"].id, "date": date(2026, m, 25), "amount": D(4000)},
+        )
     db.commit()
     cal = debtcal.calendar(db, TODAY, 60)
     labels = [i["label"] for i in cal["items"]]

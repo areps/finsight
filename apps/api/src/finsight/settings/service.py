@@ -60,6 +60,16 @@ def patch_settings(db: Session, changes: dict) -> dict:
             raise Unprocessable("setting_invalid", "Unknown layouts: 'ask' or 'auto'.")
         if k == "ai_enabled" and v and not ai_available_on_server():
             raise Unprocessable("ai_unavailable", "AI is turned off on this server (FINSIGHT_AI_ENABLED / API key).")
+        if k == "forecast_buffer":
+            from decimal import Decimal, InvalidOperation
+
+            try:
+                d = Decimal(str(v))
+            except InvalidOperation:
+                raise Unprocessable("setting_invalid", "The buffer is an amount in RM.") from None
+            if d < 0 or d != d.quantize(Decimal("0.01")) or d > Decimal("1000000"):
+                raise Unprocessable("setting_invalid", "The buffer is RM0 or more, with at most 2 decimals.")
+            v = f"{d:.2f}"
         if k == "locale" and v != "en-MY":
             raise Unprocessable("setting_invalid", "Only en-MY is supported.")
         row = db.get(AppSetting, k)

@@ -16,6 +16,8 @@ export default function Dashboard() {
   const upcoming = useApi<any[]>("/commitments/upcoming?days=30");
   const cards = useApi<any[]>("/cards");
   const funds = useApi<any[]>("/funds");
+  const payday = useApi<any>("/forecast/until-payday");
+  const health = useApi<any>("/health");
 
   const p = pos.data;
   const r = period.data;
@@ -62,6 +64,35 @@ export default function Dashboard() {
           hint={nw.provisional ? `Between ${rm(nw.range[0])} and ${rm(nw.range[1])}` : "Own minus owe"}
         />
       </div>
+
+      {payday.data && (
+        <Card className="mt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <div>
+              <span className="font-medium">{payday.data.next_payday ? `Until payday (${shortDate(payday.data.next_payday)}): ` : "Next 60 days: "}</span>
+              safe to spend <span className="num font-semibold text-brand">{rm(payday.data.safe_per_day)}</span>/day · {rm(payday.data.committed_before_payday)} due first · keeps your{" "}
+              {rm(payday.data.buffer)} buffer <Badge tone="neutral">Projection</Badge>
+              {payday.data.shortfall && <p className="mt-1 text-warn">Projected to dip below your buffer on {shortDate(payday.data.shortfall.date)}.</p>}
+            </div>
+            <Link href="/forecast" className="text-sm font-semibold text-brand">
+              Forecast & “can I afford it?” →
+            </Link>
+          </div>
+        </Card>
+      )}
+      {health.data && (
+        <Card className="mt-3" title="Health">
+          <div className="grid grid-cols-2 gap-x-6 text-sm lg:grid-cols-3">
+            <Row label="Liquid net position" value={<Money value={health.data.metrics.liquid_net_position} />} />
+            <Row label="Spendable after buffer" value={<Money value={health.data.metrics.spendable_after_buffer} />} />
+            <Row label="Card spending backed by cash" value={health.data.metrics.credit_float_coverage_pct ? `${health.data.metrics.credit_float_coverage_pct}%` : "—"} />
+            <Row label="Unfunded card exposure" value={<Money value={health.data.metrics.unfunded_card_exposure} />} />
+            <Row label="Debt payments vs take-home" value={health.data.metrics.debt_service_pct_of_salary ? `${health.data.metrics.debt_service_pct_of_salary}%` : "—"} />
+            <Row label="Months of essentials covered" value={health.data.metrics.months_of_essentials_covered ?? "—"} />
+          </div>
+          <p className="mt-2 text-xs text-muted">{health.data.note}</p>
+        </Card>
+      )}
 
       {p.net_worth_with_estimates && (
         <Card className="mt-3">

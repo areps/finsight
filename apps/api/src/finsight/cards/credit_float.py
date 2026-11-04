@@ -157,31 +157,19 @@ def _month_ends(today: date, n: int) -> list[date]:
 
 
 def next_salary(db: Session, today: date) -> dict:
-    from finsight.income.models import IncomeRecord, IncomeSource
+    """Expected net cash salary (FR-INC-17), shared with the forecast: median of the last 3 net amounts matched to a
+    bank deposit, on the confirmed payday. Not enough history → None (never guessed)."""
+    from finsight.forecast.service import expected_salary, next_payday
 
-    rec = db.execute(
-        select(IncomeRecord, IncomeSource)
-        .join(IncomeSource, IncomeSource.id == IncomeRecord.income_source_id)
-        .where(IncomeSource.kind == "salary", IncomeSource.archived.is_(False), IncomeRecord.net_amount > 0)
-        .order_by(IncomeRecord.pay_period_end.desc())
-        .limit(1)
-    ).first()
-    if rec is None:
-        return {"expected_net": None, "basis": None, "next_payday": None}
-    r, src = rec
-    day = (src.payday_rule or {}).get("day")
-    nxt = None
-    if day:
-        y, m = today.year, today.month
-        cand = date(y, m, min(day, calendar.monthrange(y, m)[1]))
-        if cand < today:
-            y, m = (y + 1, 1) if m == 12 else (y, m + 1)
-            cand = date(y, m, min(day, calendar.monthrange(y, m)[1]))
-        nxt = cand
+    sal = expected_salary(db, today)
+    if not sal["available"]:
+        reasons = "; ".join(x["reason"] for x in sal["sources"] if not x["available"]) or "No salary source yet."
+        return {"expected_net": None, "basis": reasons, "next_payday": None}
+    pay = next_payday(db, today)
     return {
-        "expected_net": r.net_amount,
-        "basis": f"Last recorded net pay ({src.name}, {r.pay_period_end.isoformat()}). Net cash, not gross.",
-        "next_payday": nxt.isoformat() if nxt else None,
+        "expected_net": sal["monthly_total"],
+        "basis": "; ".join(x["basis"] for x in sal["sources"] if x["available"]) + ". Net cash, not gross (Projected).",
+        "next_payday": pay.isoformat() if pay else None,
     }
 
 

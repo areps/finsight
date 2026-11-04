@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Draft for owner G1.** No Phase 5 code until approved. |
+| Status | **G1 APPROVED by the owner 2026-11-04.** Slice 5a implemented the same day. |
 | Baseline | `baseline-p34-g2` (verified). SRS v0.6 Phase 5 row; no SRS changes. |
 | Principle | Deterministic engine computes every figure (AI off = fully usable). Every figure is labelled **Confirmed / Estimate / Candidate** (FR-COM-25), and never invents salary, rates or dates. |
 
@@ -59,8 +59,18 @@ Plus property tests (forecast = ledger opening + listed flows exactly), UAT for 
 
 **Not in 5a:** budgets, goals, alerts, AI, tax, export (later slices).
 
-## Decisions for the owner
+## Owner G1 decisions (2026-11-04)
 
-1. Approve slice order **5a → 5b → 5c → 5d**?
-2. Forecast horizon **60 days**, and a **buffer** (minimum cash you want to keep): default RM0, or set yours?
-3. Essentials allowance from your last 3 months (Estimate) included in "with estimates" only: OK?
+1. Order **5a → 5b → 5c → 5d**.
+2. **60-day** horizon. **Buffer RM500** by default, configurable in Settings; RM0 is allowed when chosen.
+3. Typical essentials: **with-estimates view only**, as the median of the last **three complete** months. Shown as unavailable (never estimated) with fewer reliable months.
+4. **5c** includes attachment-enabled analysis: PDFs, statements, payslips, images and spreadsheets via the existing extraction pipeline. Explicit consent is required before document contents go to Anthropic. AI analyses and proposes; it never modifies the ledger.
+
+**5a rules as built:**
+- All future income is labelled **Projected income**. Salary needs **3 months of net pay matched to a bank deposit**; with fewer, no salary is projected.
+- Safe-to-spend uses spendable cash only. It excludes held, earmarked and unresolved money and unused credit, and subtracts committed payments before payday and the buffer.
+- The committed view never includes income or estimated spending.
+- Card purchases, card-funded bills, BNPL via card and EPP instalments are paid inside the card bill, once. Unbilled plan principal is never treated as due.
+- Essentials exclude commitment-linked payments, confirmed own-account movements and reversals.
+- "Can I afford this?" shows the effect on cash now, available credit, liabilities, repayments and both forecast lines, with a non-guaranteed verdict.
+- A bill for a statement whose date has passed but isn't imported yet is still forecast.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Badge, Card, Field, Input, PageHeader, Row, Select } from "@/components/ui";
+import { Alert, Badge, Button, Card, Field, Input, PageHeader, Row, Select } from "@/components/ui";
 import { api, ApiError, useApi } from "@/lib/api";
 
 export default function SettingsPage() {
@@ -29,6 +29,7 @@ export default function SettingsPage() {
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-2">
+        <BufferCard d={d} patch={patch} />
         <Card title="Reporting period">
           <Field label="Show months as" hint="Changing this only changes reports — your records stay the same.">
             <Select value={d?.reporting_period ?? "calendar"} onChange={(e) => patch({ reporting_period: e.target.value })}>
@@ -137,3 +138,21 @@ function RulesCard() {
     </Card>
   );
 }
+
+function BufferCard({ d, patch }: { d: any; patch: (b: any) => void }) {
+  const [v, setV] = useState<string | null>(null);
+  const current = d?.forecast_buffer ?? "500.00";
+  return (
+    <Card title="Cash buffer">
+      <Field label="Minimum cash you want to keep (RM)" hint="Safe-to-spend and the forecast keep this aside. RM0 is allowed if you choose it.">
+        <div className="flex gap-2">
+          <Input aria-label="Cash buffer" inputMode="decimal" value={v ?? current} onChange={(e) => setV(e.target.value)} />
+          <Button disabled={v === null || v === current} onClick={() => { patch({ forecast_buffer: v }); setV(null); }}>
+            Save
+          </Button>
+        </div>
+      </Field>
+    </Card>
+  );
+}
+

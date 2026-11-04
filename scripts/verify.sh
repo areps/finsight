@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API="$ROOT/apps/api"; WEB="$ROOT/apps/web"
 OUT="$ROOT/docs/qa/evidence/${1:-phase-2}"; mkdir -p "$OUT"
 export PYTHONPATH="$API/src" FINSIGHT_HYPOTHESIS_EXAMPLES="${FINSIGHT_HYPOTHESIS_EXAMPLES:-300}"
-MONEY="src/finsight/ledger/*,src/finsight/transactions/*,src/finsight/funds/*,src/finsight/income/*,src/finsight/loans/*,src/finsight/cards/*,src/finsight/reports/*,src/finsight/commitments/*,src/finsight/spending/*,src/finsight/relationships/*,src/finsight/discovery/*,src/finsight/bnpl/*,src/finsight/instalments/*,src/finsight/debtcal/*,src/finsight/assistant/*"
+MONEY="src/finsight/ledger/*,src/finsight/transactions/*,src/finsight/funds/*,src/finsight/income/*,src/finsight/loans/*,src/finsight/cards/*,src/finsight/reports/*,src/finsight/commitments/*,src/finsight/spending/*,src/finsight/relationships/*,src/finsight/discovery/*,src/finsight/bnpl/*,src/finsight/instalments/*,src/finsight/debtcal/*,src/finsight/assistant/*,src/finsight/forecast/*"
 declare -a RESULTS; FAIL=0
 
 step() {  # step <name> <evidence-file> <command...>

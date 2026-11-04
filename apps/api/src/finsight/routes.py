@@ -13,6 +13,7 @@ from finsight.cards.router_p4 import router as cards_p4
 from finsight.commitments.router import router as commitments
 from finsight.debtcal.router import router as debtcal
 from finsight.discovery.router import router as discovery
+from finsight.forecast.router import router as forecast
 from finsight.funds.router import router as funds
 from finsight.imports.router import router as imports
 from finsight.income.router import router as income
@@ -48,6 +49,7 @@ for r in (
     bnpl,
     debtcal,
     assistant,
+    forecast,
 ):
     router.include_router(r)
 

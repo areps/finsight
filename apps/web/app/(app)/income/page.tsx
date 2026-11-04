@@ -55,6 +55,7 @@ export default function Income() {
           </div>
         }
       />
+      <SalaryDashboard />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Income sources">
           {sources.data?.length === 0 && <p className="text-sm text-muted">Add your employer to start.</p>}
@@ -366,3 +367,44 @@ function EpfForm({ onDone }: { onDone: () => void }) {
     </div>
   );
 }
+
+function SalaryDashboard() {
+  const sd = useApi<any[]>("/income/salary-dashboard");
+  if (!sd.data?.length) return null;
+  return (
+    <Card className="mb-4" title="Salary dashboard">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs text-muted">
+            <tr>
+              <th className="py-1">Month</th>
+              <th>Source</th>
+              <th className="text-right">Gross</th>
+              <th className="text-right">Your deductions</th>
+              <th className="text-right">Take-home</th>
+              <th className="text-right">Employer adds (not cash)</th>
+              <th className="text-right">Deduction %</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {sd.data.map((r: any) => (
+              <tr key={r.source + r.period}>
+                <td className="py-1">{r.period}</td>
+                <td>{r.source}</td>
+                <td className="text-right">{r.gross ? <Money value={r.gross} /> : "—"}</td>
+                <td className="text-right">{r.employee_deductions ? <Money value={r.employee_deductions} /> : "—"}</td>
+                <td className="text-right">
+                  <Money value={r.net} /> {r.deposit_received ? "" : <Badge tone="warn">not received</Badge>}
+                </td>
+                <td className="text-right">{r.employer_contributions ? <Money value={r.employer_contributions} /> : "—"}</td>
+                <td className="text-right">{r.effective_deduction_pct ? `${r.effective_deduction_pct}%` : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted">Employer EPF / SOCSO / EIS are shown for information — they are never part of your take-home cash. “—” means only the net pay was entered (add the payslip for the breakdown).</p>
+    </Card>
+  );
+}
+

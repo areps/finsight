@@ -6,6 +6,7 @@ import {
   BarChart3,
   CalendarClock,
   Waves,
+  TrendingUp,
   MessageSquareText,
   CalendarDays,
   Layers,
@@ -32,6 +33,7 @@ import { Logo } from "./ui";
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/transactions", label: "Transactions", icon: ListOrdered },
+  { href: "/forecast", label: "Forecast", icon: TrendingUp },
   { href: "/spending", label: "Spending", icon: BarChart3 },
   { href: "/cash-flow", label: "Cash flow", icon: Waves },
   { href: "/unmatched", label: "Unmatched money", icon: ArrowLeftRight },
