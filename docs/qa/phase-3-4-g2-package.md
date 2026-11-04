@@ -6,7 +6,7 @@
 | Built under | Owner-authorised gate waiver (2026-11-01). This waived the per-phase G1 and the G3 ordering. It is **not** acceptance. |
 | Status | **G2 conditionally approved by the owner 2026-11-04** (approved with changes). **G3 not recorded.** |
 | Detail | Per-requirement status: `docs/qa/phase-3-4-status.md`. Designs: `docs/design/phase-3/README.md`, `docs/design/phase-4/README.md` |
-| Verification | `make verify` on `4666342` (Phases 1–4.5 combined, plus the two gap fixes and the new parsers): **all checks passed**. 265 backend tests (Hypothesis at 100); UAT 42/42; money modules 95% (gate ≥95%); all backend 89%; routers 82%. Evidence: `docs/qa/evidence/phase-3-4/`. Real samples: 6 documents, all ready, 0 AI calls (`docs/qa/evidence/phase-2/real-samples.txt`). |
+| Verification | `make verify` on `2624539` (includes the C-34-9 fix and the owner's AT-43 / net-worth checks): **all checks passed**. 277 backend tests (Hypothesis at 100); UAT 42/42; money modules 95% (gate ≥95%). Evidence: `docs/qa/evidence/phase-3-4/`. Real samples: 6 documents, all checks pass, 0 AI calls; **support pending owner-verified accuracy**. |
 
 ## What changed since the merge
 

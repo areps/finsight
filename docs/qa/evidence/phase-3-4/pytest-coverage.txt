@@ -1,7 +1,7 @@
-........................................................................ [ 27%]
-........................................................................ [ 54%]
-........................................................................ [ 81%]
-.................................................                        [100%]
+........................................................................ [ 25%]
+........................................................................ [ 51%]
+........................................................................ [ 77%]
+.............................................................            [100%]
 ================================ tests coverage ================================
 _______________ coverage: platform darwin, python 3.14.4-final-0 _______________
 
@@ -25,7 +25,7 @@ src/finsight/bnpl/router.py                       45      0      0      0   100%
 src/finsight/bnpl/service.py                     113      1     42      2    98%
 src/finsight/cards/__init__.py                     0      0      0      0   100%
 src/finsight/cards/credit_float.py               142      4     60      7    95%
-src/finsight/cards/minimum.py                     98      2     20      1    96%
+src/finsight/cards/minimum.py                    121      2     22      1    97%
 src/finsight/cards/models.py                      47      0      0      0   100%
 src/finsight/cards/models_p4.py                   29      0      0      0   100%
 src/finsight/cards/router.py                      67     11      2      0    84%
@@ -76,7 +76,7 @@ src/finsight/imports/proposals.py                186      8     90      8    94%
 src/finsight/imports/router.py                   254      8     12      4    95%
 src/finsight/imports/samples.py                  158     37     50      6    70%
 src/finsight/imports/schema.py                   102      2     14      2    97%
-src/finsight/imports/service.py                  465     74    168     40    80%
+src/finsight/imports/service.py                  465     75    168     41    80%
 src/finsight/imports/validation.py               161     11     88     12    91%
 src/finsight/imports/verification.py             129     20     52      7    81%
 src/finsight/income/__init__.py                    0      0      0      0   100%
@@ -96,7 +96,7 @@ src/finsight/loans/contracts.py                   50      0     18      1    99%
 src/finsight/loans/models.py                      74      0      0      0   100%
 src/finsight/loans/router.py                      31      5      0      0    84%
 src/finsight/loans/router_p4.py                   81      0      0      0   100%
-src/finsight/loans/service.py                     80      0     32      2    98%
+src/finsight/loans/service.py                     80      0     32      1    99%
 src/finsight/loans/terms.py                      304      6    116      7    97%
 src/finsight/main.py                              44      1      2      1    96%
 src/finsight/models.py                            19      0      0      0   100%
@@ -134,5 +134,5 @@ src/finsight/transactions/models.py               44      0      0      0   100%
 src/finsight/transactions/router.py              172     36     54     10    72%
 src/finsight/transactions/service.py             272      4    108      6    97%
 --------------------------------------------------------------------------------
-TOTAL                                          10733    954   3198    419    89%
-265 passed in 262.47s (0:04:22)
+TOTAL                                          10756    955   3200    419    89%
+277 passed in 349.44s (0:05:49)
