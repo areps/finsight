@@ -28,6 +28,7 @@ class SavingsGoal(IdMixin, Base):
     target_date: Mapped[date | None] = mapped_column(Date)
     fund_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("fund.id"))  # an owned earmark ("set aside")
     account_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("financial_account.id"))  # a savings account
+    allocated_amount: Mapped[Decimal | None] = mapped_column(MONEY)  # this goal's share; None = share what's left
     status: Mapped[str] = mapped_column(String(12), default="active")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

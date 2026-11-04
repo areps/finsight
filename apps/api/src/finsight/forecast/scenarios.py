@@ -113,9 +113,9 @@ def run(db: Session, today: date, kind: str, params: dict | None = None) -> dict
         debt = {"debt_reduced_by": amount}
     else:  # cut_discretionary
         pct = Decimal(str(params.get("pct", 20)))
-        if not ZERO < pct <= 100:
-            raise Unprocessable("pct_invalid", "A cut between 1% and 100%.")
-        monthly = _discretionary_monthly(db, today)
+        if not ZERO <= pct <= 100:
+            raise Unprocessable("pct_invalid", "A cut between 0% and 100%.")
+        monthly = _discretionary_monthly(db, today) if pct > ZERO else ZERO  # 0% = the baseline, no history needed
         if monthly is None:
             raise Unprocessable("history_insufficient", "Needs 3 complete months of spending to estimate this.")
         kept = (monthly * pct / 100 * 2).quantize(CENT)  # ≈ 60 days

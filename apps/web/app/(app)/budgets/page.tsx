@@ -71,6 +71,12 @@ export default function BudgetsPage() {
               <Row label="Still to go" value={<Money value={x.remaining} />} />
               {x.needed_per_month && <Row label={`Per month to reach it by ${shortDate(x.target_date)}`} value={<Money value={x.needed_per_month} />} />}
               <Row label="Moved in this month" value={<Money value={x.moved_in_this_month} />} />
+              {x.goals_sharing_source > 1 && (
+                <p className="text-xs text-muted">
+                  Shares {rm(x.available_in_source)} with {x.goals_sharing_source - 1} other goal(s){x.allocated_amount ? ` — allocated ${rm(x.allocated_amount)}` : " — gets an equal share of what isn't allocated"}.
+                </p>
+              )}
+              {x.warning && <Alert tone="warn">{x.warning}</Alert>}
               <p className="mt-1 text-xs text-muted">{x.note}</p>
               <Button size="sm" variant="ghost" onClick={() => run(() => api(`/goals/${x.id}/close`, { method: "POST" }))}>
                 Close goal
@@ -125,9 +131,9 @@ function AddBudget({ run, suggestions }: { run: (fn: () => Promise<any>) => void
 function AddGoal({ run }: { run: (fn: () => Promise<any>) => void }) {
   const accounts = useAccounts();
   const funds = useApi<any[]>("/funds");
-  const [f, setF] = useState<any>({ name: "", target_amount: "", target_date: "", link: "account", account_id: "", fund_id: "" });
+  const [f, setF] = useState<any>({ name: "", target_amount: "", target_date: "", link: "account", account_id: "", fund_id: "", allocated_amount: "" });
   const save = () => {
-    const body: any = { name: f.name, target_amount: f.target_amount, target_date: f.target_date || null };
+    const body: any = { name: f.name, target_amount: f.target_amount, target_date: f.target_date || null, allocated_amount: f.allocated_amount || null };
     if (f.link === "account") body.account_id = f.account_id || null;
     else body.fund_id = f.fund_id || null;
     run(() => api("/goals", { method: "POST", body }));
@@ -155,6 +161,9 @@ function AddGoal({ run }: { run: (fn: () => Promise<any>) => void }) {
           </Field>
         )}
       </div>
+      <Field label="Part of that money for this goal (optional)" hint="Leave empty to share whatever isn't allocated to other goals.">
+        <Input aria-label="Goal allocation" inputMode="decimal" value={f.allocated_amount} onChange={(e) => setF({ ...f, allocated_amount: e.target.value })} />
+      </Field>
       <Button className="mt-2" disabled={!f.name || !f.target_amount} onClick={save}>Create goal</Button>
       <p className="mt-1 text-xs text-muted">A goal only tracks money that's already yours — it never moves money or changes your net worth.</p>
     </Card>

@@ -82,7 +82,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <Link href="/" className="mb-6 px-3 text-2xl">
           <Logo />
         </Link>
-        <nav className="flex flex-1 flex-col gap-0.5">
+        <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
           {NAV.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}

@@ -216,6 +216,7 @@ def create_goal(
     target_date: date | None = None,
     fund_id: uuid.UUID | None = None,
     account_id: uuid.UUID | None = None,
+    allocated_amount: Decimal | None = None,
 ) -> SavingsGoal:
     from finsight.accounts.models import FinancialAccount
     from finsight.ledger.models import Fund
@@ -234,8 +235,17 @@ def create_goal(
         a = db.get(FinancialAccount, account_id)
         if a is None or not a.is_liquid:
             raise Unprocessable("account_invalid", "Choose a bank, cash or eWallet account.")
+    if allocated_amount is not None and allocated_amount <= ZERO:
+        raise Unprocessable(
+            "allocation_invalid", "An allocation is above RM0 (or leave it empty to share what's left)."
+        )
     g = SavingsGoal(
-        name=name.strip(), target_amount=target_amount, target_date=target_date, fund_id=fund_id, account_id=account_id
+        name=name.strip(),
+        target_amount=target_amount,
+        target_date=target_date,
+        fund_id=fund_id,
+        account_id=account_id,
+        allocated_amount=allocated_amount,
     )
     db.add(g)
     db.flush()
@@ -259,14 +269,78 @@ def _moved_in(db: Session, g: SavingsGoal, start: date, end: date) -> Decimal:
     return Decimal(db.scalar(q) or 0)
 
 
-def goal_status(db: Session, g: SavingsGoal, today: date) -> dict:
+def _funding(db: Session, g: SavingsGoal) -> dict:
+    """How much of the linked money funds THIS goal. Goals sharing one account / set-aside pot never count the same
+    ringgit twice: allocated goals get their allocation, unallocated goals share what's left equally, and the total
+    funded never exceeds what is there. Over-allocation is shown with an explicit warning (funding scaled down)."""
     from finsight.accounts.models import FinancialAccount
     from finsight.accounts.service import account_balance
     from finsight.ledger import service as ledger
 
-    current = (
-        ledger.fund_cash(db, g.fund_id) if g.fund_id else account_balance(db, db.get(FinancialAccount, g.account_id))
-    )
+    if g.fund_id:
+        available = ledger.fund_cash(db, g.fund_id)
+        sibs = list(
+            db.scalars(
+                select(SavingsGoal)
+                .where(SavingsGoal.status == "active", SavingsGoal.fund_id == g.fund_id)
+                .order_by(SavingsGoal.created_at, SavingsGoal.id)
+            )
+        )
+        source = "this set-aside money"
+    else:
+        acct = db.get(FinancialAccount, g.account_id)
+        available = account_balance(db, acct)
+        sibs = list(
+            db.scalars(
+                select(SavingsGoal)
+                .where(SavingsGoal.status == "active", SavingsGoal.account_id == g.account_id)
+                .order_by(SavingsGoal.created_at, SavingsGoal.id)
+            )
+        )
+        source = acct.nickname
+    available = max(ZERO, available)
+    if g not in sibs:
+        sibs.append(g)
+    allocated = [x for x in sibs if x.allocated_amount is not None]
+    unallocated = [x for x in sibs if x.allocated_amount is None]
+    total_alloc = sum((x.allocated_amount for x in allocated), ZERO)
+    funded: dict = {}
+    warning = None
+    if total_alloc > available:
+        left = available
+        for i, x in enumerate(allocated):
+            share = (
+                left
+                if i == len(allocated) - 1
+                else (x.allocated_amount * available / total_alloc).quantize(CENT, rounding="ROUND_DOWN")
+            )
+            funded[x.id], left = share, left - share
+        for x in unallocated:
+            funded[x.id] = ZERO
+        warning = (
+            f"Your goals on {source} allocate RM{total_alloc}, but only RM{available} is there. Each goal is "
+            "shown at its share of what's actually available."
+        )
+    else:
+        for x in allocated:
+            funded[x.id] = x.allocated_amount
+        rest = available - total_alloc
+        if unallocated:
+            each = (rest / len(unallocated)).quantize(CENT, rounding="ROUND_DOWN")
+            for i, x in enumerate(unallocated):
+                funded[x.id] = rest - each * (len(unallocated) - 1) if i == 0 else each
+    return {
+        "funded": funded[g.id],
+        "available": available,
+        "goals_sharing": len(sibs),
+        "warning": warning,
+        "total_funded": sum(funded.values(), ZERO),
+    }
+
+
+def goal_status(db: Session, g: SavingsGoal, today: date) -> dict:
+    fu = _funding(db, g)
+    current = fu["funded"]
     month_start = today.replace(day=1)
     moved = _moved_in(db, g, month_start, today)
     months_left = None
@@ -285,6 +359,10 @@ def goal_status(db: Session, g: SavingsGoal, today: date) -> dict:
         "needed_per_month": per_month,
         "moved_in_this_month": moved,
         "linked_to": "set-aside money" if g.fund_id else "savings account",
+        "allocated_amount": g.allocated_amount,
+        "available_in_source": fu["available"],
+        "goals_sharing_source": fu["goals_sharing"],
+        "warning": fu["warning"],
         "note": "Progress is money already in your own accounts. Moving it between your accounts or setting it "
         "aside doesn't change your net worth — real saving shows in your review as income minus spending.",
     }

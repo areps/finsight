@@ -407,7 +407,8 @@ def test_scenarios_are_simulations_and_disclose_limits(db, w):
     assert code(lambda: scenarios.run(db, TODAY, "win_lottery")) == "scenario_invalid"
     assert code(lambda: scenarios.run(db, TODAY, "cancel_commitments")) == "commitments_required"
     assert code(lambda: scenarios.run(db, TODAY, "extra_debt_payment", {"amount": "0"})) == "amount_invalid"
-    assert code(lambda: scenarios.run(db, TODAY, "cut_discretionary", {"pct": 0})) == "pct_invalid"
+    assert code(lambda: scenarios.run(db, TODAY, "cut_discretionary", {"pct": -5})) == "pct_invalid"
+    assert code(lambda: scenarios.run(db, TODAY, "cut_discretionary", {"pct": 150})) == "pct_invalid"
     assert code(lambda: scenarios.run(db, date(2026, 8, 1), "cut_discretionary")) == "history_insufficient"
 
 
@@ -437,3 +438,58 @@ def test_phase5b_api(db, w, client):  # noqa: F811
 
 
 from tests.test_api_security import client  # noqa: E402,F401
+
+
+@pytest.mark.req("FR-CF-13")
+def test_zero_percent_cut_is_exactly_the_baseline_and_saves_nothing(db, w):
+    tx.spend(
+        db, on=date(2026, 11, 10), amount=D(300), from_account_id=w["card"].id, category_code="5410", description="Fun"
+    )
+    db.commit()
+    before = fingerprint()
+    for today in (TODAY, date(2026, 8, 1)):  # with and without 3 months of history: 0% needs none
+        r = scenarios.run(db, today, "cut_discretionary", {"pct": 0})
+        assert r["scenario"] == r["baseline"] and r["difference_end_committed"] == D(0)
+        assert r["debt"]["estimated_cash_kept_60_days"] == D(0) and r["persisted"] is False
+    assert diff(before, fingerprint()) == []
+
+
+@pytest.mark.req("FR-SAV-01", "BR-EAR-01")
+def test_goals_sharing_one_account_never_double_count(db, w):
+    save = w["save"]
+    tx.transfer(db, on=date(2026, 11, 2), amount=D(1000), from_account_id=w["bank"].id, to_account_id=save.id)
+    db.commit()
+    nw0 = reports.position(db, TODAY)["net_worth"]["amount"]
+    a = bud.create_goal(db, name="Trip", target_amount=D(2000), account_id=save.id)
+    b = bud.create_goal(db, name="Laptop", target_amount=D(3000), account_id=save.id)
+    db.commit()
+    got = {x["name"]: x for x in bud.goals(db, TODAY)}
+    assert got["Trip"]["current"] + got["Laptop"]["current"] == D(1000)  # split, not 1,000 each
+    assert got["Trip"]["current"] == D(500) and got["Trip"]["goals_sharing_source"] == 2
+    c = bud.create_goal(db, name="Car tax", target_amount=D(300), account_id=save.id, allocated_amount=D(300))
+    db.commit()
+    got = {x["name"]: x for x in bud.goals(db, TODAY)}
+    assert got["Car tax"]["current"] == D(300) and got["Trip"]["current"] == got["Laptop"]["current"] == D(350)
+    assert sum(x["current"] for x in got.values()) == D(1000) and all(x["warning"] is None for x in got.values())
+    # over-allocation: explicit warning, funding scaled to what's there, never more than the balance
+    from finsight.budgets.models import SavingsGoal
+
+    db.get(SavingsGoal, a.id).allocated_amount = D(800)
+    db.get(SavingsGoal, b.id).allocated_amount = D(600)
+    db.commit()
+    got = {x["name"]: x for x in bud.goals(db, TODAY)}
+    assert sum(x["current"] for x in got.values()) == D(1000)
+    assert all("only RM1000" in x["warning"] for x in got.values())
+    assert got["Trip"]["current"] == D("470.58") and got["Laptop"]["current"] == D("352.94")
+    assert reports.position(db, TODAY)["net_worth"]["amount"] == nw0  # goals never inflate net worth
+    f, _, _ = funds.earmark_own(db, on=date(2026, 11, 3), account_id=w["bank"].id, amount=D(90), label="Gifts")
+    g1 = bud.create_goal(db, name="Raya", target_amount=D(500), fund_id=f.id)
+    g2 = bud.create_goal(db, name="Birthday", target_amount=D(500), fund_id=f.id)
+    db.commit()
+    assert bud.goal_status(db, g1, TODAY)["current"] + bud.goal_status(db, g2, TODAY)["current"] == D(90)
+    assert (
+        code(lambda: bud.create_goal(db, name="X", target_amount=D(5), account_id=save.id, allocated_amount=D(0)))
+        == "allocation_invalid"
+    )
+    assert reports.position(db, TODAY)["net_worth"]["amount"] == nw0
+    assert c and run_checks(db) == []

@@ -51,6 +51,7 @@ class GoalIn(In):
     target_date: dt.date | None = None
     fund_id: uuid.UUID | None = None
     account_id: uuid.UUID | None = None
+    allocated_amount: Money | None = Field(None, gt=Decimal("0"))
 
 
 @router.post("/goals", status_code=201)

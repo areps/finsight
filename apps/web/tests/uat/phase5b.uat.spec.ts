@@ -40,8 +40,8 @@ test("UAT-P5B-01 · a shared coffee counts only your share in the budget", async
   await api("PUT", "/budgets", { category_code: "5120", amount: "40.00" });
   await page.goto("/budgets");
   await page.waitForLoadState("networkidle");
-  const coffee = page.locator("div").filter({ has: page.getByRole("heading", { name: "Coffee & beverages", exact: true }) }).last();
-  await expect(coffee.getByText(/RM12\.00 of RM40\.00/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Coffee & beverages", exact: true })).toBeVisible();
+  await expect(page.getByText(/RM12\.00 of RM40\.00/)).toBeVisible(); // your share only, not the RM60 total
 });
 
 test("UAT-P5B-02 · savings goal on a savings account; goal note explains net worth is unchanged", async () => {
