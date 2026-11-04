@@ -59,7 +59,7 @@ def minimum_only(card_id: uuid.UUID, db: DB):
     return service.minimum_only(db, get_account(db, card_id), today())
 
 
-@router.get("/health")
+@router.get("/health-metrics")
 def health(db: DB):
     return service.snapshot_health(db, today())
 

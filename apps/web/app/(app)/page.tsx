@@ -17,7 +17,7 @@ export default function Dashboard() {
   const cards = useApi<any[]>("/cards");
   const funds = useApi<any[]>("/funds");
   const payday = useApi<any>("/forecast/until-payday");
-  const health = useApi<any>("/health");
+  const health = useApi<any>("/health-metrics");
 
   const p = pos.data;
   const r = period.data;
@@ -80,7 +80,7 @@ export default function Dashboard() {
           </div>
         </Card>
       )}
-      {health.data && (
+      {health.data?.metrics && (
         <Card className="mt-3" title="Health">
           <div className="grid grid-cols-2 gap-x-6 text-sm lg:grid-cols-3">
             <Row label="Liquid net position" value={<Money value={health.data.metrics.liquid_net_position} />} />

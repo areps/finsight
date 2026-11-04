@@ -406,7 +406,7 @@ def test_forecast_input_validation_and_api(db, w, client):  # noqa: F811
         "/forecast",
         "/forecast/until-payday",
         "/forecast/debt-service",
-        "/health",
+        "/health-metrics",
         "/income/salary-dashboard",
         f"/forecast/minimum-only/{w['card'].id}",
     ):
