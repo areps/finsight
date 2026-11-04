@@ -47,37 +47,90 @@ def next_statement_date(db: Session, card: FinancialAccount, after: date) -> dat
     return d if d > after else _add_months(after, 1, profile.statement_day)
 
 
+def _issuer_code(db: Session, card: FinancialAccount) -> str | None:
+    from finsight.accounts.models import Institution
+
+    inst = db.get(Institution, card.institution_id) if card.institution_id else None
+    return inst.code if inst else None
+
+
+def _arrears(db: Session, card: FinancialAccount, today: date) -> tuple[Decimal, str | None]:
+    """Unpaid minimum of the latest statement whose due date has passed — an actual figure, never assumed."""
+    latest = db.scalar(
+        select(CardCycle).where(CardCycle.card_account_id == card.id).order_by(CardCycle.statement_date.desc()).limit(1)
+    )
+    if latest is None or latest.due_date >= today:
+        return ZERO, None
+    remaining = cards.cycle_status(db, latest, today)["remaining_minimum_due"]
+    return remaining, latest.statement_date.isoformat() if remaining > ZERO else None
+
+
 def estimate_minimum(db: Session, card: FinancialAccount, today: date, statement_date: date | None = None) -> dict:
-    rule = card_rule(db, "card.min_repayment", today)
+    """Estimate for a statement that hasn't arrived (owner decision C-34-9, 2026-11-04):
+    - rule: the card issuer's own effective-dated rule (`card.min_repayment.<ISSUER>`) when loaded; otherwise the
+      BNM baseline (PD 19 Dec 2025 para 13.1), said so explicitly — issuers may require more;
+    - 5% base = outstanding − unbilled plan principal − the instalments added below (counted once, BR-CC-09);
+    - + the instalments the next statement bills (EPP/IPP/BT, ABC);
+    - + arrears: the last statement's unpaid minimum once its due date has passed (an actual figure);
+    - + over-limit amount and a minimum floor ONLY when the issuer rule says so (never invented);
+    - capped at the outstanding balance. The printed statement minimum always replaces it."""
+    issuer = _issuer_code(db, card)
+    irule = card_rule(db, f"card.min_repayment.{issuer}", today) if issuer else None
+    rule = irule or card_rule(db, "card.min_repayment", today)
     if rule is None:
         return {
             "available": False,
             "label": "Estimate",
-            "reason": "The BNM minimum-repayment rule isn't loaded for this date, so no estimate is shown.",
+            "reason": "The minimum-repayment rule isn't loaded for this date, so no estimate is shown.",
         }
-    pct = Decimal(rule.value["pct_of_outstanding"])
+    v = rule.value
+    pct = Decimal(v["pct_of_outstanding"])
     outstanding = max(ZERO, -ledger.balance(db, card.ledger_account_id, today))
     unbilled = plans.unbilled_principal(db, card.id, plans.STATUTORY_KINDS)
-    base = max(ZERO, outstanding - unbilled)
-    pct_amount = (base * pct / 100).quantize(CENT, rounding=ROUND_CEILING)
     by = statement_date or _add_months(today, 1, today.day)
     items = plans.next_instalments(db, card.id, by, plans.STATUTORY_KINDS)
     epp_btp = sum((i["amount"] for i in items if i["kind"] in ("epp", "ipp", "bt")), ZERO)
     abc = sum((i["amount"] for i in items if i["kind"] == "abc"), ZERO)
-    amount = ZERO if outstanding == ZERO else min(outstanding, pct_amount + epp_btp + abc)
+    arrears, arrears_from = _arrears(db, card, today)
+    profile = db.get(CreditCardProfile, card.id)
+    limit = profile.credit_limit if profile else None
+    over_limit = max(ZERO, outstanding - limit) if limit else ZERO
+    adds_over_limit = bool(irule and v.get("adds_over_limit"))
+    floor = Decimal(v["floor"]) if irule and v.get("floor") is not None else None
+    # what is added in full is taken out of the 5% base, so nothing is counted twice
+    base = max(ZERO, outstanding - unbilled - arrears - (over_limit if adds_over_limit else ZERO))
+    pct_amount = (base * pct / 100).quantize(CENT, rounding=ROUND_CEILING)
+    raw = pct_amount + epp_btp + abc + arrears + (over_limit if adds_over_limit else ZERO)
+    floored = floor is not None and raw < floor
+    amount = ZERO if outstanding == ZERO else min(outstanding, max(raw, floor) if floor is not None else raw)
+    issuer_note = (
+        f"Your issuer's own rule ({rule.code}) is used."
+        if irule
+        else "Your card issuer's own minimum-payment terms aren't loaded, so this uses BNM's baseline rule. "
+        "Your issuer may require more (for example a minimum floor, or the amount over your limit)."
+    )
     return {
         "available": True,
         "label": "Estimate",
         "amount": amount,
         "statement_date": statement_date.isoformat() if statement_date else None,
+        "basis": "issuer" if irule else "bnm_baseline",
         "components": {
             "outstanding": outstanding,
             "unbilled_plan_principal_excluded": unbilled,
+            "arrears_excluded_from_base": arrears,
+            "over_limit_excluded_from_base": over_limit if adds_over_limit else ZERO,
             "base_for_percentage": base,
             "percentage": pct,
             "percentage_amount": pct_amount,
             "epp_btp_instalments": epp_btp,
             "abc_instalment": abc,
+            "arrears": arrears,
+            "arrears_from_statement": arrears_from,
+            "over_limit_amount": over_limit,
+            "over_limit_included": adds_over_limit,
+            "issuer_floor": floor,
+            "floor_applied": floored,
             "capped_at_outstanding": amount == outstanding and outstanding > ZERO,
         },
         "instalments_included": items,
@@ -87,6 +140,8 @@ def estimate_minimum(db: Session, card: FinancialAccount, today: date, statement
             "source_url": rule.source_url,
             "reviewed_on": rule.reviewed_on.isoformat(),
         },
+        "issuer": issuer,
+        "issuer_note": issuer_note,
         "note": ESTIMATE_NOTE,
     }
 
@@ -102,7 +157,8 @@ def snapshot_estimate(db: Session, card: FinancialAccount, today: date) -> CardM
             CardMinimumEstimate.card_account_id == card.id, CardMinimumEstimate.statement_date == sd
         )
     )
-    comps = {k: str(v) for k, v in est["components"].items() if not isinstance(v, bool)}
+    comps = {k: str(v) for k, v in est["components"].items() if v is not None and not isinstance(v, bool)}
+    comps["basis"], comps["rule_code"] = est["basis"], est["rule"]["code"]  # the source used, kept with it
     if row is None:
         row = CardMinimumEstimate(
             card_account_id=card.id,

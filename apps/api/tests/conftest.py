@@ -27,6 +27,9 @@ os.environ.update(
         "FINSIGHT_AI_ENABLED": "false",
     }
 )
+
+import finsight.models  # noqa: E402,F401  every table registered, even when one test file runs alone
+
 API_DIR = Path(__file__).resolve().parents[1]
 
 
