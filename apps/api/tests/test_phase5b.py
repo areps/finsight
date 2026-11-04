@@ -481,6 +481,9 @@ def test_goals_sharing_one_account_never_double_count(db, w):
     assert sum(x["current"] for x in got.values()) == D(1000)
     assert all("only RM1000" in x["warning"] for x in got.values())
     assert got["Trip"]["current"] == D("470.58") and got["Laptop"]["current"] == D("352.94")
+    # Car tax asked RM300: pro-rata 176.470… → it takes the remaining sen so the total is exactly RM1,000.00
+    assert got["Car tax"]["current"] == D("176.48")
+    assert got["Trip"]["current"] + got["Laptop"]["current"] + got["Car tax"]["current"] == D("1000.00")
     assert reports.position(db, TODAY)["net_worth"]["amount"] == nw0  # goals never inflate net worth
     f, _, _ = funds.earmark_own(db, on=date(2026, 11, 3), account_id=w["bank"].id, amount=D(90), label="Gifts")
     g1 = bud.create_goal(db, name="Raya", target_amount=D(500), fund_id=f.id)
@@ -493,3 +496,24 @@ def test_goals_sharing_one_account_never_double_count(db, w):
     )
     assert reports.position(db, TODAY)["net_worth"]["amount"] == nw0
     assert c and run_checks(db) == []
+
+
+@pytest.mark.req("FR-SAV-01", "BR-EAR-01", "FR-PASS-08")
+def test_account_goal_and_set_aside_goal_never_share_the_same_cash(db, w):
+    """Bank RM5,000 of which RM1,000 is set aside for a holiday: a goal on the set-aside money sees RM1,000, a goal
+    on the bank account sees only the free RM4,000 — together exactly RM5,000, never RM6,000."""
+    bank = w["bank"]
+    f, _, _ = funds.earmark_own(db, on=date(2026, 11, 2), account_id=bank.id, amount=D(1000), label="Holiday")
+    nw0 = reports.position(db, TODAY)["net_worth"]["amount"]
+    hol = bud.create_goal(db, name="Holiday", target_amount=D(2000), fund_id=f.id)
+    emer = bud.create_goal(db, name="Emergency", target_amount=D(10000), account_id=bank.id)
+    db.commit()
+    h, e = bud.goal_status(db, hol, TODAY), bud.goal_status(db, emer, TODAY)
+    assert h["current"] == D(1000) and e["current"] == D(4000)
+    assert h["current"] + e["current"] == D(5000)  # the account's real balance, counted once
+    funds.receive_unknown(db, on=date(2026, 11, 3), amount=D(300), to_account_id=bank.id, from_name=None, note=None)
+    db.commit()
+    assert bud.goal_status(db, emer, TODAY)["current"] == D(4000)  # unresolved money isn't goal money either
+    nw = reports.position(db, TODAY)["net_worth"]
+    assert nw["provisional"] and nw["range"][0] == nw0  # unresolved money: provisional, lower bound excludes it
+    assert run_checks(db) == []

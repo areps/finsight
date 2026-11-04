@@ -289,7 +289,19 @@ def _funding(db: Session, g: SavingsGoal) -> dict:
         source = "this set-aside money"
     else:
         acct = db.get(FinancialAccount, g.account_id)
-        available = account_balance(db, acct)
+        from finsight.ledger.models import Posting
+
+        # only the account's free money: anything set aside, held for others or of unresolved ownership in this
+        # account is fund-tagged and belongs to its own fund (and any goal on it), so it's never counted twice
+        tagged = Decimal(
+            db.scalar(
+                select(func.coalesce(func.sum(Posting.amount), 0)).where(
+                    Posting.ledger_account_id == acct.ledger_account_id, Posting.fund_id.is_not(None)
+                )
+            )
+            or 0
+        )
+        available = account_balance(db, acct) - tagged
         sibs = list(
             db.scalars(
                 select(SavingsGoal)
