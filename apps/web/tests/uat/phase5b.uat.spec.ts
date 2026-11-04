@@ -68,7 +68,7 @@ test("UAT-P5B-03 · an over-budget alert appears once and can be dismissed", asy
 test("UAT-P5B-04 · review says when records are incomplete", async () => {
   await page.goto("/reviews");
   await page.waitForLoadState("networkidle");
-  await expect(page.getByText(/Complete records|Incomplete records/)).toBeVisible();
+  await expect(page.getByText(/^(Complete records|Incomplete records)$/).first()).toBeVisible();
   await expect(page.getByText("Actual (from your records)")).toBeVisible();
 });
 
