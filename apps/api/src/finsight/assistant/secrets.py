@@ -24,3 +24,12 @@ def scrub(text: str) -> tuple[str, list[str]]:
         if n and what not in found:
             found.append(what)
     return text, found
+
+
+def scrub_identifiers(text: str) -> str:
+    """For data (transaction descriptions, document text): remove card / account numbers, API keys and hashes, but keep
+    ordinary words — a merchant called "Secret Recipe" or "TAC Motors" is not a password."""
+    for pat, repl, what in _RULES:
+        if what != "a password / PIN / code":
+            text = pat.sub(repl, text)
+    return text

@@ -15,6 +15,7 @@ from finsight.core.errors import Conflict
 class ToolCall:
     name: str
     input: dict
+    id: str | None = None
 
 
 @dataclass
@@ -24,6 +25,7 @@ class Reply:
     tokens_in: int = 0
     tokens_out: int = 0
     model: str | None = None
+    raw: list = field(default_factory=list)  # assistant content blocks, echoed back in a tool loop
 
 
 class ChatProvider(Protocol):
@@ -52,8 +54,15 @@ class ClaudeChatProvider:
                 "ai_unavailable", "Claude couldn't be reached just now. Nothing was saved; try again."
             ) from e
         text = " ".join(b.text for b in r.content if b.type == "text").strip()
-        calls = [ToolCall(b.name, dict(b.input)) for b in r.content if b.type == "tool_use"]
-        return Reply(text, calls, r.usage.input_tokens, r.usage.output_tokens, self.model)
+        calls = [ToolCall(b.name, dict(b.input), getattr(b, "id", None)) for b in r.content if b.type == "tool_use"]
+        raw = [
+            {"type": "text", "text": b.text}
+            if b.type == "text"
+            else {"type": "tool_use", "id": getattr(b, "id", None), "name": b.name, "input": dict(b.input)}
+            for b in r.content
+            if b.type in ("text", "tool_use")
+        ]
+        return Reply(text, calls, r.usage.input_tokens, r.usage.output_tokens, self.model, raw)
 
 
 class ScriptedProvider:
@@ -80,6 +89,44 @@ class ScriptedProvider:
         return Reply("Could you tell me a bit more?", [], 60, 20, "scripted")
 
 
+class AskScriptedProvider:
+    """Deterministic multi-step stand-in for Ask (tests / UAT): `script[phrase]` is a list of steps; each step is a
+    list of tool calls. The step taken = how many tool-result rounds have happened since the owner's message."""
+
+    name = "scripted-ask"
+
+    def __init__(self, script: dict[str, list[list[dict]]] | None = None):
+        self.script = script or {}
+        self.calls: list[dict] = []
+
+    def respond(self, system: str, messages: list[dict], tools: list[dict]) -> Reply:
+        self.calls.append(
+            {
+                "system": system,
+                "messages": json.loads(json.dumps(messages, default=str)),
+                "tools": [t["name"] for t in tools],
+            }
+        )
+        last_owner = next(m for m in reversed(messages) if m["role"] == "user" and isinstance(m["content"], str))
+        rounds = sum(
+            1 for m in messages[messages.index(last_owner) :] if m["role"] == "user" and isinstance(m["content"], list)
+        )
+        for phrase, steps in self.script.items():
+            if phrase.lower() in last_owner["content"].lower():
+                step = steps[min(rounds, len(steps) - 1)]
+                calls = [ToolCall(c["name"], c["input"], f"tu_{rounds}_{i}") for i, c in enumerate(step)]
+                raw = [{"type": "tool_use", "id": c.id, "name": c.name, "input": c.input} for c in calls]
+                return Reply("", calls, 100, 50, "scripted", raw)
+        return Reply(
+            "I can't tell what you need — could you rephrase?",
+            [],
+            40,
+            10,
+            "scripted",
+            [{"type": "text", "text": "I can't tell what you need — could you rephrase?"}],
+        )
+
+
 _test_provider: ChatProvider | None = None
 
 
@@ -104,7 +151,41 @@ def _uat_script() -> dict[str, list[dict]]:
     )
 
 
-def get_provider(db: Session) -> ChatProvider:
+def _uat_ask_script() -> dict[str, list[list[dict]]]:
+    """UAT only: an offline multi-step Ask script (fixed phrases → tool calls → structured answer)."""
+    return {
+        "uat ask balance": [
+            [{"name": "get_position", "input": {}}],
+            [
+                {
+                    "name": "answer",
+                    "input": {
+                        "facts": [
+                            {"text": "Your spendable cash comes from Finsight's records.", "ref": "get_position"}
+                        ],
+                        "interpretation": "This is your recorded position; nothing was changed.",
+                    },
+                }
+            ],
+        ],
+        "uat ask document": [
+            [{"name": "read_document", "input": {"ref": "d1", "part": "summary"}}],
+            [
+                {
+                    "name": "answer",
+                    "input": {
+                        "document_findings": [
+                            {"text": "The attached statement was read on this machine.", "doc_ref": "d1"}
+                        ],
+                        "interpretation": "From your document — not verified by Finsight.",
+                    },
+                }
+            ],
+        ],
+    }
+
+
+def get_provider(db: Session, kind: str = "setup") -> ChatProvider:
     """The ONLY way to obtain a chat client. Refuses when AI is off or the monthly cap is used up."""
     from finsight.core.config import get_settings
     from finsight.imports.ai import ai_allowed, usage_this_month
@@ -118,5 +199,5 @@ def get_provider(db: Session) -> ChatProvider:
         return _test_provider
     s = get_settings()
     if s.ai_fake_provider:
-        return ScriptedProvider(_uat_script())
+        return AskScriptedProvider(_uat_ask_script()) if kind == "ask" else ScriptedProvider(_uat_script())
     return ClaudeChatProvider(s.anthropic_api_key, s.ai_chat_model)

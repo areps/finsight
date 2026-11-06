@@ -64,8 +64,10 @@ def _audit(db: Session, kind: str, **detail) -> None:
 
 
 # ================================================================== sessions & messages
-def new_session(db: Session) -> ChatSession:
-    s = ChatSession()
+def new_session(db: Session, mode: str = "setup") -> ChatSession:
+    if mode not in ("setup", "ask"):
+        raise Unprocessable("mode_invalid", "A conversation is for setup or for asking.")
+    s = ChatSession(mode=mode)
     db.add(s)
     db.flush()
     return s
@@ -79,7 +81,13 @@ def get_session(db: Session, sid: uuid.UUID) -> ChatSession:
 
 
 def delete_session(db: Session, sid: uuid.UUID) -> None:
-    """Deletes messages and drafts. Confirmation audit rows (and what they created) stay."""
+    """Deletes messages, drafts, the share log and analysis-only attachments (their local files too). Confirmation
+    audit rows, what they created, and attachments imported into Finsight's records stay."""
+    from finsight.assistant.models import ChatAttachment
+    from finsight.imports import files
+
+    for a in db.scalars(select(ChatAttachment).where(ChatAttachment.session_id == sid)):
+        files.delete(a.storage_key)
     db.delete(get_session(db, sid))
     _audit(db, "assistant_session_deleted", session_id=sid)
     db.flush()
@@ -654,7 +662,7 @@ def session_out(db: Session, s: ChatSession) -> dict:
 
 def sessions(db: Session) -> list[dict]:
     return [
-        {"id": str(s.id), "title": s.title, "created_at": s.created_at.isoformat()}
+        {"id": str(s.id), "title": s.title, "mode": s.mode, "created_at": s.created_at.isoformat()}
         for s in db.scalars(select(ChatSession).order_by(ChatSession.created_at.desc()))
     ]
 
