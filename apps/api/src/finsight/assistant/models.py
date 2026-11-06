@@ -38,6 +38,7 @@ class ChatAttachment(IdMixin, Base):
     owner imports it into Finsight's permanent document records."""
 
     __tablename__ = "chat_attachment"
+    __table_args__ = (UniqueConstraint("session_id", "ref", name="uq_chat_attachment_ref"),)
     session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("chat_session.id", ondelete="CASCADE"), index=True)
     ref: Mapped[str] = mapped_column(String(8))  # short label Claude uses: d1, d2…
     name: Mapped[str] = mapped_column(Text)

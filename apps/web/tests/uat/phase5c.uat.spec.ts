@@ -51,8 +51,10 @@ test("UAT-P5C-02 · after allowing balances the answer separates Finsight facts 
   await page.getByRole("button", { name: "Ask" }).click();
   await expect(page.getByText("From your records (Finsight)").last()).toBeVisible();
   await expect(page.getByText("Claude's interpretation").last()).toBeVisible();
-  await page.getByText("What was shared with Claude for this answer").last().click();
-  await expect(page.getByText("records: get_position").last()).toBeVisible();
+  const shared = page.locator("details").last();
+  await shared.locator("summary").click();
+  await expect(shared).toHaveAttribute("open", "");
+  await expect(shared.getByText("records: get_position")).toBeVisible();
 });
 
 test("UAT-P5C-03 · an attached CSV is read locally; its findings are labelled not verified", async () => {
