@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Design | `docs/design/phase-5c/README.md`. G1 approved with changes by the owner on 2026-11-06: openpyxl yes; consent per conversation and per document, revocable, renewed when the scope grows; descriptions only on consent, identifiers removed; attachments analysis-only and deleted with the conversation unless imported. |
-| Commit | `6d68bda` (feature), migration 0601 |
-| Verification | VERIFY_LINE |
+| Commit | `6d68bda` (feature) + fixes `5f851de`, `41df3cb`, `5fbac0d`; migration 0601 |
+| Verification | `make verify` on `5fbac0d`: **all checks passed**. 320 backend tests (Hypothesis at 100); UAT **55/55** (incl. UAT-P5C-01..03); money modules **95%** (gate ≥95%, `assistant/` included); all backend 90%. Evidence: `docs/qa/evidence/phase-5c/`. |
 | Gates | G2 requested. 5a/5b/5c G3 not recorded. |
 
 ## What was built
@@ -69,9 +69,15 @@
 | API, auth | `test_ask_api_requires_session_and_runs_end_to_end` |
 | Browser | UAT-P5C-01..03 (offline scripted provider on the local UAT stack) |
 
-## Defect found during the build (fixed)
+## Defects found during the build (fixed)
 
-**The secret filter removed merchant names.** Words like "secret", "pin" and "tac" made it drop the next word, so "Secret Recipe" became "Secret [removed]". Data now uses an identifier-only filter; your typed messages keep the full one.
+1. **The secret filter removed merchant names.** Words like "secret", "pin" and "tac" made it drop the next word, so "Secret Recipe" became "Secret [removed]". Data now uses an identifier-only filter; your typed messages keep the full one.
+2. **Stale data after switching a view (app-wide).** When the Spending month, Reviews period or Forecast mode changed, an older request could finish last and overwrite the screen with the previous selection's figures. Now only the latest request updates the screen (`lib/api.ts`). Found because UAT-P3-02 failed twice under load.
+3. **Model / migration drift.** The attachment ref unique constraint wasn't declared on the model; the migration check caught it.
+
+**Verify runs that failed for reasons outside the code:**
+- `pnpm audit` couldn't reach npm while the internet was down. Re-run once online: pass.
+- Machine load average reached 18 during one run.
 
 ## Limits (honest)
 
