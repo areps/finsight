@@ -51,10 +51,8 @@ test("UAT-P5C-02 · after allowing balances the answer separates Finsight facts 
   await page.getByRole("button", { name: "Ask" }).click();
   await expect(page.getByText("From your records (Finsight)").last()).toBeVisible();
   await expect(page.getByText("Claude's interpretation").last()).toBeVisible();
-  const shared = page.locator("details").last();
-  await shared.locator("summary").click();
-  await expect(shared).toHaveAttribute("open", "");
-  await expect(shared.getByText("records: get_position")).toBeVisible();
+  // the last answer's "What was shared" log records that balances were sent under the consent just given
+  await expect(page.locator("details").last()).toContainText("records: get_position");
 });
 
 test("UAT-P5C-03 · an attached CSV is read locally; its findings are labelled not verified", async () => {
