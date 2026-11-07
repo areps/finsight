@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export type Problem = { code: string; detail: string; status: number; errors?: { field: string; message: string }[]; retry_after?: number };
 
@@ -72,16 +72,20 @@ export function useApi<T = any>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(!!path);
+  const latest = useRef(0);
   const reload = useCallback(async () => {
     if (!path) return;
+    const mine = ++latest.current; // only the most recent request may update the screen
     setLoading(true);
     try {
-      setData(await api<T>(path));
+      const out = await api<T>(path);
+      if (mine !== latest.current) return; // a newer request (e.g. another month) superseded this one
+      setData(out);
       setError(null);
     } catch (e) {
-      setError(e as ApiError);
+      if (mine === latest.current) setError(e as ApiError);
     } finally {
-      setLoading(false);
+      if (mine === latest.current) setLoading(false);
     }
   }, [path]);
   useEffect(() => {

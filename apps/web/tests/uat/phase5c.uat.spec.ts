@@ -44,7 +44,7 @@ test("UAT-P5C-01 · without permission Claude gets no figures and asks for them"
 });
 
 test("UAT-P5C-02 · after allowing balances the answer separates Finsight facts from Claude's interpretation", async () => {
-  await page.getByLabel("Balances, net worth and spendable cash").check();
+  await page.getByLabel("Balances, net worth and spendable cash").click();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Shared", { exact: true })).toBeVisible();
   await page.getByLabel("Question").fill("uat ask balance again");
@@ -62,7 +62,9 @@ test("UAT-P5C-03 · an attached CSV is read locally; its findings are labelled n
     buffer: Buffer.from("Date,Description,Debit,Credit,Balance\n01/10/2026,Opening,,,1000.00\n02/10/2026,SYNTH CAFE,12.50,,987.50\n"),
   });
   await expect(page.getByText("d1 · uat-statement.csv")).toBeVisible();
-  await page.getByLabel("Let Claude read its figures / rows").check();
+  const figures = page.getByLabel("Let Claude read its figures / rows");
+  await figures.click(); // the tick is set once the server has recorded the consent
+  await expect(figures).toBeChecked();
   await page.getByLabel("Question").fill("uat ask document");
   await page.getByRole("button", { name: "Ask" }).click();
   await expect(page.getByText("From your documents — not verified").last()).toBeVisible();
