@@ -124,7 +124,9 @@ def test_without_consent_no_figures_are_sent_and_permission_is_requested(db, ai,
             [T("get_position")],
             [
                 answer(
-                    facts=[{"text": "Your spendable cash is RM5,000.00.", "ref": "get_position"}],
+                    facts=[
+                        {"text": "Your spendable cash is RM5,000.00.", "ref": "get_position", "field": "spendable_cash"}
+                    ],
                     interpretation="You have money available.",
                 )
             ],
@@ -183,8 +185,8 @@ def test_a_figure_not_in_the_cited_source_is_never_shown_as_a_fact(db, ai, bank)
             [
                 answer(
                     facts=[
-                        {"text": "Spendable RM5,000.00", "ref": "get_position"},
-                        {"text": "So you have RM9,999.99 in total", "ref": "get_position"},
+                        {"text": "Spendable RM5,000.00", "ref": "get_position", "field": "spendable_cash"},
+                        {"text": "So you have RM9,999.99 in total", "ref": "get_position", "field": "spendable_cash"},
                         {"text": "And RM100.00 somewhere", "ref": "made_up"},
                     ],
                     estimates=[{"text": "Next month RM1.00", "ref": "get_forecast"}],
@@ -201,7 +203,144 @@ def test_a_figure_not_in_the_cited_source_is_never_shown_as_a_fact(db, ai, bank)
         "And RM100.00 somewhere",
         "Next month RM1.00",
     }
+    assert a["facts"][0]["field"] == "spendable_cash"
     assert ask.figures("RM1,234.50 and 99.10 and 7 apples") == [D("1234.50").normalize(), D("99.10").normalize()]
+
+
+# ------------------------------------------------------------------ owner G2 condition 2: record + field attribution
+@pytest.mark.req("FR-AI-02", "FR-AI-03", "FR-AI-06")
+def test_a_fact_is_tied_to_its_own_record_and_field_not_any_matching_amount(db, ai, bank):
+    """Two RM12.00 transactions that are different financial events (coffee vs parking). Citing the coffee row's
+    amount for a parking sentence is rejected, the correct row is kept, and an un-sourced derived total is never a
+    fact — derived figures must come from Finsight's own services (e.g. get_spending)."""
+    from finsight.transactions import service as tx
+
+    for cat, d in (("5120", 3), ("5340", 4)):
+        tx.spend(
+            db, on=date(2026, 10, d), amount=D(12), from_account_id=bank.id, category_code=cat, description="Kiosk"
+        )
+    db.commit()
+    sess = session(db)
+    ask.set_records_consent(db, sess.id, ["transactions", "position"], descriptions=False)
+    ai.script = {"parking": [[T("get_transactions", month="2026-10")], [answer(interpretation="...")]]}
+    ask.ask(db, sess.id, "what did parking cost me?")
+    rows = ask._fact(db, db.get(type(sess), sess.id), "get_transactions", {"month": "2026-10"})["transactions"]
+    coffee = next(i for i, r in enumerate(rows) if r["category"] == "Coffee & beverages")
+    parking = next(i for i, r in enumerate(rows) if r["category"] == "Parking")
+    assert rows[coffee]["amount"] == rows[parking]["amount"] == "12.00"  # same amount, different events
+    ai.script = {
+        "parking cost": [
+            [T("get_transactions", month="2026-10")],
+            [
+                answer(
+                    facts=[
+                        {
+                            "text": "Parking cost RM12.00",
+                            "ref": "get_transactions",
+                            "field": f"transactions.{coffee}.amount",
+                        },  # right amount, wrong record
+                        {
+                            "text": "Parking cost RM12.00 on 4 Oct",
+                            "ref": "get_transactions",
+                            "field": f"transactions.{parking}.amount",
+                        },  # right record
+                        {
+                            "text": "Parking and coffee together were RM24.00",
+                            "ref": "get_transactions",
+                            "fields": [f"transactions.{coffee}.amount", f"transactions.{parking}.amount"],
+                        },  # Claude's sum
+                        {"text": "Coffee was RM12.00", "ref": "get_transactions"},  # no field cited
+                        {"text": "Coffee was RM12.00", "ref": "get_transactions", "field": "transactions.99.amount"},
+                    ],
+                    interpretation="...",
+                )
+            ],
+        ]
+    }
+    a = ask.ask(db, sess.id, "parking cost in October?").answer
+    assert [(f["text"], f["field"]) for f in a["facts"]] == [
+        ("Parking cost RM12.00 on 4 Oct", f"transactions.{parking}.amount")
+    ]
+    assert [x["why"] for x in a["not_checked"]] == [
+        "the sentence describes a different record than the cited one",
+        "the figure isn't the value of the cited field",
+        "no source field cited for the figure",
+        "the cited field doesn't exist",
+    ]
+    # a sentence without figures needs no field; a figure must equal the field's value, not another field's
+    p = {"spendable_cash": "5000.00", "net_worth": "12.00"}
+    assert ask._attribution_problem({"text": "You are fine."}, p) is None
+    assert ask._attribution_problem({"text": "Net worth RM12.00", "field": "spendable_cash"}, p) is not None
+    assert ask._attribution_problem({"text": "Net worth RM12.00", "field": "net_worth"}, p) is None
+
+
+# ------------------------------------------------------------------ owner G2 condition 1: what actually goes out
+def _outbound(call: dict) -> str:
+    return str(call["system"]) + str(call["messages"])
+
+
+@pytest.mark.req("FR-AI-04", "NFR-AI-04")
+def test_after_revocation_earlier_figures_are_not_resent_through_history(db, ai, bank):
+    """The full provider input (system + every message) is inspected. After records consent is revoked, the earlier
+    answer that quoted RM5,000.00 is withheld from the history; the owner's own words still go."""
+    sess = session(db)
+    ask.set_records_consent(db, sess.id, ["position"], descriptions=False)
+    ai.script = {
+        "spendable": [
+            [T("get_position")],
+            [
+                answer(
+                    facts=[{"text": "Spendable RM5,000.00", "ref": "get_position", "field": "spendable_cash"}],
+                    interpretation="You have RM5,000.00 spendable.",
+                )
+            ],
+        ],
+        "follow": [[answer(interpretation="ok")]],
+    }
+    ask.ask(db, sess.id, "What's my spendable cash?")
+    ask.ask(db, sess.id, "follow up while shared")
+    assert "5,000.00" in _outbound(ai.calls[-1])  # still consented: the earlier answer is context
+    ask.revoke_records_consent(db, sess.id)
+    db.commit()
+    ask.ask(db, sess.id, "follow up after revoking")
+    out = _outbound(ai.calls[-1])
+    assert "5,000" not in out and "5000" not in out and ask.WITHHELD in out
+    assert "What's my spendable cash?" in out  # the owner's own message is not a disclosure of records
+    # granting again restores it (consent is what decides, not a one-way delete)
+    ask.set_records_consent(db, sess.id, ["position"], descriptions=False)
+    ask.ask(db, sess.id, "follow up after re-granting")
+    assert "5,000.00" in _outbound(ai.calls[-1])
+
+
+@pytest.mark.req("FR-AI-04", "NFR-AI-04", "FR-AI-01")
+def test_after_document_consent_is_withdrawn_its_content_is_not_resent(db, ai, bank):
+    sess = session(db)
+    pdf = text_pdf(["PERSONAL FINANCING OFFER", "Monthly instalment RM777.77", "Tenure 60 months"])
+    a = ask.attach(db, sess.id, data=pdf, filename="Offer-Ahmad.pdf")
+    db.commit()
+    assert "Offer-Ahmad" not in _outbound({"system": ask._context(db, db.get(type(sess), sess.id)), "messages": []})
+    ask.set_attachment_consent(db, a.id, figures=True, content=True)
+    db.commit()
+    ai.script = {
+        "offer": [
+            [T("read_document", ref="d1", part="text")],
+            [
+                answer(
+                    document_findings=[{"text": "Instalment RM777.77", "doc_ref": "d1", "location": "p1"}],
+                    interpretation="The offer's instalment is RM777.77 over 60 months.",
+                )
+            ],
+        ],
+        "next": [[answer(interpretation="ok")]],
+    }
+    ask.ask(db, sess.id, "explain the offer")
+    assert "777.77" in _outbound(ai.calls[-1])
+    ask.set_attachment_consent(db, a.id, figures=False, content=False)
+    db.commit()
+    ask.ask(db, sess.id, "next question")
+    out = _outbound(ai.calls[-1])
+    assert "777.77" not in out and "Offer-Ahmad" not in out and "PERSONAL FINANCING" not in out
+    assert ask.WITHHELD in out
 
 
 # ------------------------------------------------------------------ attachments: analysis, consent, findings
