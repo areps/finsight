@@ -31,7 +31,30 @@ check:         ## read-only ledger invariant audit on the dev database
 up:            ## full stack in Docker (web, api, db)
 	docker compose up -d --build
 
-.PHONY: db migrate password api web test verify check up
+# ---- RC1: everyday use (private, localhost only; data persists in Docker volumes)
+start:         ## start Finsight (builds on first run / after an update) → http://localhost:3000
+	@colima status >/dev/null 2>&1 || colima start
+	FINSIGHT_VERSION=$$(cat VERSION) docker compose up -d --build
+	@echo "Waiting for Finsight…"; until curl -sf -o /dev/null http://127.0.0.1:$${FINSIGHT_API_PORT:-8000}/api/v1/health; do sleep 2; done
+	@curl -s http://127.0.0.1:$${FINSIGHT_API_PORT:-8000}/api/v1/health; echo; echo "Open http://localhost:$${FINSIGHT_WEB_PORT:-3000}"
+
+stop:          ## stop Finsight (keeps all data)
+	docker compose stop
+
+status:        ## what is running, and its health
+	docker compose ps
+	@curl -s http://127.0.0.1:$${FINSIGHT_API_PORT:-8000}/api/v1/health || echo "API not reachable"; echo
+
+logs:          ## follow the app logs (Ctrl-C to stop following)
+	docker compose logs -f --tail=100 api worker web
+
+backup:        ## back up database + documents to data/backups/ and prove the backup restores
+	scripts/backup.sh
+
+restore:       ## restore FILE=data/backups/<name>.dump into your live database (asks first, backs up first)
+	scripts/restore.sh "$(FILE)"
+
+.PHONY: db migrate password api web test verify check up start stop status logs backup restore live-ai-check
 
 samples-inspect: ## real samples: structure dump for parser authoring (redacted; local only)
 	cd $(API) && PYTHONPATH=src .venv/bin/finsight samples inspect
@@ -47,3 +70,6 @@ worker:        ## run the document-extraction worker (needed for uploads when no
 
 dev-prepare:   ## back up, migrate and seed YOUR dev database (asks first; never resets data)
 	scripts/dev-prepare.sh
+
+live-ai-check: ## RC1: controlled live AI test (synthetic data, disposable database finsight_livecheck)
+	scripts/live-ai-check.sh

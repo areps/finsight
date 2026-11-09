@@ -59,7 +59,13 @@ def create_app(check_credential: bool = True) -> FastAPI:
         db = session_factory()()
         try:
             db.execute(text("select 1"))
-            return {"status": "ok", "db": "ok"}
+            from importlib.metadata import PackageNotFoundError, version
+
+            try:
+                v = version("finsight-api")
+            except PackageNotFoundError:
+                v = "dev"
+            return {"status": "ok", "db": "ok", "version": v}
         finally:
             db.close()
 

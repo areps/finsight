@@ -1,9 +1,11 @@
-# Finsight local stack (dev / UAT). Deployment is owner-managed and out of scope.
+# Finsight RC1 stack: private, localhost-only (every port binds 127.0.0.1). Data lives in the db-data and
+# uploads volumes and survives restarts, rebuilds and `make stop`. Never `docker compose down -v` (deletes data).
 name: finsight
 
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: finsight
       POSTGRES_USER: finsight_owner
@@ -20,25 +22,37 @@ services:
 
   api:
     build: ./apps/api
+    image: finsight-api:${FINSIGHT_VERSION:-dev}
+    restart: unless-stopped
     env_file: .env
     environment:
+      FINSIGHT_PUBLIC_BASE_URL: ${FINSIGHT_PUBLIC_BASE_URL:-http://localhost:3000}
       FINSIGHT_DATABASE_URL: postgresql+psycopg://finsight_app:${FINSIGHT_DB_APP_PASSWORD:-finsight_app_dev}@db:5432/finsight
       FINSIGHT_MIGRATION_DATABASE_URL: postgresql+psycopg://finsight_owner:${FINSIGHT_DB_OWNER_PASSWORD:-finsight_owner_dev}@db:5432/finsight
     depends_on:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${FINSIGHT_API_PORT:-8000}:8000"
     volumes:
       - uploads:/data/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
 
   worker:  # Phase 2: document extraction, one job at a time (OCR is sequential)
-    build: ./apps/api
+    image: finsight-api:${FINSIGHT_VERSION:-dev}
+    restart: unless-stopped
     env_file: .env
     environment:
+      FINSIGHT_PUBLIC_BASE_URL: ${FINSIGHT_PUBLIC_BASE_URL:-http://localhost:3000}
       FINSIGHT_DATABASE_URL: postgresql+psycopg://finsight_app:${FINSIGHT_DB_APP_PASSWORD:-finsight_app_dev}@db:5432/finsight
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     command: ["finsight", "worker"]
     volumes:
       - uploads:/data/uploads
@@ -47,12 +61,15 @@ services:
 
   web:
     build: ./apps/web
+    image: finsight-web:${FINSIGHT_VERSION:-dev}
+    restart: unless-stopped
     environment:
       FINSIGHT_API_INTERNAL_URL: http://api:8000
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${FINSIGHT_WEB_PORT:-3000}:3000"
 
 volumes:
   db-data:
