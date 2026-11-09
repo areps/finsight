@@ -216,3 +216,17 @@ def test_pdf_pages_are_sent_as_images_with_local_text_and_errors_are_handled(mon
     with pytest.raises(AppError) as e:
         imports_ai.ClaudeProvider("refuse").extract_statement(pdf, "application/pdf")
     assert e.value.code == "ai_request_refused"
+
+
+@pytest.mark.req("CR-010", "FR-IMP-04c")
+def test_the_string_null_means_unknown_and_nothing_is_filled_in():
+    raw = {
+        "statement_type": "bank",
+        "issue_date": "null",
+        "currency": "NULL",
+        "lines": [],
+        "printed": {"row_count": "none"},
+    }
+    st = imports_ai.ExtractedStatement.model_validate(imports_ai._drop_null_strings(raw))
+    assert st.issue_date is None and st.currency == "MYR" and st.printed.row_count is None
+    assert imports_ai._drop_null_strings({"description": "NULL HOTEL"}) == {"description": "NULL HOTEL"}

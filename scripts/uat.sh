@@ -6,7 +6,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API="$ROOT/apps/api"; WEB="$ROOT/apps/web"
 LOG="$ROOT/.uat-logs"; mkdir -p "$LOG"
 export UAT_PASSWORD="${UAT_PASSWORD:-uat-password-12345}"
-UDB="${FINSIGHT_UAT_DB:-finsight_uat}"; AP="${UAT_API_PORT:-8001}"; WP="${UAT_WEB_PORT:-3001}"  # per-worktree overrides
+UDB="${FINSIGHT_UAT_DB:-finsight_uat}"
+case "$UDB" in finsight_*uat*) ;; *) echo "Refusing: UAT drops '$UDB'; its name must look like finsight_*uat*."; exit 1 ;; esac
+ AP="${UAT_API_PORT:-8001}"; WP="${UAT_WEB_PORT:-3001}"  # per-worktree overrides
 
 colima status >/dev/null 2>&1 || colima start
 docker compose -f "$ROOT/docker-compose.yml" up -d db >/dev/null

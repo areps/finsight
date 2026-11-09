@@ -1,0 +1,13 @@
+Finsight live AI check — 2026-11-09 13:22 +08 — commit 073cd1c
+Endpoint: https://rootsys.cloud  chat model: glm-5.3  document model: glm-5.3
+Database: finsight_livecheck (disposable). Data: synthetic only.
+============================= test session starts ==============================
+platform darwin -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/arifafeef/dev/finsight/apps/api
+configfile: pyproject.toml
+plugins: cov-7.1.0, hypothesis-6.170.14, platformdirs-4.14.2, anyio-4.15.1
+collected 6 items
+
+tests/live/test_live_ai.py ......                                        [100%]
+
+======================== 6 passed in 107.98s (0:01:47) =========================

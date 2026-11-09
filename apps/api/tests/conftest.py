@@ -12,6 +12,9 @@ import pytest
 HOST = os.environ.get("FINSIGHT_TEST_DB_HOST", "127.0.0.1")
 PORT = os.environ.get("FINSIGHT_TEST_DB_PORT", "5433")
 TEST_DB = os.environ.get("FINSIGHT_TEST_DB", "finsight_test")  # per-worktree name lets suites run in parallel
+# RC1 data safety: the suite DROPs this database. Only a clearly disposable name is accepted — never the owner's.
+if not __import__("re").fullmatch(r"finsight_[a-z0-9_]*(test|livecheck)[a-z0-9_]*", TEST_DB):
+    raise SystemExit(f"Refusing to run tests against database '{TEST_DB}': name must look like finsight_*test*.")
 OWNER = f"postgresql+psycopg://finsight_owner:finsight_owner_dev@{HOST}:{PORT}/{TEST_DB}"
 APP = f"postgresql+psycopg://finsight_app:finsight_app_dev@{HOST}:{PORT}/{TEST_DB}"
 

@@ -523,7 +523,7 @@ class StubProvider:
     def __init__(self, result: dict):
         self.result, self.calls = result, 0
 
-    def extract_statement(self, data, mime, local_text=None):
+    def extract_statement(self, data, mime, local_text=None, feedback=None):
         self.local_text = local_text
         self.calls += 1
         return self.result, {"in": 1000, "out": 200}

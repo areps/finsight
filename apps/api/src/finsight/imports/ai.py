@@ -26,8 +26,40 @@ PROMPT = (
     "Extract this Malaysian bank, credit card or eWallet statement into the record_statement tool. "
     "Copy figures exactly as printed. Amounts are positive with a debit/credit direction. Use null for anything "
     "not printed; never estimate, total or infer values. Include every transaction row with its page number. "
-    "Report the account number's last 4 digits only. Put printed summary totals in `printed`."
+    "Report the account number's last 4 digits only. Put printed summary totals in `printed`. "
+    "Follow the tool schema exactly: every transaction row is an object (txn_date, description, amount, direction, "
+    "running_balance, page), dates are YYYY-MM-DD, amounts are plain numbers without commas, and no extra fields."
 )
+
+
+def _drop_null_strings(x):
+    """Some models write the STRING "null" for "not printed". That is the model saying 'unknown', so the field is
+    dropped (→ None / its default). Nothing is ever filled in or guessed."""
+    if isinstance(x, dict):
+        return {
+            k: _drop_null_strings(v)
+            for k, v in x.items()
+            if not (isinstance(v, str) and v.strip().lower() in ("null", "none", ""))
+        }
+    if isinstance(x, list):
+        return [_drop_null_strings(v) for v in x]
+    return x
+
+
+def _inline(schema: dict) -> dict:
+    """The tool schema with every $ref expanded: many non-Claude models ignore $defs and flatten nested rows."""
+    defs = schema.get("$defs", {})
+
+    def walk(x):
+        if isinstance(x, dict):
+            if "$ref" in x:
+                return walk(defs[x["$ref"].split("/")[-1]])
+            return {k: walk(v) for k, v in x.items() if k != "$defs"}
+        if isinstance(x, list):
+            return [walk(v) for v in x]
+        return x
+
+    return walk(schema)
 
 
 LOCAL_TEXT_NOTE = (
@@ -42,8 +74,8 @@ class ExtractionProvider(Protocol):
     name: str
 
     def extract_statement(
-        self, data: bytes, mime: str, local_text: list[str] | None = None
-    ) -> tuple[dict, dict]: ...  # (tool input, usage)
+        self, data: bytes, mime: str, local_text: list[str] | None = None, feedback: str | None = None
+    ) -> tuple[dict, dict]: ...  # (tool input, usage); `feedback` only on the retry
 
 
 def page_images(data: bytes, mime: str) -> list[tuple[str, bytes]]:
@@ -76,7 +108,9 @@ class ClaudeProvider:
 
         self.client, self.model = ai_provider.client(timeout=180, max_retries=0), model
 
-    def extract_statement(self, data: bytes, mime: str, local_text: list[str] | None = None) -> tuple[dict, dict]:
+    def extract_statement(
+        self, data: bytes, mime: str, local_text: list[str] | None = None, feedback: str | None = None
+    ) -> tuple[dict, dict]:
         import anthropic
 
         content: list[dict] = []
@@ -91,6 +125,8 @@ class ClaudeProvider:
             if local_text is not None and n <= len(local_text):
                 content.append({"type": "text", "text": f"<local_text page={n}>\n{local_text[n - 1]}\n</local_text>"})
         content.append({"type": "text", "text": PROMPT + (" " + LOCAL_TEXT_NOTE if local_text is not None else "")})
+        if feedback:  # second attempt: the schema errors of the first (field paths only — no values are invented)
+            content.append({"type": "text", "text": "Your previous output did not match the schema: " + feedback})
         try:
             msg = self.client.messages.create(
                 model=self.model,
@@ -99,7 +135,7 @@ class ClaudeProvider:
                     {
                         "name": "record_statement",
                         "description": "Record the extracted statement.",
-                        "input_schema": ExtractedStatement.model_json_schema(),
+                        "input_schema": _inline(ExtractedStatement.model_json_schema()),
                     }
                 ],
                 tool_choice={"type": "tool", "name": "record_statement"},
@@ -257,17 +293,24 @@ def process(db: Session, doc: Document, job: ImportJob) -> None:
         parsed, local_tier = extract.parsed_doc(doc.mime, data)
         local = [p.text() for p in parsed.pages]
         doc.notes = {**(doc.notes or {}), "local_text_tier": local_tier}
-    st = None
+    st, feedback = None, None
     for _attempt in range(2):  # invalid structured output → one retry, then manual (AT-23/24)
-        raw, usage = provider.extract_statement(data, doc.mime, local)
+        raw, usage = (
+            provider.extract_statement(data, doc.mime, local, feedback)
+            if feedback
+            else provider.extract_statement(data, doc.mime, local)
+        )
         doc.ai_calls += 1
         job.ai_tokens_in = (job.ai_tokens_in or 0) + usage.get("in", 0)
         job.ai_tokens_out = (job.ai_tokens_out or 0) + usage.get("out", 0)
         try:
-            st = ExtractedStatement.model_validate(raw)
+            st = ExtractedStatement.model_validate(_drop_null_strings(raw))
             break
         except ValidationError as e:
             doc.notes = {**(doc.notes or {}), "ai_invalid_output": str(e)[:500]}
+            feedback = "; ".join(
+                f"{'.'.join(map(str, err['loc']))}: {err['msg']}" for err in e.errors()[:15]
+            )  # paths + messages only, never the extracted values
     doc.tier = "T3"
     if st is None:
         doc.status = "needs_manual"

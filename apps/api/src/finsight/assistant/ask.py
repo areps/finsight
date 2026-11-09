@@ -725,7 +725,12 @@ def _checked_facts(items: list[dict], sources: dict) -> tuple[list[dict], list[d
     ok, moved = [], []
     for it in items or []:
         src = sources.get(str(it.get("ref")))
-        why = "no valid source cited" if src is None else _attribution_problem(it, src)
+        if src is None:
+            why = "no valid source cited"
+        elif isinstance(src, dict) and (src.get("not_shared") or src.get("error")):
+            why = "that source wasn't shared or returned no data"  # never labelled "From your records"
+        else:
+            why = _attribution_problem(it, src)
         if why:
             moved.append({**it, "why": why})
         else:
@@ -827,17 +832,20 @@ def ask(db: Session, sid: uuid.UUID, text: str) -> ChatMessage:
                 text="I removed " + ", ".join(removed) + " from your message before saving or sending it.",
             )
         )
-    history = [
-        {
-            "role": "user" if m.role == "owner" else "assistant",
-            "content": m.text if m.role == "owner" or _still_permitted(db, s, m) else WITHHELD,
-        }
-        for m in db.scalars(
-            select(ChatMessage)
-            .where(ChatMessage.session_id == s.id, ChatMessage.role.in_(("owner", "assistant")))
-            .order_by(ChatMessage.created_at, ChatMessage.id)
-        )
-    ][-20:]
+    # An answer can repeat figures from any EARLIER answer without calling a tool (found in the RC1 live test), so
+    # once one disclosure is withdrawn, that answer and every later one are withheld — not only the one that logged it.
+    history, tainted = [], False
+    for m in db.scalars(
+        select(ChatMessage)
+        .where(ChatMessage.session_id == s.id, ChatMessage.role.in_(("owner", "assistant")))
+        .order_by(ChatMessage.created_at, ChatMessage.id)
+    ):
+        if m.role == "owner":
+            history.append({"role": "user", "content": m.text})
+            continue
+        tainted = tainted or not _still_permitted(db, s, m)
+        history.append({"role": "assistant", "content": WITHHELD if tainted else m.text})
+    history = history[-20:]
     tools, sources, tin, tout, final, model = tool_definitions(), {}, 0, 0, None, None
     messages = list(history)
     reply_msg = ChatMessage(session_id=s.id, role="assistant", text="")

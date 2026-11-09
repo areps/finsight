@@ -11,6 +11,17 @@ export PYTHONPATH="$API/src" FINSIGHT_HYPOTHESIS_EXAMPLES="${FINSIGHT_HYPOTHESIS
 MONEY="src/finsight/ledger/*,src/finsight/transactions/*,src/finsight/funds/*,src/finsight/income/*,src/finsight/loans/*,src/finsight/cards/*,src/finsight/reports/*,src/finsight/commitments/*,src/finsight/spending/*,src/finsight/relationships/*,src/finsight/discovery/*,src/finsight/bnpl/*,src/finsight/instalments/*,src/finsight/debtcal/*,src/finsight/assistant/*,src/finsight/forecast/*,src/finsight/budgets/*"
 declare -a RESULTS; FAIL=0
 
+# RC1: one verification at a time (overlapping runs share the test databases and starve the machine)
+LOCK="$ROOT/.verify.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  OTHER="$(cat "$LOCK/pid" 2>/dev/null || true)"
+  if [ -n "$OTHER" ] && kill -0 "$OTHER" 2>/dev/null; then echo "Another verification is running (pid $OTHER). Not starting a second one."; exit 3; fi
+  rm -rf "$LOCK"; mkdir "$LOCK"   # stale lock from a killed run
+fi
+echo $$ > "$LOCK/pid"; trap 'rm -rf "$LOCK"' EXIT
+# RC1 data safety: the suite drops/downgrades this database — only a disposable name is allowed
+case "${FINSIGHT_TEST_DB:-finsight_test}" in finsight_*test*) ;; *) echo "Refusing: FINSIGHT_TEST_DB must look like finsight_*test*."; exit 1 ;; esac
+
 step() {  # step <name> <evidence-file> <command...>
   local name="$1" file="$2"; shift 2
   printf '%-34s' "$name"

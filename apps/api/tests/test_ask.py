@@ -312,6 +312,30 @@ def test_after_revocation_earlier_figures_are_not_resent_through_history(db, ai,
     assert "5,000.00" in _outbound(ai.calls[-1])
 
 
+@pytest.mark.req("FR-AI-04", "NFR-AI-04")
+def test_a_later_answer_that_repeats_earlier_figures_is_withheld_too(db, ai, bank):
+    """RC1 live finding: a follow-up answer repeated RM5,000.00 from history without calling a tool, so it had no
+    share log of its own. After revocation it must be withheld as well. A refused source is never a 'fact'."""
+    sess = session(db)
+    ask.set_records_consent(db, sess.id, ["position"], descriptions=False)
+    ai.script = {
+        "spendable": [[T("get_position")], [answer(interpretation="You have RM5,000.00.")]],
+        "repeat": [[answer(interpretation="As I said, RM5,000.00 is spendable.")]],  # no tool call this turn
+        "after": [[answer(interpretation="ok")]],
+    }
+    ask.ask(db, sess.id, "spendable?")
+    ask.ask(db, sess.id, "repeat it")
+    ask.revoke_records_consent(db, sess.id)
+    db.commit()
+    ask.ask(db, sess.id, "after revoking")
+    out = _outbound(ai.calls[-1])
+    assert "5,000" not in out and out.count(ask.WITHHELD) == 2
+    # a "fact" that cites a source which wasn't shared is moved to Not checked
+    ai.script = {"refused": [[T("get_debts")], [answer(facts=[{"text": "Debts weren't shared.", "ref": "get_debts"}])]]}
+    a = ask.ask(db, sess.id, "refused source").answer
+    assert a["facts"] == [] and a["not_checked"][0]["why"] == "that source wasn't shared or returned no data"
+
+
 @pytest.mark.req("FR-AI-04", "NFR-AI-04", "FR-AI-01")
 def test_after_document_consent_is_withdrawn_its_content_is_not_resent(db, ai, bank):
     sess = session(db)
