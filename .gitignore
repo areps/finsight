@@ -38,3 +38,6 @@ docs/qa/uat-report/
 apps/web/test-results/
 .run-logs/
 .verify.lock/
+
+# local Claude Code settings
+.claude/
