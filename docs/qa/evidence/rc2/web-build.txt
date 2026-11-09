@@ -1,0 +1,57 @@
+
+> finsight-web@1.0.0-rc.2 build /Users/arifafeef/dev/finsight/apps/web
+> next build
+
+   ▲ Next.js 15.5.28
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 7.4s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/28) ...
+   Generating static pages (7/28) 
+   Generating static pages (14/28) 
+   Generating static pages (21/28) 
+ ✓ Generating static pages (28/28)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    7.48 kB         115 kB
+├ ○ /_not-found                            999 B         104 kB
+├ ○ /accounts                            2.64 kB         115 kB
+├ ƒ /accounts/[id]                       4.72 kB         113 kB
+├ ○ /ask                                 5.77 kB         118 kB
+├ ○ /assistant                           3.76 kB         116 kB
+├ ○ /bnpl                                4.07 kB         111 kB
+├ ○ /budgets                             4.64 kB         112 kB
+├ ○ /cards                               5.73 kB         113 kB
+├ ○ /cash-flow                           6.67 kB         110 kB
+├ ○ /commitments                         6.46 kB         113 kB
+├ ○ /debt-calendar                       6.85 kB         110 kB
+├ ○ /forecast                             116 kB         228 kB
+├ ○ /imports                             3.97 kB         116 kB
+├ ƒ /imports/[id]                        9.22 kB         121 kB
+├ ƒ /imports/payslips/[id]                5.8 kB         114 kB
+├ ○ /income                              6.75 kB         114 kB
+├ ○ /instalments                         4.75 kB         112 kB
+├ ○ /loans                               6.26 kB         113 kB
+├ ○ /login                               11.8 kB         115 kB
+├ ○ /reimbursements                       4.5 kB         112 kB
+├ ○ /reviews                             6.58 kB         109 kB
+├ ○ /set-aside                           4.82 kB         112 kB
+├ ○ /settings                            8.75 kB         112 kB
+├ ○ /setup                                  4 kB         116 kB
+├ ○ /spending                            6.67 kB         110 kB
+├ ○ /transactions                        2.79 kB         115 kB
+├ ○ /transactions/new                    4.86 kB         117 kB
+└ ○ /unmatched                           5.15 kB         113 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/61-5475814e434b4d1b.js        46.7 kB
+  ├ chunks/bc6d8c37-6e792a0983729aea.js  54.2 kB
+  └ other shared chunks (total)          1.94 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
