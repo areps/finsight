@@ -98,6 +98,12 @@ Maybank (savings + AMEX/Mastercard) first, then UOB, Alliance, CIMB, RHB, TNG eW
 - Currency MYR; locale en-MY.
 - Small, tested milestones. No mock data or placeholder calculations presented as done.
 
+## Code management (GitHub, owner 2026-11-09)
+- Repo: **private** `github.com/areps/finsight` (`origin`). GitHub is the source of truth for code changes.
+- Never commit directly to `main` (protected: no force push, no deletion). Every change: branch (`feat/…`, `fix/…`, `docs/…`, `chore/…`) → push → PR (template `.github/pull_request_template.md`: requirement IDs + local verify evidence) → **the owner merges** (squash; branch auto-deleted). Pull `main` after merge.
+- Still **no CI/CD**: no GitHub Actions or remote runners. Verification stays local (`make verify`), evidence committed in the PR.
+- Release tags (`v1.0.0-rcN`) are pushed with `git push origin --tags`. Never push `.env`, `data/`, backups or real documents; run `scripts/check-secrets.sh` before pushing.
+
 ## Status
 - **G0 approved 2026-10-31** (SRS v0.5, SDLC v0.4, domain v0.3, AQ-01..06 accepted; OI-07/OI-14 non-blocking).
 - **Phase 1 G1 design package rev 1.1** in `docs/design/phase-1/README.md` (+ `docs/architecture.md`, `docs/accounting-model.md` v1.1, `docs/design/commitments.md`, `docs/adr/`, `docs/qa/phase-1-test-plan.md`). **G1 APPROVED 2026-10-31** (CR-001..008 approved). **Phase 1 implemented.** G2 **conditionally approved** 2026-11-01 (Option A): code review, property tests, session/cookie tests, local evidence and RM500 reconciliation done — `docs/qa/phase-1-test-report.md` rev 2, `docs/qa/phase-1-code-review.md`, evidence `docs/qa/evidence/phase-1/`. **W-01 temporary waiver**: money-module coverage 94%, must reach ≥95% before Phase 2 G2 exit. G3: automated UAT passed; **owner accepted 2026-11-02** after hands-on testing. Phase 1 W-01 coverage now 97% (met).
