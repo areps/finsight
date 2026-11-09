@@ -759,3 +759,45 @@ def test_plain_text_reply_and_runaway_loops_end_safely(db, ai, bank):
     a = ask.attach(db, sess.id, data=locked, filename="locked.pdf", password="synthetic-pdf-pw")
     assert a.encrypted and a.analysis["kind"] == "statement"  # read locally with the password, which isn't kept
     assert ask._page_png(a, 1) is None  # protected PDFs: text only, never a stored decrypted page image
+
+
+# ------------------------------------------------------------------ combined AI page (owner 2026-11-09)
+@pytest.mark.req("CR-009", "FR-AI-06", "FR-AI-04")
+def test_one_conversation_can_answer_and_draft_but_only_the_owner_saves(db, ai, bank):
+    """Assistant + Ask combined: drafting tools are offered in Ask; a draft is shown under the answer that made it
+    (also when made in the same reply as the answer); nothing is saved until the owner confirms; drafting shares
+    only names/kinds/last 4 (no balances); a draft is not a disclosure of records."""
+    from finsight.accounts.models import FinancialAccount
+
+    sess = session(db)
+    wallet = {
+        "ref": "a1",
+        "why": "add my wallet",
+        "kind": "cash",
+        "nickname": "Wallet",
+        "opening_balance": "25.00",
+        "opening_date": "2026-10-01",
+    }
+    card = {"ref": "a2", "why": "and my card", "kind": "credit_card", "nickname": "AMEX", "last4": "1005"}
+    ai.script = {
+        "add my wallet": [[T("propose_account", **wallet)], [answer(interpretation="Drafted — confirm it below.")]],
+        "and my card": [[T("propose_account", **card), answer(interpretation="Drafted the card too.")]],
+    }
+    m1 = ask.ask(db, sess.id, "add my wallet with RM25")
+    m2 = ask.ask(db, sess.id, "and my card please")
+    db.commit()
+    req = ai.calls[0]
+    assert {"propose_account", "propose_transaction", "answer"} <= set(req["tools"]) and req["tools"][-1] == "answer"
+    assert '"nickname": "Maybank"' in req["system"] and "5000" not in _outbound(req)  # names only, no balances
+    props = list(db.scalars(select(ChatProposal).where(ChatProposal.session_id == sess.id)))
+    assert {(p.message_id, p.status) for p in props} == {(m1.id, "draft"), (m2.id, "draft")}
+    assert db.scalar(select(func.count()).select_from(FinancialAccount)) == 1  # only the fixture bank: nothing saved
+    assert [x.kind for x in db.scalars(select(ChatShareLog).where(ChatShareLog.session_id == sess.id))] == []
+    out = ask.ask_out(db, db.get(type(sess), sess.id))
+    shown = {d["payload"]["nickname"]: d for m in out["messages"] for d in m["drafts"]}
+    assert set(shown) == {"Wallet", "AMEX"} and shown["Wallet"]["preview"]["ready"] is True
+    assert out["confirm_all_available"] >= 1
+    chat.confirm(db, uuid.UUID(shown["Wallet"]["id"]))
+    db.commit()
+    assert db.scalar(select(FinancialAccount).where(FinancialAccount.nickname == "Wallet")) is not None
+    assert run_checks(db) == []

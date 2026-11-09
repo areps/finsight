@@ -39,8 +39,8 @@ test("UAT-P5C-01 · without permission Claude gets no figures and asks for them"
   await page.waitForLoadState("networkidle");
   await expect(page.getByText("Nothing shared")).toBeVisible();
   await page.getByLabel("Question").fill("uat ask balance");
-  await page.getByRole("button", { name: "Ask" }).click();
-  await expect(page.getByText("Claude asked for:", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("The AI asked for:", { exact: false })).toBeVisible();
 });
 
 test("UAT-P5C-02 · after allowing balances the answer separates Finsight facts from Claude's interpretation", async () => {
@@ -48,9 +48,9 @@ test("UAT-P5C-02 · after allowing balances the answer separates Finsight facts 
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Shared", { exact: true })).toBeVisible();
   await page.getByLabel("Question").fill("uat ask balance again");
-  await page.getByRole("button", { name: "Ask" }).click();
+  await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("From your records (Finsight)").last()).toBeVisible();
-  await expect(page.getByText("Claude's interpretation").last()).toBeVisible();
+  await expect(page.getByText("AI interpretation").last()).toBeVisible();
   // the last answer's "What was shared" log records that balances were sent under the consent just given
   await expect(page.locator("details").last()).toContainText("records: get_position");
 });
@@ -62,11 +62,28 @@ test("UAT-P5C-03 · an attached CSV is read locally; its findings are labelled n
     buffer: Buffer.from("Date,Description,Debit,Credit,Balance\n01/10/2026,Opening,,,1000.00\n02/10/2026,SYNTH CAFE,12.50,,987.50\n"),
   });
   await expect(page.getByText("d1 · uat-statement.csv")).toBeVisible();
-  const figures = page.getByLabel("Let Claude read its figures / rows");
+  const figures = page.getByLabel("Let the AI read its figures / rows");
   await figures.click(); // the tick is set once the server has recorded the consent
   await expect(figures).toBeChecked();
   await page.getByLabel("Question").fill("uat ask document");
-  await page.getByRole("button", { name: "Ask" }).click();
+  await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("From your documents — not verified").last()).toBeVisible();
+  await api("PATCH", "/settings", { ai_enabled: false });
+});
+
+test("UAT-P5C-04 · one AI page: a draft made in the conversation is saved only when confirmed", async () => {
+  await api("PATCH", "/settings", { ai_enabled: true });
+  await page.goto("/ask");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("link", { name: "AI assistant" })).toBeVisible(); // one AI entry in the sidebar
+  await page.getByLabel("Question").fill("uat ask add wallet");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("New account · a1")).toBeVisible();
+  await expect(page.getByText("Draft — not saved").last()).toBeVisible();
+  await expect(page.getByText("UAT Ask Wallet").first()).toBeVisible();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByText("Saved through the normal Finsight rules.").last()).toBeVisible();
+  await page.goto("/accounts");
+  await expect(page.getByText("UAT Ask Wallet").first()).toBeVisible();
   await api("PATCH", "/settings", { ai_enabled: false });
 });

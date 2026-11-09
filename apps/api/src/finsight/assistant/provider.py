@@ -156,6 +156,22 @@ def _uat_script() -> dict[str, list[dict]]:
 def _uat_ask_script() -> dict[str, list[list[dict]]]:
     """UAT only: an offline multi-step Ask script (fixed phrases → tool calls → structured answer)."""
     return {
+        "uat ask add wallet": [  # combined AI page: a draft made in Ask, confirmed by the owner in the same place
+            [
+                {
+                    "name": "propose_account",
+                    "input": {
+                        "ref": "a1",
+                        "why": "uat ask add wallet",
+                        "kind": "cash",
+                        "nickname": "UAT Ask Wallet",
+                        "opening_balance": "25.00",
+                        "opening_date": "2026-10-01",
+                    },
+                }
+            ],
+            [{"name": "answer", "input": {"interpretation": "I drafted the wallet — confirm it below to save it."}}],
+        ],
         "uat ask balance": [
             [{"name": "get_position", "input": {}}],
             [

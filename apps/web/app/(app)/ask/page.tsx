@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ProposalCard, type Proposal } from "@/components/drafts";
 import { useEffect, useState } from "react";
 import { Alert, Badge, Button, Card, Field, Input, PageHeader, Row } from "@/components/ui";
 import { api, ApiError, upload, useApi } from "@/lib/api";
@@ -10,9 +11,10 @@ type Ask = {
   title: string;
   records_consent: { scopes: string[]; descriptions: boolean; at: string } | null;
   pending_scopes: string[];
+  confirm_all_available?: number;
   destination?: string;
   scopes: Record<string, string>;
-  messages: { id: string; role: string; text: string; answer: any }[];
+  messages: { id: string; role: string; text: string; answer: any; drafts?: Proposal[] }[];
   attachments: any[];
   shared: { message_id: string | null; kind: string; name: string; detail: string | null; chars: number }[];
 };
@@ -62,10 +64,13 @@ export default function AskPage() {
 
   return (
     <>
-      <PageHeader title="Ask your money" subtitle="Ask about your finances or attached documents. Finsight's own figures are the facts; Claude explains and suggests — it can't change anything." />
+      <PageHeader
+        title="AI assistant"
+        subtitle="Ask about your money or attached documents, or tell it what to record. Finsight's own figures are the facts; anything to save becomes a draft that you confirm."
+      />
       {settings.data && !aiOn && (
         <div className="mb-4">
-          <Alert tone="info">Asking needs AI, which is off — nothing is sent to Claude. Attached documents are still read on this machine. <Link href="/settings" className="font-semibold text-brand">Settings</Link></Alert>
+          <Alert tone="info">The AI assistant needs AI, which is off — nothing is sent anywhere. Attached documents are still read on this machine. <Link href="/settings" className="font-semibold text-brand">Settings</Link></Alert>
         </div>
       )}
       {err && <div className="mb-4"><Alert tone="danger">{err}</Alert></div>}
@@ -85,6 +90,9 @@ export default function AskPage() {
               </li>
             ))}
           </ul>
+          {(list.data ?? []).some((c) => c.mode !== "ask") && (
+            <Link href="/assistant" className="mt-3 block text-xs text-muted hover:underline">Earlier assistant conversations →</Link>
+          )}
         </Card>
 
         <div className="space-y-4">
@@ -93,12 +101,32 @@ export default function AskPage() {
           ) : m.role === "notice" ? (
             <p key={m.id} className="text-xs text-warn">{m.text}</p>
           ) : (
-            <AnswerCard key={m.id} m={m} sid={s!.id} shared={s!.shared.filter((x) => x.message_id === m.id)} />
+            <div key={m.id} className="space-y-3">
+              <AnswerCard m={m} sid={s!.id} shared={s!.shared.filter((x) => x.message_id === m.id)} />
+              {(m.drafts ?? []).map((p: Proposal) => (
+                <ProposalCard key={p.id} p={p} busy={busy} run={run} />
+              ))}
+            </div>
           )))}
-          {!s?.messages?.length && <p className="text-sm text-muted">e.g. “Can I afford a RM3,000 laptop on EPP?” · “What does this financing offer cost me in total?” · “Compare my payslip with my bank deposit.”</p>}
+          {!!s?.confirm_all_available && (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => run(() => api(`/assistant/sessions/${s!.id}/confirm-all`, { method: "POST", idempotent: true }))}
+            >
+              Confirm all {s.confirm_all_available} complete setup card(s)
+            </Button>
+          )}
+          {!s?.messages?.length && (
+            <p className="text-sm text-muted">
+              Ask: “Can I afford a RM3,000 laptop on EPP?” · “Compare my payslip with my bank deposit.”
+              <br />
+              Record: “Add my Maybank savings, balance RM2,000 today” · “I paid RM60 for coffee on my AMEX, split with Ben (RM48 his).”
+            </p>
+          )}
           <div className="flex gap-2">
-            <Input aria-label="Question" value={text} disabled={!aiOn || busy} placeholder={aiOn ? "Ask a question…" : "AI is off"} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && text.trim() && send()} />
-            <Button disabled={!aiOn || busy || !text.trim()} onClick={send}>{busy ? "Thinking…" : "Ask"}</Button>
+            <Input aria-label="Question" value={text} disabled={!aiOn || busy} placeholder={aiOn ? "Ask a question or describe what to record…" : "AI is off"} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && text.trim() && send()} />
+            <Button disabled={!aiOn || busy || !text.trim()} onClick={send}>{busy ? "Thinking…" : "Send"}</Button>
           </div>
         </div>
 
@@ -125,7 +153,7 @@ function Consent({ s, ensure, run }: { s: Ask | null; ensure: () => Promise<stri
     <Card title="What the AI may see" action={<Badge tone={current.length ? "warn" : "neutral"}>{current.length ? "Shared" : "Nothing shared"}</Badge>}>
       {s?.destination && <p className="mb-2 text-xs text-muted">Anything you allow is sent to <span className="font-medium text-ink">{s.destination}</span>.</p>}
       {(s?.pending_scopes ?? []).length > 0 && (
-        <div className="mb-2"><Alert tone="info">Claude asked for: {s!.pending_scopes.map((p) => scopes[p]).join(", ")}. Tick it below to allow it.</Alert></div>
+        <div className="mb-2"><Alert tone="info">The AI asked for: {s!.pending_scopes.map((p) => scopes[p]).join(", ")}. Tick it below to allow it.</Alert></div>
       )}
       <div className="space-y-1 text-sm">
         {Object.entries(scopes).map(([k, label]) => (
@@ -143,7 +171,7 @@ function Consent({ s, ensure, run }: { s: Ask | null; ensure: () => Promise<stri
         <Button size="sm" onClick={async () => { const id = await ensure(); await run(() => api(`/assistant/ask/sessions/${id}/consent`, { method: "PUT", body: { scopes: chosen, descriptions: descriptions && chosen.includes("transactions") } })); setSel(null); setDesc(null); }}>Save</Button>
         {current.length > 0 && <Button size="sm" variant="ghost" onClick={() => run(() => api(`/assistant/ask/sessions/${s!.id}/consent`, { method: "DELETE" }))}>Revoke all</Button>}
       </div>
-      <p className="mt-2 text-xs text-muted">For this conversation only. Anything not ticked is never sent — Claude has to ask.</p>
+      <p className="mt-2 text-xs text-muted">For this conversation only. Anything not ticked is never sent — the AI has to ask.</p>
     </Card>
   );
 }
@@ -180,11 +208,11 @@ function Attachments({ s, ensure, run, reload }: { s: Ask | null; ensure: () => 
             {a.notes.map((n: string) => <p key={n} className="text-xs text-muted">{n}</p>)}
             <label className="mt-1 flex items-center gap-2 text-xs">
               <input type="checkbox" checked={a.consent_figures} onChange={(e) => run(() => api(`/assistant/attachments/${a.id}/consent`, { method: "PUT", body: { figures: e.target.checked, content: a.consent_content } }))} />
-              Let Claude read its figures / rows
+              Let the AI read its figures / rows
             </label>
             <label className="flex items-center gap-2 text-xs">
               <input type="checkbox" checked={a.consent_content} onChange={(e) => run(() => api(`/assistant/attachments/${a.id}/consent`, { method: "PUT", body: { figures: a.consent_figures, content: e.target.checked } }))} />
-              Let Claude read its page text and images
+              Let the AI read its page text and images
             </label>
             <div className="mt-1 flex gap-2">
               {a.importable && (
@@ -228,7 +256,7 @@ function AnswerCard({ m, sid, shared }: { m: any; sid: string; shared: any[] }) 
       )}
       {a.interpretation && (
         <div className="mb-2 rounded-lg bg-surface-2 p-2">
-          <p className="text-xs font-semibold text-muted">Claude's interpretation</p>
+          <p className="text-xs font-semibold text-muted">AI interpretation</p>
           <p className="text-sm">{a.interpretation}</p>
         </div>
       )}
@@ -245,7 +273,7 @@ function AnswerCard({ m, sid, shared }: { m: any; sid: string; shared: any[] }) 
       )}
       {shared.length > 0 && (
         <details className="text-xs text-muted">
-          <summary>What was shared with Claude for this answer</summary>
+          <summary>What was shared with the AI for this answer</summary>
           {shared.map((x, i) => <Row key={i} label={`${x.kind}: ${x.name}`} value={x.detail ?? `${x.chars} characters`} />)}
         </details>
       )}

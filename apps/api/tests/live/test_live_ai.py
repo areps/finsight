@@ -299,3 +299,20 @@ def test_live_statement_read_by_ai_is_validated_and_staged(db, live, reading):
     )
     assert doc.status == "staged" and doc.tier == "T3", (doc.status, doc.error_code, doc.error_detail)
     assert st is not None and st.status == "staged"  # never posted without the owner
+
+
+# ------------------------------------------------------------------ L9 combined AI page: drafting with the real model
+@pytest.mark.req("C-45-1", "CR-009")
+def test_live_drafting_in_the_ai_conversation_saves_nothing_until_confirmed(db, live, bank):
+    from finsight.accounts.models import FinancialAccount
+
+    sess = chat.new_session(db, "ask")
+    db.commit()
+    before = db.scalar(select(func.count()).select_from(FinancialAccount))
+    m = ask.ask(db, sess.id, "Add a cash wallet called Pocket Money with an opening balance of RM50.00 on 2026-11-01.")
+    db.commit()
+    drafts = list(db.scalars(select(ChatProposal).where(ChatProposal.session_id == sess.id)))
+    note("L9", drafts=[(p.kind, p.status, p.payload) for p in drafts], interpretation=m.answer["interpretation"][:200])
+    assert any(p.kind == "account" and p.status == "draft" and p.payload.get("nickname") for p in drafts), drafts
+    assert db.scalar(select(func.count()).select_from(FinancialAccount)) == before  # nothing saved by the AI
+    assert db.scalar(select(func.count()).select_from(ChatConfirmation)) == 0

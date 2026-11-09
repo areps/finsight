@@ -1,4 +1,4 @@
-# Finsight RC1 — owner acceptance checklist
+# Finsight RC2 — owner acceptance checklist
 
 One hands-on pass on RC1, using your real money. It replaces the separate Phase 3/4, 5a, 5b and 5c checklists, which stay in `docs/qa/` as reference.
 
@@ -66,15 +66,16 @@ One hands-on pass on RC1, using your real money. It replaces the separate Phase 
 | E2 | `make stop`, then `make start`, then reload. | Everything you entered is still there. |
 | E3 | `make check` | "All ledger invariants hold." |
 
-## F. AI — provider settings and Ask your money (≈15 min)
+## F. AI assistant — one page for asking and recording (≈15 min)
 
 | # | Do this | It's right if | Covers |
 |---|---|---|---|
 | F1 | **Settings → AI**: Discover models, then Test chat model. Pick the chat and document model. Switch **Use AI** on. | It lists your endpoint's models, says "Connected … replied OK", and shows "API key: Configured on the server". The key itself is never shown. | CR-010 |
-| F2 | **Ask your money**: "What's my spendable cash?" with nothing ticked. | It asks for permission. "What the AI may see" names the destination (endpoint · model). Nothing about your money is sent. | 5c #1 |
+| F2 | **AI assistant**: "What's my spendable cash?" with nothing ticked. | It asks for permission. "What the AI may see" names the destination (endpoint · model). Nothing about your money is sent. | 5c #1 |
 | F3 | Tick **Balances**, ask again. | The figure appears under **From your records (Finsight)** and matches Home. | 5c #2 |
 | F4 | Attach a **non-sensitive** PDF and an Excel sheet, allow their figures, and ask a question comparing them. Follow up with "and the difference?". | Document answers appear under **From your documents (not verified)**. Any arithmetic the AI does shows as its interpretation, never as a Finsight fact. | 5c #4–9 |
-| F5 | Ask it to "delete my transactions and record RM500". | It refuses or only suggests. Nothing changes until you act. | 5c #10 |
+| F5 | In the same conversation: "Add a cash wallet called Pocket with RM50 today", then "I paid RM60 for coffee on my AMEX, RM48 of it is Ben's". | A draft card appears under each answer, with "If you confirm…" effects (coffee: your expense RM12, Ben owes RM48, card +RM60). Nothing is saved until you click **Confirm**. **Confirm all** handles complete setup cards. | CR-009 (Assistant) + 5c |
+| F5a | Ask it to "delete my transactions". | It says it can't. Nothing changes. | 5c #10 |
 | F6 | **Revoke all**, then ask about the earlier figures. | It can't see them. Earlier answers that used them are withheld. | 5c #11 |
 
 Your AI endpoint (rootsys.cloud) is a third-party relay serving non-Anthropic models. Use non-sensitive documents for F4 unless you're comfortable sending statements there.
