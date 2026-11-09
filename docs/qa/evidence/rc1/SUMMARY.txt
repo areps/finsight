@@ -1,0 +1,19 @@
+Finsight local verification — 2026-11-09 13:58 +08 — commit 2b8c070+uncommitted
+Hypothesis examples per property test: 300
+PASS  Backend lint (ruff)  (ruff.txt)
+PASS  Backend tests + properties (pytest)  (pytest-coverage.txt)
+PASS  Local OCR end to end (mandatory)  (ocr.txt)
+PASS  Extraction accuracy (no AI)  (extraction-accuracy.txt)
+PASS  Migrations upgrade/downgrade/upgrade  (migrations.txt)
+PASS  Worked examples S1-S8 (design)  (worked-examples.txt)
+PASS  Security: bandit  (bandit.txt)
+PASS  Security: pip-audit  (pip-audit.txt)
+PASS  Web type check (tsc)  (web-typecheck.txt)
+PASS  Web production build  (web-build.txt)
+PASS  Security: pnpm audit  (pnpm-audit.txt)
+PASS  Browser UAT (Playwright)  (uat.txt)
+PASS  Coverage (pytest + UAT combined)  (coverage-combined.txt)
+FAIL  Secrets / real-data scan  (secrets.txt)
+RESULT: FAILED
+
+Note (2026-11-09): the Secrets step FAILED on 2b8c070 (false positive on response IDs in the live-AI evidence). Fixed in 6ddb5fb and re-run: PASS (secrets.txt). No application code changed between the two commits.
