@@ -5,7 +5,9 @@
 | Design | `docs/design/phase-5c/README.md`. G1 approved with changes by the owner on 2026-11-06: openpyxl yes; consent per conversation and per document, revocable, renewed when the scope grows; descriptions only on consent, identifiers removed; attachments analysis-only and deleted with the conversation unless imported. |
 | Commit | `6d68bda` (feature) + fixes `5f851de`, `41df3cb`, `5fbac0d`; migration 0601 |
 | Verification | `make verify` on `5fbac0d`: **all checks passed**. 320 backend tests (Hypothesis at 100); UAT **55/55** (incl. UAT-P5C-01..03); money modules **95%** (gate ≥95%, `assistant/` included); all backend 90%. Evidence: `docs/qa/evidence/phase-5c/`. |
-| Gates | G2 requested. 5a/5b/5c G3 not recorded. |
+| Owner G2 conditions | (1) consent: outbound request carries only what is authorised; earlier answers are not resent after revocation; (2) facts tied to the cited record **and field**; (3) C-45-1 / W-P2-08 stays open. Fixed in `495756f`. |
+| Re-verification | `make verify` on `495756f` (2026-11-09): **all checks passed**. 323 backend tests; UAT **55/55**; money **95%**. Evidence: `docs/qa/evidence/phase-5c/`. |
+| Gates | **G2 conditionally closed by the owner** (approval with changes; conditions 1–2 met with tests, condition 3 open). 5a/5b/5c **G3 not recorded**. |
 
 ## What was built
 
@@ -68,6 +70,15 @@
 | Document parts, errors, password-protected PDFs, loop limits | `test_document_parts_rows_sheets_pages_and_errors`, `test_plain_text_reply_and_runaway_loops_end_safely` |
 | API, auth | `test_ask_api_requires_session_and_runs_end_to_end` |
 | Browser | UAT-P5C-01..03 (offline scripted provider on the local UAT stack) |
+
+## Owner G2 conditions → evidence
+
+| Condition | Test (`tests/test_ask.py`) | What it proves |
+|---|---|---|
+| 1. Only authorised data goes out; no resend after revocation | `test_after_revocation_earlier_figures_are_not_resent_through_history` | Inspects the **full** provider input (system + every message). After revoking, the earlier answer quoting RM5,000.00 is replaced by a "withheld" placeholder. Re-granting restores it. |
+| | `test_after_document_consent_is_withdrawn_its_content_is_not_resent` | After document consent is withdrawn, its figures (RM777.77), its text and its **file name** are absent from the next request. File names are never sent for unconsented documents. |
+| 2. Fact ↔ record + field, not any matching amount | `test_a_fact_is_tied_to_its_own_record_and_field_not_any_matching_amount` | Two RM12.00 transactions (coffee, parking). "Parking cost RM12.00" citing the coffee row is rejected. The parking row is kept. Claude's own sum RM24.00 is rejected even with both fields cited. A missing field, or a field that doesn't exist, is rejected. |
+| 3. Live AI | — | **Open** (C-45-1 / W-P2-08): every test above uses a scripted provider. |
 
 ## Defects found during the build (fixed)
 

@@ -1,8 +1,8 @@
-[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m [ 22%]
-[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m [ 45%]
-[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m [ 67%]
-[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m [ 90%]
-[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                         [100%][0m
+........................................................................ [ 22%]
+........................................................................ [ 44%]
+........................................................................ [ 66%]
+........................................................................ [ 89%]
+...................................                                      [100%]
 ================================ tests coverage ================================
 _______________ coverage: platform darwin, python 3.14.4-final-0 _______________
 
@@ -14,9 +14,9 @@ src/finsight/accounts/models.py                   54      0      0      0   100%
 src/finsight/accounts/router.py                  101     25     24      1    68%
 src/finsight/accounts/service.py                  81      1     22      0    99%
 src/finsight/assistant/__init__.py                 0      0      0      0   100%
-src/finsight/assistant/ask.py                    418     15    138     12    95%
+src/finsight/assistant/ask.py                    485     16    176     13    96%
 src/finsight/assistant/models.py                  77      0      0      0   100%
-src/finsight/assistant/provider.py                80      6     16      2    90%
+src/finsight/assistant/provider.py                80      6     16      1    91%
 src/finsight/assistant/router.py                  81      6      0      0    93%
 src/finsight/assistant/schemas.py                156      3     22      3    97%
 src/finsight/assistant/secrets.py                 14      0      8      0   100%
@@ -147,21 +147,21 @@ src/finsight/transactions/models.py               44      0      0      0   100%
 src/finsight/transactions/router.py              172     36     54     10    72%
 src/finsight/transactions/service.py             272      4    108      5    98%
 --------------------------------------------------------------------------------
-TOTAL                                          12217    994   3646    450    90%
+TOTAL                                          12284    995   3684    450    90%
 ============================= slowest 15 durations =============================
-47.15s call     tests/test_properties.py::test_lifecycles_with_reversals_keep_every_invariant
-29.50s call     tests/test_properties.py::test_random_event_streams_keep_every_invariant
-24.26s call     tests/test_phase4_properties.py::test_epp_never_double_counts_purchase_or_liability
-16.37s call     tests/test_phase3_properties.py::test_confirming_or_rejecting_matches_never_breaks_the_books
-13.39s call     tests/test_imports_properties.py::test_overlapping_imports_post_the_union_exactly_once
-9.80s call     tests/test_assistant_properties.py::test_any_confirm_discard_sequence_keeps_the_books
-9.33s call     tests/test_phase3_properties.py::test_discovery_never_posts_or_confirms
-8.18s call     tests/test_phase4_properties.py::test_bnpl_paid_by_bank_or_card_counts_purchase_once
-7.18s call     tests/test_phase4_properties.py::test_loan_principal_falls_only_by_allocated_principal
-4.46s setup    tests/test_api_security.py::test_everything_requires_session
-1.85s call     tests/test_ask.py::test_deleting_the_conversation_removes_analysis_copies_but_keeps_imports
-1.50s call     tests/test_assistant_more.py::test_claude_adapter_parses_text_and_tool_calls_and_handles_failures
-1.49s call     tests/test_imports_extraction.py::test_ocr_reads_scanned_pdf_and_photo_like_the_text_pdf
-1.46s setup    tests/test_bnpl_card_import.py::test_direct_bank_repayment_imported_from_the_bank_statement
-1.38s call     tests/test_assistant_preview.py::test_repeated_previews_change_nothing_and_post_no_journals_or_reversals
-[32m[32m[1m320 passed[0m[32m in 368.19s (0:06:08)[0m[0m
+199.24s call     tests/test_properties.py::test_lifecycles_with_reversals_keep_every_invariant
+80.97s call     tests/test_phase4_properties.py::test_epp_never_double_counts_purchase_or_liability
+71.44s call     tests/test_phase3_properties.py::test_confirming_or_rejecting_matches_never_breaks_the_books
+63.55s call     tests/test_properties.py::test_random_event_streams_keep_every_invariant
+46.73s call     tests/test_assistant_properties.py::test_any_confirm_discard_sequence_keeps_the_books
+45.21s call     tests/test_imports_properties.py::test_overlapping_imports_post_the_union_exactly_once
+31.16s call     tests/test_phase3_properties.py::test_discovery_never_posts_or_confirms
+24.73s call     tests/test_phase4_properties.py::test_bnpl_paid_by_bank_or_card_counts_purchase_once
+20.52s call     tests/test_phase4_properties.py::test_loan_principal_falls_only_by_allocated_principal
+7.11s setup    tests/test_api_security.py::test_everything_requires_session
+2.25s setup    tests/test_api_security.py::test_set_password_kills_sessions
+2.02s call     tests/test_ask.py::test_deleting_the_conversation_removes_analysis_copies_but_keeps_imports
+2.01s setup    tests/test_imports_e2e.py::test_bank_pdf_to_ledger_with_ai_off
+2.00s setup    tests/test_review_regressions.py::test_api_schema_not_published_without_login
+1.85s setup    tests/test_assistant.py::test_stale_and_conflicting_drafts_are_rejected
+323 passed in 842.31s (0:14:02)

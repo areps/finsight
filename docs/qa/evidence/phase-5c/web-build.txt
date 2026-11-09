@@ -2,51 +2,51 @@
 > finsight-web@0.1.0 build /Users/arifafeef/dev/finsight/apps/web
 > next build
 
-   [1m[38;2;173;127;168m▲ Next.js 15.5.28[39m[22m
+   ▲ Next.js 15.5.28
 
- [37m[1m [22m[39m Creating an optimized production build ...
- [32m[1m✓[22m[39m Compiled successfully in 7.0s
- [37m[1m [22m[39m Linting and checking validity of types ...
- [37m[1m [22m[39m Collecting page data ...
- [37m[1m [22m[39m Generating static pages (0/28) ...
- [37m[1m [22m[39m Generating static pages (7/28) 
- [37m[1m [22m[39m Generating static pages (14/28) 
- [37m[1m [22m[39m Generating static pages (21/28) 
- [32m[1m✓[22m[39m Generating static pages (28/28)
- [37m[1m [22m[39m Finalizing page optimization ...
- [37m[1m [22m[39m Collecting build traces ...
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 8.7s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/28) ...
+   Generating static pages (7/28) 
+   Generating static pages (14/28) 
+   Generating static pages (21/28) 
+ ✓ Generating static pages (28/28)
+   Finalizing page optimization ...
+   Collecting build traces ...
 
-[4mRoute (app)[24m                                 [4mSize[24m  [4mFirst Load JS[24m  [4m[24m  [4m[24m
-┌ ○ /                                    7.48 kB         [37m[1m115 kB[22m[39m
-├ ○ /_not-found                            999 B         [37m[1m104 kB[22m[39m
-├ ○ /accounts                            2.64 kB         [37m[1m115 kB[22m[39m
-├ ƒ /accounts/[id]                       4.72 kB         [37m[1m113 kB[22m[39m
-├ ○ /ask                                 7.31 kB         [37m[1m115 kB[22m[39m
-├ ○ /assistant                           3.62 kB         [37m[1m116 kB[22m[39m
-├ ○ /bnpl                                4.07 kB         [37m[1m111 kB[22m[39m
-├ ○ /budgets                             4.64 kB         [37m[1m112 kB[22m[39m
-├ ○ /cards                               5.73 kB         [37m[1m113 kB[22m[39m
-├ ○ /cash-flow                           6.67 kB         [37m[1m110 kB[22m[39m
-├ ○ /commitments                         6.46 kB         [37m[1m113 kB[22m[39m
-├ ○ /debt-calendar                       6.85 kB         [37m[1m110 kB[22m[39m
-├ ○ /forecast                             116 kB         [37m[1m228 kB[22m[39m
-├ ○ /imports                             3.61 kB         [37m[1m116 kB[22m[39m
-├ ƒ /imports/[id]                        9.22 kB         [37m[1m121 kB[22m[39m
-├ ƒ /imports/payslips/[id]                5.8 kB         [37m[1m114 kB[22m[39m
-├ ○ /income                              6.75 kB         [37m[1m114 kB[22m[39m
-├ ○ /instalments                         4.75 kB         [37m[1m112 kB[22m[39m
-├ ○ /loans                               6.26 kB         [37m[1m113 kB[22m[39m
-├ ○ /login                               11.8 kB         [37m[1m115 kB[22m[39m
-├ ○ /reimbursements                       4.5 kB         [37m[1m112 kB[22m[39m
-├ ○ /reviews                             6.58 kB         [37m[1m109 kB[22m[39m
-├ ○ /set-aside                           4.82 kB         [37m[1m112 kB[22m[39m
-├ ○ /settings                            7.88 kB         [37m[1m111 kB[22m[39m
-├ ○ /setup                                  4 kB         [37m[1m116 kB[22m[39m
-├ ○ /spending                            6.67 kB         [37m[1m110 kB[22m[39m
-├ ○ /transactions                        2.79 kB         [37m[1m115 kB[22m[39m
-├ ○ /transactions/new                    4.86 kB         [37m[1m117 kB[22m[39m
-└ ○ /unmatched                           5.15 kB         [37m[1m113 kB[22m[39m
-+ First Load JS shared by all             [37m[1m103 kB[22m[39m
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    7.48 kB         115 kB
+├ ○ /_not-found                            999 B         104 kB
+├ ○ /accounts                            2.64 kB         115 kB
+├ ƒ /accounts/[id]                       4.72 kB         113 kB
+├ ○ /ask                                 7.31 kB         115 kB
+├ ○ /assistant                           3.62 kB         116 kB
+├ ○ /bnpl                                4.07 kB         111 kB
+├ ○ /budgets                             4.64 kB         112 kB
+├ ○ /cards                               5.73 kB         113 kB
+├ ○ /cash-flow                           6.67 kB         110 kB
+├ ○ /commitments                         6.46 kB         113 kB
+├ ○ /debt-calendar                       6.85 kB         110 kB
+├ ○ /forecast                             116 kB         228 kB
+├ ○ /imports                             3.61 kB         116 kB
+├ ƒ /imports/[id]                        9.22 kB         121 kB
+├ ƒ /imports/payslips/[id]                5.8 kB         114 kB
+├ ○ /income                              6.75 kB         114 kB
+├ ○ /instalments                         4.75 kB         112 kB
+├ ○ /loans                               6.26 kB         113 kB
+├ ○ /login                               11.8 kB         115 kB
+├ ○ /reimbursements                       4.5 kB         112 kB
+├ ○ /reviews                             6.58 kB         109 kB
+├ ○ /set-aside                           4.82 kB         112 kB
+├ ○ /settings                            7.88 kB         111 kB
+├ ○ /setup                                  4 kB         116 kB
+├ ○ /spending                            6.67 kB         110 kB
+├ ○ /transactions                        2.79 kB         115 kB
+├ ○ /transactions/new                    4.86 kB         117 kB
+└ ○ /unmatched                           5.15 kB         113 kB
++ First Load JS shared by all             103 kB
   ├ chunks/61-5475814e434b4d1b.js        46.7 kB
   ├ chunks/bc6d8c37-6e792a0983729aea.js  54.2 kB
   └ other shared chunks (total)          1.94 kB
