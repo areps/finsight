@@ -28,6 +28,32 @@ def patch_settings_(body: dict, db: DB):
     return settings.patch_settings(db, body)
 
 
+# CR-010: AI endpoint, model discovery and connection test (the key never leaves the server)
+@router.get("/settings/ai")
+def ai_info(db: DB):
+    from finsight.settings import ai_provider
+
+    return ai_provider.info(db)
+
+
+@router.get("/settings/ai/models")
+def ai_models(db: DB):
+    from finsight.settings import ai_provider
+
+    return {"endpoint": ai_provider.host(), "models": ai_provider.discover(db)}
+
+
+class AiTest(In):
+    model: str | None = None
+
+
+@router.post("/settings/ai/test")
+def ai_test(body: AiTest, db: DB):
+    from finsight.settings import ai_provider
+
+    return ai_provider.test_connection(db, body.model)
+
+
 @router.get("/onboarding")
 def get_onboarding(db: DB):
     return {"steps": settings.onboarding(db), "completeness": completeness(db)}

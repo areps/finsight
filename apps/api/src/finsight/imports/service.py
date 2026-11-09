@@ -58,9 +58,21 @@ def upload(
     password: str | None = None,
     remember_password: bool = False,
     account_id: uuid.UUID | None = None,
+    reading: str | None = None,
 ) -> Document:
     files.check_size(data)
     mime = files.sniff(data)
+    from finsight.imports import ai
+    from finsight.settings.models import READING_MODES
+    from finsight.settings.service import get_setting
+
+    reading = reading or get_setting(db, "document_reading") or "local"
+    if reading not in READING_MODES:
+        raise Unprocessable("reading_invalid", "Read it 'local', 'ai' or 'ai_ocr'.")
+    if mime == "text/csv":
+        reading = "local"  # CSV is always read on this machine
+    if reading != "local" and not ai.ai_allowed(db):
+        raise Conflict("ai_disabled", "Reading with AI needs AI switched on in Settings. Nothing was uploaded.")
     digest = files.sha256(data)
     if (dup := db.scalar(select(Document).where(Document.sha256 == digest))) is not None:
         raise Conflict("duplicate_document", "This exact file was already uploaded.", document_id=str(dup.id))
@@ -96,9 +108,13 @@ def upload(
         institution_id=fa.institution_id if fa else None,
         status="uploaded",
     )
+    if reading != "local":  # CR-010: the owner chose AI for this document at upload — that is its explicit consent
+        doc.ai_consent, doc.ai_consent_at, doc.notes = "approved", datetime.now(UTC), {"reading": reading}
     db.add(doc)
     db.flush()
-    db.add(ImportJob(document_id=doc.id, stage="extract"))
+    db.add(ImportJob(document_id=doc.id, stage="extract" if reading == "local" else "ai_extract"))
+    if reading != "local":
+        audit(db, "ai_consent", document_id=doc.id, decision="approved_at_upload", reading=reading, pages=pages)
     db.flush()
     return doc
 

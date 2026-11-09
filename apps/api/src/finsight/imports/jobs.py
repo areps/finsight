@@ -16,6 +16,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from finsight.core.db import session_factory
+from finsight.core.errors import AppError
 from finsight.imports import extract, files, ocr
 from finsight.imports.models import Document, ImportJob, Statement
 
@@ -134,6 +135,11 @@ def _run(db: Session, job: ImportJob) -> None:
         db.rollback()
         job.state, job.finished_at, job.error_code, job.error_detail = "failed", _now(), "ocr_unavailable", str(e)
         _doc_failed(db, job, "ocr_unavailable", str(e))
+        db.commit()
+    except AppError as e:  # an expected refusal (AI refused the request, too many pages, AI turned off): owner decides
+        db.rollback()
+        job.state, job.finished_at, job.error_code, job.error_detail = "failed", _now(), e.code, str(e.detail)[:500]
+        _doc_failed(db, job, e.code, str(e.detail))
         db.commit()
     except Exception as e:  # unexpected: record it, never leave the job running
         # type only: exception text/tracebacks can carry statement content, which never goes to routine logs

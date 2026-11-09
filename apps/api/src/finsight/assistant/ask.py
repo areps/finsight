@@ -1010,6 +1010,8 @@ def attachment_out(a: ChatAttachment) -> dict:
 
 
 def ask_out(db: Session, s: ChatSession) -> dict:
+    from finsight.settings import ai_provider
+
     msgs = db.scalars(
         select(ChatMessage).where(ChatMessage.session_id == s.id).order_by(ChatMessage.created_at, ChatMessage.id)
     )
@@ -1020,6 +1022,7 @@ def ask_out(db: Session, s: ChatSession) -> dict:
         "records_consent": s.records_consent,
         "pending_scopes": s.pending_scopes or [],
         "scopes": SCOPES,
+        "destination": ai_provider.destination(db),  # CR-010: the real endpoint + model, named to the owner
         "messages": [{"id": str(m.id), "role": m.role, "text": m.text, "answer": m.answer} for m in msgs],
         "attachments": [
             attachment_out(a)

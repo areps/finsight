@@ -37,10 +37,10 @@ class ChatProvider(Protocol):
 class ClaudeChatProvider:
     name = "anthropic"
 
-    def __init__(self, api_key: str, model: str):
-        import anthropic
+    def __init__(self, model: str):
+        from finsight.settings import ai_provider
 
-        self.client, self.model = anthropic.Anthropic(api_key=api_key, max_retries=1, timeout=60), model
+        self.client, self.model = ai_provider.client(timeout=60, max_retries=1), model  # CR-010: configured endpoint
 
     def respond(self, system: str, messages: list[dict], tools: list[dict]) -> Reply:
         import anthropic
@@ -59,8 +59,10 @@ class ClaudeChatProvider:
             {"type": "text", "text": b.text}
             if b.type == "text"
             else {"type": "tool_use", "id": getattr(b, "id", None), "name": b.name, "input": dict(b.input)}
+            if b.type == "tool_use"
+            else b.model_dump(exclude_none=True)  # thinking blocks are echoed back unchanged in a tool loop
             for b in r.content
-            if b.type in ("text", "tool_use")
+            if b.type in ("text", "tool_use", "thinking", "redacted_thinking")
         ]
         return Reply(text, calls, r.usage.input_tokens, r.usage.output_tokens, self.model, raw)
 
@@ -200,4 +202,6 @@ def get_provider(db: Session, kind: str = "setup") -> ChatProvider:
     s = get_settings()
     if s.ai_fake_provider:
         return AskScriptedProvider(_uat_ask_script()) if kind == "ask" else ScriptedProvider(_uat_script())
-    return ClaudeChatProvider(s.anthropic_api_key, s.ai_chat_model)
+    from finsight.settings import ai_provider
+
+    return ClaudeChatProvider(ai_provider.chat_model(db))

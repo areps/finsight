@@ -10,6 +10,7 @@ type Ask = {
   title: string;
   records_consent: { scopes: string[]; descriptions: boolean; at: string } | null;
   pending_scopes: string[];
+  destination?: string;
   scopes: Record<string, string>;
   messages: { id: string; role: string; text: string; answer: any }[];
   attachments: any[];
@@ -121,7 +122,8 @@ function Consent({ s, ensure, run }: { s: Ask | null; ensure: () => Promise<stri
   const chosen = sel ?? current;
   const descriptions = desc ?? !!s?.records_consent?.descriptions;
   return (
-    <Card title="What Claude may see" action={<Badge tone={current.length ? "warn" : "neutral"}>{current.length ? "Shared" : "Nothing shared"}</Badge>}>
+    <Card title="What the AI may see" action={<Badge tone={current.length ? "warn" : "neutral"}>{current.length ? "Shared" : "Nothing shared"}</Badge>}>
+      {s?.destination && <p className="mb-2 text-xs text-muted">Anything you allow is sent to <span className="font-medium text-ink">{s.destination}</span>.</p>}
       {(s?.pending_scopes ?? []).length > 0 && (
         <div className="mb-2"><Alert tone="info">Claude asked for: {s!.pending_scopes.map((p) => scopes[p]).join(", ")}. Tick it below to allow it.</Alert></div>
       )}

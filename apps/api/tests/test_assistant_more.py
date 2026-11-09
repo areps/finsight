@@ -213,7 +213,7 @@ def test_claude_adapter_parses_text_and_tool_calls_and_handles_failures(monkeypa
             )
 
     monkeypatch.setattr(anthropic, "Anthropic", lambda **kw: SimpleNamespace(messages=FakeMessages()))
-    p = providers.ClaudeChatProvider("k", "claude-sonnet-5-5")
+    p = providers.ClaudeChatProvider("claude-sonnet-5-5")
     r = p.respond("sys", [{"role": "user", "content": "hi"}], [{"name": "t"}])
     assert (
         r.text == "Here you go."

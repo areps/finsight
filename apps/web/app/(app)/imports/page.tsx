@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AccountSelect, useAccounts } from "@/components/pickers";
-import { Alert, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader } from "@/components/ui";
+import { Alert, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select } from "@/components/ui";
 import { api, ApiError, upload, useApi } from "@/lib/api";
 import { shortDate } from "@/lib/format";
 
@@ -46,13 +46,21 @@ const TIER: Record<string, string> = {
   T0: "CSV",
   T1: "PDF text",
   T2: "Local OCR",
-  T3: "Claude",
+  T3: "AI",
   T4: "Manual",
 };
 
 export default function ImportsPage() {
   const docs = useApi<Doc[]>("/documents");
-  const cfg = useApi<{ ai_allowed: boolean; remember_password_available: boolean; max_mb: number; max_pages: number }>(
+  const cfg = useApi<{
+    ai_allowed: boolean;
+    remember_password_available: boolean;
+    max_mb: number;
+    max_pages: number;
+    document_reading: string;
+    ai_destination: string;
+    ai_max_pages: number;
+  }>(
     "/imports/settings",
   );
   const busy = (docs.data ?? []).some((d) => d.status === "uploaded" || d.status === "extracting");
@@ -91,6 +99,8 @@ function UploadCard({ onDone, cfg }: { onDone: () => void; cfg: any }) {
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
+  const [reading, setReading] = useState<string | null>(null);
+  const mode = reading ?? (cfg?.ai_allowed ? cfg?.document_reading : "local") ?? "local";
   const [needPw, setNeedPw] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -104,6 +114,7 @@ function UploadCard({ onDone, cfg }: { onDone: () => void; cfg: any }) {
     if (account) form.append("account_id", account);
     if (password) form.append("password", password);
     if (remember) form.append("remember_password", "true");
+    form.append("reading", mode);
     setSending(true);
     setErr(null);
     try {
@@ -141,6 +152,23 @@ function UploadCard({ onDone, cfg }: { onDone: () => void; cfg: any }) {
             Remember this password for this bank (stored encrypted)
           </label>
         )}
+        <Field
+          label="How to read it"
+          hint={
+            mode === "local"
+              ? "Bank parser or OCR on this machine. Nothing leaves the server."
+              : `Pages are sent to ${cfg?.ai_destination ?? "the AI"} (up to ${cfg?.ai_max_pages ?? 20} pages). ` +
+                (mode === "ai_ocr"
+                  ? "Your machine also reads all text on every page; the AI's rows are compared with it and any disagreement is flagged for review."
+                  : "No OCR. The result is checked like any statement and reviewed before posting.")
+          }
+        >
+          <Select value={mode} onChange={(e) => setReading(e.target.value)} aria-label="How to read it">
+            <option value="local">On this machine (parser / OCR)</option>
+            <option value="ai" disabled={!cfg?.ai_allowed}>Read with AI (no OCR)</option>
+            <option value="ai_ocr" disabled={!cfg?.ai_allowed}>AI + OCR cross-check</option>
+          </Select>
+        </Field>
         <div className="flex items-end gap-2 sm:col-span-2">
           <Button disabled={sending}>{sending ? "Uploading…" : "Upload"}</Button>
           {!needPw && !password && (

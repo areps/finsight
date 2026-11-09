@@ -18,6 +18,8 @@ from finsight.imports import ai, files, jobs, passwords, verification
 from finsight.imports import service as svc
 from finsight.imports.models import Document, ImportJob, Statement, StatementLine, StatementLineLink
 from finsight.security.deps import protected
+from finsight.settings import ai_provider
+from finsight.settings.service import get_setting
 
 router = APIRouter(dependencies=protected)
 
@@ -75,6 +77,7 @@ async def upload(
     password: Annotated[str | None, Form()] = None,
     remember_password: Annotated[bool, Form()] = False,
     account_id: Annotated[uuid.UUID | None, Form()] = None,
+    reading: Annotated[str | None, Form()] = None,
 ):
     data = await file.read(files.MAX_BYTES + 1)
     d = svc.upload(
@@ -84,6 +87,7 @@ async def upload(
         password=password or None,
         remember_password=remember_password,
         account_id=account_id,
+        reading=reading,
     )
     return doc_out(db, d)
 
@@ -453,6 +457,9 @@ def import_settings(db: DB):
         "remember_password_available": passwords.available(),
         "max_mb": files.MAX_BYTES // (1024 * 1024),
         "max_pages": files.MAX_PAGES,
+        "document_reading": get_setting(db, "document_reading"),  # CR-010 default reading mode
+        "ai_destination": ai_provider.destination(db, "document"),
+        "ai_max_pages": ai.AI_MAX_PAGES,
     }
 
 

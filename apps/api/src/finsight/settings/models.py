@@ -15,6 +15,9 @@ DEFAULTS = {
     "theme": "system",
     "ai_enabled": False,  # owner's switch; effective only if the server also allows AI (FINSIGHT_AI_ENABLED + key)
     "unknown_layout_ai": "ask",  # FR-IMP-04g: ask | auto. Drift always asks (FR-IMP-04f).
+    "ai_chat_model": None,  # CR-010: owner's model choice (Settings → discover); None = the server default
+    "ai_document_model": None,
+    "document_reading": "local",  # CR-010 default for statements: local (parser/OCR) | ai | ai_ocr (AI + full OCR)
     "ai_monthly_token_cap": 2000000,  # NFR-AI-03: T3 stops (manual entry) once this month's tokens reach it
     "alert_upcoming_days": 3,  # Phase 5b alerts (FR-ALERT-02): thresholds configurable, types can be turned off
     "alert_card_due_days": 5,
@@ -23,6 +26,7 @@ DEFAULTS = {
     "forecast_buffer": "500.00",  # Phase 5a (owner 2026-11-04): cash you want to keep; RM0 allowed if chosen
 }
 
+READING_MODES = ("local", "ai", "ai_ocr")
 ONBOARDING_STEPS = ("accounts", "cards", "salary", "first_salary", "done")
 
 

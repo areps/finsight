@@ -1,11 +1,12 @@
 import calendar
+import re
 from datetime import date, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from finsight.core.errors import Conflict, Unprocessable
-from finsight.settings.models import DEFAULTS, ONBOARDING_STEPS, AppSetting, OnboardingState
+from finsight.settings.models import DEFAULTS, ONBOARDING_STEPS, READING_MODES, AppSetting, OnboardingState
 
 
 def seed_all(db: Session) -> int:
@@ -58,6 +59,14 @@ def patch_settings(db: Session, changes: dict) -> dict:
             raise Unprocessable("setting_invalid", "Monthly AI token cap is a whole number (0 = no AI calls).")
         if k == "unknown_layout_ai" and v not in ("ask", "auto"):
             raise Unprocessable("setting_invalid", "Unknown layouts: 'ask' or 'auto'.")
+        if (
+            k in ("ai_chat_model", "ai_document_model")
+            and v is not None
+            and (not isinstance(v, str) or not re.fullmatch(r"[A-Za-z0-9._:/@-]{1,100}", v))
+        ):
+            raise Unprocessable("setting_invalid", "A model name is letters, digits and . _ : / @ - only.")
+        if k == "document_reading" and v not in READING_MODES:
+            raise Unprocessable("setting_invalid", "Document reading is 'local', 'ai' or 'ai_ocr'.")
         if k == "ai_enabled" and v and not ai_available_on_server():
             raise Unprocessable("ai_unavailable", "AI is turned off on this server (FINSIGHT_AI_ENABLED / API key).")
         if k in ("alert_upcoming_days", "alert_card_due_days") and (

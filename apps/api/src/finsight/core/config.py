@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     tz: str = "Asia/Kuala_Lumpur"
     ai_enabled: bool = False  # server-level AI switch; the owner's setting can only narrow it, never widen it
     anthropic_api_key: str | None = None
+    # CR-010: an Anthropic-compatible endpoint other than api.anthropic.com (e.g. a relay). https only (or localhost).
+    ai_base_url: str | None = None
     ai_extraction_model: str = "claude-sonnet-5-5"
     ai_chat_model: str = "claude-sonnet-5-5"  # CR-009 assistant (owner decision: Sonnet default, configurable)
     # UAT/dev only: the assistant uses a scripted, offline provider (never the network). Refused with secure cookies.
@@ -38,6 +40,10 @@ class Settings(BaseSettings):
         host = urlparse(self.public_base_url).hostname or ""
         if not self.cookie_secure and host not in {"localhost", "127.0.0.1"}:
             raise ValueError("FINSIGHT_COOKIE_SECURE=false is only allowed with a localhost base URL")
+        if self.ai_base_url:
+            u = urlparse(self.ai_base_url)
+            if u.scheme != "https" and not (u.scheme == "http" and u.hostname in {"localhost", "127.0.0.1"}):
+                raise ValueError("FINSIGHT_AI_BASE_URL must be https (http only for localhost)")
         if self.ai_fake_provider and (self.cookie_secure or host not in {"localhost", "127.0.0.1"}):
             raise ValueError("FINSIGHT_AI_FAKE_PROVIDER is for the local UAT stack only (localhost, insecure cookies)")
         return self

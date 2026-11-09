@@ -88,14 +88,90 @@ export default function SettingsPage() {
 
 function AiCard({ d, patch }: { d: any; patch: (b: any) => void }) {
   const imp = useApi<any>("/imports/settings");
+  const info = useApi<any>("/settings/ai");
   const u = imp.data?.ai_usage;
+  const p = info.data;
+  const [models, setModels] = useState<{ id: string; name: string }[] | null>(null);
+  const [note, setNote] = useState<{ tone: "brand" | "danger"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function discover() {
+    setBusy(true);
+    setNote(null);
+    try {
+      const r = await api<any>("/settings/ai/models");
+      setModels(r.models);
+      setNote({ tone: "brand", text: `${r.models.length} models found at ${r.endpoint}.` });
+    } catch (e) {
+      setNote({ tone: "danger", text: (e as ApiError).problem.detail });
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function test(model: string) {
+    setBusy(true);
+    setNote(null);
+    try {
+      const r = await api<any>("/settings/ai/test", { method: "POST", body: { model } });
+      setNote(
+        r.ok
+          ? { tone: "brand", text: `Connected: ${r.model} at ${r.endpoint} replied "${r.reply}" in ${r.latency_ms} ms.` }
+          : { tone: "danger", text: `${r.model} at ${r.endpoint} failed: ${r.error}.` },
+      );
+    } catch (e) {
+      setNote({ tone: "danger", text: (e as ApiError).problem.detail });
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function choose(body: any) {
+    await patch(body);
+    info.reload();
+    imp.reload();
+  }
+  const ids = models?.map((m) => m.id) ?? [];
+  const pick = (key: "ai_chat_model" | "ai_document_model", current?: string) => (
+    <Select value={current ?? ""} onChange={(e) => choose({ [key]: e.target.value || null })} aria-label={key}>
+      <option value="">Server default</option>
+      {current && !ids.includes(current) && <option value={current}>{current}</option>}
+      {ids.map((id) => (
+        <option key={id} value={id}>{id}</option>
+      ))}
+    </Select>
+  );
   return (
-    <Card title="AI (Claude) for documents Finsight can't read itself">
+    <Card title="AI">
       <Row label="Server allows AI" value={<Badge tone={d?.ai_available ? "brand" : "neutral"}>{d?.ai_available ? "Yes" : "No"}</Badge>} />
+      {p && <Row label="Endpoint" value={`${p.endpoint}${p.custom_endpoint ? " (custom, Anthropic-compatible)" : ""}`} />}
+      {p && <Row label="API key" value={<Badge tone={p.key_configured ? "brand" : "warn"}>{p.key_configured ? "Configured on the server" : "Not configured"}</Badge>} />}
+      {p && !p.key_configured && (
+        <p className="mt-1 text-xs text-muted">Add FINSIGHT_AI_ENABLED, FINSIGHT_ANTHROPIC_API_KEY (and optionally FINSIGHT_AI_BASE_URL) to the server&apos;s .env, then restart. The key is never shown here.</p>
+      )}
       <label className="mt-2 flex items-center gap-2 text-sm">
         <input type="checkbox" disabled={!d?.ai_available} checked={!!d?.ai_enabled} onChange={(e) => patch({ ai_enabled: e.target.checked })} />
-        Use AI as a last resort (off = no document ever leaves this server)
+        Use AI (off = nothing ever leaves this server)
       </label>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button type="button" disabled={busy || !d?.ai_available} onClick={discover}>Discover models</Button>
+        <Button type="button" disabled={busy || !d?.ai_available || !p} onClick={() => test(p.chat_model)}>Test chat model</Button>
+        <Button type="button" disabled={busy || !d?.ai_available || !p} onClick={() => test(p.document_model)}>Test document model</Button>
+      </div>
+      {note && <div className="mt-2"><Alert tone={note.tone}>{note.text}</Alert></div>}
+      <p className="mt-1 text-xs text-muted">Discovery and tests send only a fixed one-word prompt — never your financial data.</p>
+      {p && (
+        <>
+          <Field label={`Chat model (Ask, assistant) — now ${p.chat_model}`}>{pick("ai_chat_model", p.chat_model_is_default ? undefined : p.chat_model)}</Field>
+          <Field label={`Document model (reading statements) — now ${p.document_model}`}>{pick("ai_document_model", p.document_model_is_default ? undefined : p.document_model)}</Field>
+          <Field label="Default way to read uploaded statements">
+            <Select value={p.document_reading ?? "local"} onChange={(e) => choose({ document_reading: e.target.value })}>
+              <option value="local">On this machine (parser / OCR)</option>
+              <option value="ai">Read with AI (no OCR)</option>
+              <option value="ai_ocr">AI + OCR cross-check</option>
+            </Select>
+          </Field>
+          <p className="mt-1 text-xs text-muted">You can still choose per upload. AI results are always checked and reviewed before anything is posted.</p>
+        </>
+      )}
       <Field label="Unknown layouts">
         <Select value={d?.unknown_layout_ai ?? "ask"} onChange={(e) => patch({ unknown_layout_ai: e.target.value })}>
           <option value="ask">Ask me each time</option>
