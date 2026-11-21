@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Repair runtime services after activation/wake; never download dependencies here.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+SECONDS=0
+sudo systemctl start docker
+sudo setfacl -m "u:$(id -un):rw" /var/run/docker.sock
+
+# Generated after snapshot activation, never copied from personal/project secrets.
+# Keep any existing configuration untouched. There is deliberately no default login.
+if [ ! -f .env ]; then
+  (umask 077
+    printf 'FINSIGHT_SESSION_SECRET=%s\n' "$(apps/api/.venv/bin/python -c 'import secrets; print(secrets.token_hex(32))')" > .env
+    cat >> .env <<'EOF'
+FINSIGHT_PUBLIC_BASE_URL=http://localhost:3000
+FINSIGHT_COOKIE_SECURE=false
+FINSIGHT_TZ=Asia/Kuala_Lumpur
+FINSIGHT_DATABASE_URL=postgresql+psycopg://finsight_app:finsight_app_dev@127.0.0.1:5433/finsight
+FINSIGHT_MIGRATION_DATABASE_URL=postgresql+psycopg://finsight_owner:finsight_owner_dev@127.0.0.1:5433/finsight
+FINSIGHT_DB_OWNER_PASSWORD=finsight_owner_dev
+FINSIGHT_DB_APP_PASSWORD=finsight_app_dev
+FINSIGHT_AI_ENABLED=false
+EOF
+  )
+fi
+docker compose up -d db
+# Probe directly instead of waiting for Docker's three-second health interval.
+for attempt in {1..40}; do
+  if docker compose exec -T db pg_isready -U finsight_owner -d finsight >/dev/null 2>&1; then
+    break
+  fi
+  if [ "$attempt" = 40 ]; then
+    echo 'PostgreSQL did not become ready' >&2
+    exit 1
+  fi
+  sleep 0.1
+done
+set -a
+source .env
+set +a
+export PYTHONPATH="$ROOT/apps/api/src"
+(
+  cd apps/api
+  .venv/bin/alembic upgrade head
+  .venv/bin/finsight seed
+)
+echo "[resume ${SECONDS}s] Database ready; AI stays off unless explicitly configured"

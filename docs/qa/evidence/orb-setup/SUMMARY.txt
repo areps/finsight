@@ -1,0 +1,30 @@
+Finsight orb setup verification — 2026-11-21 — branch chore/orb-setup
+Scope: NFR-DEP-01/02 development prerequisites; no application behaviour or gate acceptance changes.
+Environment: Amp E2B orb, Debian 13, systemd, passwordless sudo.
+
+PASS .agents/setup: repeated successful runs; final warm run 7.36 seconds.
+     Existing packages/image/browser reused, no apt update on the final warm run.
+     Python 3.14.7, Node 22.23.5, pnpm 10.13.1, Docker Compose 5.8.0.
+PASS .agents/resume: stopped Compose database recovered in 3.19 seconds.
+     Repeated resume preserved the existing .env bytes and institution row count.
+     Generated .env permissions: 600. No default app login or AI key installed.
+PASS clean non-interactive login shell: python3, node, pnpm and docker discoverable;
+     versions match the prepared toolchain without manually sourcing any profile.
+PASS tesseract --list-langs: eng, msa, osd.
+PASS bash -n .agents/setup .agents/resume scripts/verify.sh scripts/uat.sh
+PASS git diff --check
+PASS git check-ignore .amp/portals/test.json
+PASS PYTHONPATH=src .venv/bin/pytest -p no:warnings tests/test_scenarios.py
+     tests/test_api_security.py tests/test_imports_extraction.py tests/test_imports_e2e.py
+     (from apps/api): 87 passed in 128.96 seconds, real PostgreSQL 16.
+PASS scripts/uat.sh phase2.uat.spec.ts: 11 passed in 39.0 seconds (browser tests).
+     Login, local PDF import, row review, posting, balances, dedupe, encrypted PDF,
+     scanned statement OCR, layout drift and payslip import; ledger audit clean.
+PASS PYTHONPATH=apps/api/src apps/api/.venv/bin/ruff check apps/api/src apps/api/tests
+PASS pnpm --dir apps/web typecheck
+PASS NEXT_TELEMETRY_DISABLED=1 pnpm build (from apps/web)
+PASS make check: All ledger invariants hold.
+
+Limits: this is targeted setup validation, not a new make verify/G2 run. No live AI
+calls, real financial documents, remote push, owner acceptance or provider switch.
+Future project snapshots pick up these hooks only after they reach the default branch.

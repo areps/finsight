@@ -29,7 +29,9 @@ step() {  # step <name> <evidence-file> <command...>
   else echo "FAIL  (see $OUT/$file)"; RESULTS+=("FAIL  $name  ($file)"); FAIL=1; fi
 }
 
-colima status >/dev/null 2>&1 || colima start
+if command -v colima >/dev/null 2>&1; then
+  colima status >/dev/null 2>&1 || colima start
+fi
 docker compose -f "$ROOT/docker-compose.yml" up -d db >/dev/null
 
 step "Backend lint (ruff)" ruff.txt bash -c "cd '$API' && .venv/bin/ruff check src tests"
