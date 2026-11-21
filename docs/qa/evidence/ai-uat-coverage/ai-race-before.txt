@@ -1,0 +1,100 @@
+ Container finsight-db-1 Running 
+
+Running 7 tests using 1 worker
+
+(node:55191) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/uat/phase45.uat.spec.ts:29:5 › UAT-P45-01 · with AI off the assistant says so and sends nothing (4.0s)
+  ✘  2 [desktop] › tests/uat/phase45.uat.spec.ts:45:5 › UAT-P45-02 · setup by chat: drafts appear, nothing saved until confirmed, Confirm all for setup cards (17.3s)
+  -  3 [desktop] › tests/uat/phase45.uat.spec.ts:61:5 › UAT-P45-03 · card-style reload by chat: preview shows RM0 personal expense, confirm once
+(node:55503) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  4 [desktop] › tests/uat/phase5c.uat.spec.ts:29:5 › UAT-P5C-01 · without permission Claude gets no figures and asks for them (20.0s)
+  -  5 [desktop] › tests/uat/phase5c.uat.spec.ts:50:5 › UAT-P5C-02 · after allowing balances the answer separates Finsight facts from Claude's interpretation
+  -  6 [desktop] › tests/uat/phase5c.uat.spec.ts:62:5 › UAT-P5C-03 · an attached CSV is read locally; its findings are labelled not verified
+  -  7 [desktop] › tests/uat/phase5c.uat.spec.ts:78:5 › UAT-P5C-04 · one AI page: a draft made in the conversation is saved only when confirmed
+
+
+  1) [desktop] › tests/uat/phase45.uat.spec.ts:45:5 › UAT-P45-02 · setup by chat: drafts appear, nothing saved until confirmed, Confirm all for setup cards 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('New account · a1')
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('New account · a1') with timeout 15000ms
+      - waiting for getByText('New account · a1')
+
+
+      52 |   await expect(page.getByText("New account · a1")).toBeVisible({ timeout: 30_000 });
+      53 |   await releaseRead();
+    > 54 |   await expect(page.getByText("New account · a1")).toBeVisible();
+         |                                                    ^
+      55 |   await expect(page.getByText("New account · a2")).toBeVisible();
+      56 |   await expect(page.getByText("Draft — not saved").first()).toBeVisible();
+      57 |   await page.getByRole("button", { name: "Confirm all 2 ready setup cards" }).click();
+        at /home/user/workspace/repo/apps/web/tests/uat/phase45.uat.spec.ts:54:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/phase45.uat-UAT-P45-02-·-s-08067-Confirm-all-for-setup-cards-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/phase45.uat-UAT-P45-02-·-s-08067-Confirm-all-for-setup-cards-desktop/error-context.md
+
+    Error Context: test-results/phase45.uat-UAT-P45-02-·-s-08067-Confirm-all-for-setup-cards-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/phase45.uat-UAT-P45-02-·-s-08067-Confirm-all-for-setup-cards-desktop/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/phase45.uat-UAT-P45-02-·-s-08067-Confirm-all-for-setup-cards-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › tests/uat/phase5c.uat.spec.ts:29:5 › UAT-P5C-01 · without permission Claude gets no figures and asks for them 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('The AI asked for:')
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('The AI asked for:') with timeout 15000ms
+      - waiting for getByText('The AI asked for:')
+
+
+      45 |   await expect(page.getByText("The AI asked for:", { exact: false })).toBeVisible();
+      46 |   await releaseRead();
+    > 47 |   await expect(page.getByText("The AI asked for:", { exact: false })).toBeVisible();
+         |                                                                       ^
+      48 | });
+      49 |
+      50 | test("UAT-P5C-02 · after allowing balances the answer separates Finsight facts from Claude's interpretation", async () => {
+        at /home/user/workspace/repo/apps/web/tests/uat/phase5c.uat.spec.ts:47:71
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/test-finished-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/error-context.md
+
+    Error Context: test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests/uat/phase45.uat.spec.ts:45:5 › UAT-P45-02 · setup by chat: drafts appear, nothing saved until confirmed, Confirm all for setup cards 
+    [desktop] › tests/uat/phase5c.uat.spec.ts:29:5 › UAT-P5C-01 · without permission Claude gets no figures and asks for them 
+  4 did not run
+  1 passed (45.0s)

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ProposalCard, type Proposal } from "@/components/drafts";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Badge, Button, Card, Field, Input, PageHeader, Row } from "@/components/ui";
 import { api, ApiError, upload, useApi } from "@/lib/api";
 
@@ -30,9 +30,6 @@ export default function AskPage() {
   const aiOn = settings.data?.ai_enabled;
 
   const load = async (id: string) => setS(await api<Ask>(`/assistant/ask/sessions/${id}`));
-  useEffect(() => {
-    if (sid) load(sid).catch(() => setS(null));
-  }, [sid]);
 
   const run = async (fn: () => Promise<any>) => {
     setErr(null);
@@ -55,12 +52,12 @@ export default function AskPage() {
     list.reload();
     return n.id;
   };
-  const send = async () => {
+  const send = () => run(async () => {
     const id = await ensure();
     const q = text;
     setText("");
-    await run(() => api(`/assistant/ask/sessions/${id}/messages`, { method: "POST", body: { text: q } }));
-  };
+    return api(`/assistant/ask/sessions/${id}/messages`, { method: "POST", body: { text: q } });
+  });
 
   return (
     <>
@@ -76,12 +73,16 @@ export default function AskPage() {
       {err && <div className="mb-4"><Alert tone="danger">{err}</Alert></div>}
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)_20rem]">
         <Card title="Conversations">
-          <Button size="sm" variant="secondary" onClick={() => { setSid(null); setS(null); }}>New conversation</Button>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => { setSid(null); setS(null); }}>New conversation</Button>
           <ul className="mt-3 space-y-1 text-sm">
             {(list.data ?? []).filter((c) => c.mode === "ask").map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-2">
-                <button className={c.id === sid ? "font-semibold text-brand" : "text-left hover:underline"} onClick={() => setSid(c.id)}>{c.title}</button>
-                <button className="text-xs text-muted hover:text-danger" onClick={async () => {
+                <button disabled={busy} className={c.id === sid ? "font-semibold text-brand" : "text-left hover:underline"} onClick={() => run(async () => {
+                  const out = await api<Ask>(`/assistant/ask/sessions/${c.id}`);
+                  setSid(c.id);
+                  return out;
+                })}>{c.title}</button>
+                <button disabled={busy} className="text-xs text-muted hover:text-danger" onClick={async () => {
                   if (!confirm("Delete this conversation and its analysis-only attachments? Imported documents stay.")) return;
                   await api(`/assistant/sessions/${c.id}`, { method: "DELETE" });
                   if (c.id === sid) { setSid(null); setS(null); }
@@ -132,7 +133,7 @@ export default function AskPage() {
 
         <div className="space-y-4">
           <Consent s={s} ensure={ensure} run={run} />
-          <Attachments s={s} ensure={ensure} run={run} reload={() => sid && load(sid)} />
+          <Attachments s={s} ensure={ensure} run={run} />
         </div>
       </div>
     </>
@@ -168,7 +169,13 @@ function Consent({ s, ensure, run }: { s: Ask | null; ensure: () => Promise<stri
         </label>
       </div>
       <div className="mt-2 flex gap-2">
-        <Button size="sm" onClick={async () => { const id = await ensure(); await run(() => api(`/assistant/ask/sessions/${id}/consent`, { method: "PUT", body: { scopes: chosen, descriptions: descriptions && chosen.includes("transactions") } })); setSel(null); setDesc(null); }}>Save</Button>
+        <Button size="sm" onClick={() => run(async () => {
+          const id = await ensure();
+          const out = await api(`/assistant/ask/sessions/${id}/consent`, { method: "PUT", body: { scopes: chosen, descriptions: descriptions && chosen.includes("transactions") } });
+          setSel(null);
+          setDesc(null);
+          return out;
+        })}>Save</Button>
         {current.length > 0 && <Button size="sm" variant="ghost" onClick={() => run(() => api(`/assistant/ask/sessions/${s!.id}/consent`, { method: "DELETE" }))}>Revoke all</Button>}
       </div>
       <p className="mt-2 text-xs text-muted">For this conversation only. Anything not ticked is never sent — the AI has to ask.</p>
@@ -176,17 +183,19 @@ function Consent({ s, ensure, run }: { s: Ask | null; ensure: () => Promise<stri
   );
 }
 
-function Attachments({ s, ensure, run, reload }: { s: Ask | null; ensure: () => Promise<string>; run: (fn: () => Promise<any>) => Promise<void>; reload: () => void }) {
+function Attachments({ s, ensure, run }: { s: Ask | null; ensure: () => Promise<string>; run: (fn: () => Promise<any>) => Promise<void> }) {
   const [pw, setPw] = useState("");
   const add = async (f: File | undefined) => {
     if (!f) return;
-    const id = await ensure();
-    const form = new FormData();
-    form.append("file", f);
-    if (pw) form.append("password", pw);
-    await run(() => upload(`/assistant/ask/sessions/${id}/attachments`, form));
+    await run(async () => {
+      const id = await ensure();
+      const form = new FormData();
+      form.append("file", f);
+      if (pw) form.append("password", pw);
+      await upload(`/assistant/ask/sessions/${id}/attachments`, form);
+      return api<Ask>(`/assistant/ask/sessions/${id}`);
+    });
     setPw("");
-    reload();
   };
   return (
     <Card title="Documents in this conversation">

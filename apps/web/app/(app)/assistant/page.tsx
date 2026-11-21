@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ProposalCard, type Session } from "@/components/drafts";
 import { Alert, Badge, Button, Card, Field, Input, Money, PageHeader, Row } from "@/components/ui";
 import { api, ApiError, useApi } from "@/lib/api";
@@ -15,10 +15,6 @@ export default function AssistantPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (sid) api<Session>(`/assistant/sessions/${sid}`).then(setS).catch(() => setS(null));
-  }, [sid]);
 
   const run = async (fn: () => Promise<any>) => {
     setErr(null);
@@ -38,7 +34,7 @@ export default function AssistantPage() {
   };
 
   const aiOn = settings.data?.ai_enabled;
-  const send = async () => {
+  const send = () => run(async () => {
     let id = sid;
     if (!id) {
       const n = await api<Session>("/assistant/sessions", { method: "POST" });
@@ -48,8 +44,8 @@ export default function AssistantPage() {
     }
     const msg = text;
     setText("");
-    await run(() => api(`/assistant/sessions/${id}/messages`, { method: "POST", body: { text: msg } }));
-  };
+    return api(`/assistant/sessions/${id}/messages`, { method: "POST", body: { text: msg } });
+  });
   const eligible = (s?.proposals ?? []).filter((p) => p.confirm_all).length;
 
   return (
@@ -83,17 +79,22 @@ export default function AssistantPage() {
       )}
       <div className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <Card title="Conversations">
-          <Button size="sm" variant="secondary" onClick={() => { setSid(null); setS(null); }}>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => { setSid(null); setS(null); }}>
             New conversation
           </Button>
           <ul className="mt-3 space-y-1 text-sm">
             {(list.data ?? []).map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-2">
-                <button className={c.id === sid ? "font-semibold text-brand" : "text-left hover:underline"} onClick={() => setSid(c.id)}>
+                <button disabled={busy} className={c.id === sid ? "font-semibold text-brand" : "text-left hover:underline"} onClick={() => run(async () => {
+                  const out = await api<Session>(`/assistant/sessions/${c.id}`);
+                  setSid(c.id);
+                  return out;
+                })}>
                   {c.title}
                 </button>
                 <button
                   aria-label={`Delete ${c.title}`}
+                  disabled={busy}
                   className="text-xs text-muted hover:text-danger"
                   onClick={async () => {
                     if (!confirm("Delete this conversation? Anything you confirmed stays in Finsight.")) return;
