@@ -10,7 +10,9 @@ UDB="${FINSIGHT_UAT_DB:-finsight_uat}"
 case "$UDB" in finsight_*uat*) ;; *) echo "Refusing: UAT drops '$UDB'; its name must look like finsight_*uat*."; exit 1 ;; esac
  AP="${UAT_API_PORT:-8001}"; WP="${UAT_WEB_PORT:-3001}"  # per-worktree overrides
 
-colima status >/dev/null 2>&1 || colima start
+if command -v colima >/dev/null 2>&1; then
+  colima status >/dev/null 2>&1 || colima start
+fi
 docker compose -f "$ROOT/docker-compose.yml" up -d db >/dev/null
 until docker compose -f "$ROOT/docker-compose.yml" exec -T db pg_isready -U finsight_owner -d finsight >/dev/null 2>&1; do sleep 1; done
 docker compose -f "$ROOT/docker-compose.yml" exec -T db psql -q -U finsight_owner -d finsight \
@@ -24,7 +26,7 @@ export FINSIGHT_PUBLIC_BASE_URL="http://localhost:$WP" FINSIGHT_COOKIE_SECURE=fa
 # refuses this flag unless the base URL is localhost with insecure cookies). The owner AI switch stays off by default.
 export FINSIGHT_AI_ENABLED=true FINSIGHT_ANTHROPIC_API_KEY=uat-not-a-real-key FINSIGHT_AI_FAKE_PROVIDER=true
 export PYTHONPATH="$API/src"   # macOS may hide .pth files (Python 3.14 skips them)
-export FINSIGHT_UPLOAD_DIR="$(mktemp -d -t finsight-uat-uploads)"
+export FINSIGHT_UPLOAD_DIR="$(mktemp -d -t finsight-uat-uploads.XXXXXX)"
 (cd "$API" && .venv/bin/alembic upgrade head >/dev/null && .venv/bin/finsight seed >/dev/null \
   && FINSIGHT_NEW_PASSWORD="$UAT_PASSWORD" .venv/bin/finsight set-password >/dev/null)
 

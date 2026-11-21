@@ -41,3 +41,6 @@ apps/web/test-results/
 
 # local Claude Code settings
 .claude/
+
+# thread-local Amp portal manifests
+.amp/portals/*
