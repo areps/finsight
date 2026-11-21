@@ -1,0 +1,107 @@
+ Container finsight-db-1 Running 
+
+Running 56 tests using 1 worker
+
+(node:34087) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop] › tests/uat/phase1.uat.spec.ts:44:5 › UAT-01 · password gate: protected pages redirect to login; correct password signs in (3.6s)
+  ✓   2 [desktop] › tests/uat/phase1.uat.spec.ts:55:5 › UAT-02 · guided setup: bank, eWallet, card, salary source, first salary (5.3s)
+  ✓   3 [desktop] › tests/uat/phase1.uat.spec.ts:98:5 › UAT-03 · TNG top-up from AMEX is not spending; parking is (4.3s)
+  ✓   4 [desktop] › tests/uat/phase1.uat.spec.ts:115:5 › UAT-04 · ZUS split RM60 on AMEX (my share RM12) and Ben pays back RM18 (6.7s)
+  ✓   5 [desktop] › tests/uat/phase1.uat.spec.ts:140:5 › UAT-05 · card payment RM1,000 and AMEX statement: separate figures (4.1s)
+  ✓   6 [desktop] › tests/uat/phase1.uat.spec.ts:161:5 › UAT-06 · Father's RM3,000: unknown → RM2,500 held (RM2,000 paid to lawyer) → RM500 gift (7.1s)
+  ✓   7 [desktop] › tests/uat/phase1.uat.spec.ts:192:5 › UAT-07 · payslip breakdown added later never changes the bank deposit (2.8s)
+  ✓   8 [desktop] › tests/uat/phase1.uat.spec.ts:212:5 › UAT-08 · housing loan payment with unknown split stays provisional until breakdown (5.7s)
+  ✓   9 [desktop] › tests/uat/phase1.uat.spec.ts:238:5 › UAT-09 · Netflix commitment on AMEX is a plan, not a transaction (2.1s)
+  ✓  10 [desktop] › tests/uat/phase1.uat.spec.ts:254:5 › UAT-10 · dashboard shows the expected figures (2.2s)
+  ✓  11 [desktop] › tests/uat/phase1.uat.spec.ts:267:5 › UAT-11 · switching reporting period changes reports only (2.2s)
+  ✓  12 [desktop] › tests/uat/phase1.uat.spec.ts:280:5 › UAT-12 · reversing a mistaken entry keeps history and restores the balance (6.1s)
+  ✓  13 [desktop] › tests/uat/phase1.uat.spec.ts:296:5 › UAT-13 · logout ends the session (438ms)
+  ✓  14 [desktop] › tests/uat/phase1.uat.spec.ts:302:5 › UAT-14 · repeated wrong passwords lock the login (9.9s)
+  ✓  15 [desktop] › tests/uat/phase2.uat.spec.ts:60:5 › UAT-P2-01 · sign in and create the accounts the statements belong to (1.0m)
+  ✓  16 [desktop] › tests/uat/phase2.uat.spec.ts:79:5 › UAT-P2-02 · upload a bank PDF: read locally, reconciled, nothing posted yet (5.0s)
+  ✓  17 [desktop] › tests/uat/phase2.uat.spec.ts:92:5 › UAT-P2-03 · the page image highlights the selected row; transfers are never defaulted to spending (503ms)
+  ✓  18 [desktop] › tests/uat/phase2.uat.spec.ts:100:5 › UAT-P2-03b · the owner checks rows beside the page and verifies the statement (G2 condition 2) (686ms)
+  ✓  19 [desktop] › tests/uat/phase2.uat.spec.ts:109:5 › UAT-P2-04 · decide the transfer-like rows and post (3.5s)
+  ✓  20 [desktop] › tests/uat/phase2.uat.spec.ts:126:5 › UAT-P2-05 · the account balance equals the statement's closing balance (5.0s)
+  ✓  21 [desktop] › tests/uat/phase2.uat.spec.ts:131:5 › UAT-P2-06 · uploading the same file again is refused (1.7s)
+  ✓  22 [desktop] › tests/uat/phase2.uat.spec.ts:136:5 › UAT-P2-07 · password-protected PDF: asked for the password, then read (5.5s)
+  ✓  23 [desktop] › tests/uat/phase2.uat.spec.ts:150:5 › UAT-P2-08 · scanned card statement goes through local OCR and reconciles (5.1s)
+  ✓  24 [desktop] › tests/uat/phase2.uat.spec.ts:161:5 › UAT-P2-09 · a changed layout is flagged and is not sent anywhere with AI off (4.4s)
+  ✓  25 [desktop] › tests/uat/phase2.uat.spec.ts:169:5 › UAT-P2-10 · payslip PDF: read locally, adds up, linked to the September salary and posted (7.9s)
+  ✓  26 [desktop] › tests/uat/phase3.uat.spec.ts:29:5 › UAT-P3-01 · sign in and record a month of synthetic activity (accounts, card, transfer) (3.9s)
+  ✓  27 [desktop] › tests/uat/phase3.uat.spec.ts:50:5 › UAT-P3-02 · spending dashboard: gross vs your spending, card share, essential vs discretionary (2.5s)
+  ✓  28 [desktop] › tests/uat/phase3.uat.spec.ts:63:5 › UAT-P3-03 · unmatched money review: confirm the transfer link, spending drops, cash is unchanged (5.5s)
+  ✓  29 [desktop] › tests/uat/phase3.uat.spec.ts:80:5 › UAT-P3-04 · cash flow reconciles and keeps card spending out until the card is paid (3.0s)
+  ✓  30 [desktop] › tests/uat/phase3.uat.spec.ts:91:5 › UAT-P3-05 · discovered commitments: Netflix found, confirmed, never posted (4.3s)
+  ✓  31 [desktop] › tests/uat/phase4.uat.spec.ts:37:5 › UAT-P4-01 · sign in and set up the owner's accounts (2.8s)
+  ✓  32 [desktop] › tests/uat/phase4.uat.spec.ts:56:5 › UAT-P4-02 · an EPP is counted once and its schedule is visible (5.5s)
+  ✓  33 [desktop] › tests/uat/phase4.uat.spec.ts:77:5 › UAT-P4-03 · card minimum is an Estimate (never 5% only) and stays apart from the planned payment (3.2s)
+  ✓  34 [desktop] › tests/uat/phase4.uat.spec.ts:86:5 › UAT-P4-04 · credit float shows unfunded exposure and says a paid statement proves nothing (3.7s)
+  ✓  35 [desktop] › tests/uat/phase4.uat.spec.ts:100:5 › UAT-P4-05 · SLoan upfront fees are a cost, the loan is not income (3.5s)
+  ✓  36 [desktop] › tests/uat/phase4.uat.spec.ts:112:5 › UAT-P4-06 · Islamic financing shows five figures; memo figures are not debt (2.4s)
+  ✓  37 [desktop] › tests/uat/phase4.uat.spec.ts:126:5 › UAT-P4-07 · BNPL: instalment charged to the card moves the debt, no second expense (5.0s)
+  ✓  38 [desktop] › tests/uat/phase4.uat.spec.ts:150:5 › UAT-P4-08 · debt calendar lists each obligation once, instalments stay inside the card line (3.2s)
+  ✓  39 [desktop] › tests/uat/phase4.uat.spec.ts:162:5 › UAT-P4-09 · the books still balance (201ms)
+  ✓  40 [desktop] › tests/uat/phase45.uat.spec.ts:28:5 › UAT-P45-01 · with AI off the assistant says so and sends nothing (6.4s)
+  ✓  41 [desktop] › tests/uat/phase45.uat.spec.ts:44:5 › UAT-P45-02 · setup by chat: drafts appear, nothing saved until confirmed, Confirm all for setup cards (2.3s)
+  ✓  42 [desktop] › tests/uat/phase45.uat.spec.ts:57:5 › UAT-P45-03 · card-style reload by chat: preview shows RM0 personal expense, confirm once (932ms)
+  ✓  43 [desktop] › tests/uat/phase5a.uat.spec.ts:30:5 › UAT-P5A-01 · sign in and record three months of salary received (synthetic) (3.0s)
+  ✓  44 [desktop] › tests/uat/phase5a.uat.spec.ts:55:5 › UAT-P5A-02 · buffer is RM500 by default and can be changed in Settings (3.4s)
+  ✓  45 [desktop] › tests/uat/phase5a.uat.spec.ts:65:5 › UAT-P5A-03 · forecast shows both lines, labels and safe-to-spend until payday (5.0s)
+  ✓  46 [desktop] › tests/uat/phase5a.uat.spec.ts:75:5 › UAT-P5A-04 · can I afford this? shows the effect and a non-guaranteed verdict (678ms)
+  ✓  47 [desktop] › tests/uat/phase5a.uat.spec.ts:83:5 › UAT-P5A-05 · home screen: until payday and health; income: salary dashboard (6.9s)
+  ✓  48 [desktop] › tests/uat/phase5b.uat.spec.ts:29:5 › UAT-P5B-01 · a shared coffee counts only your share in the budget (6.7s)
+  ✓  49 [desktop] › tests/uat/phase5b.uat.spec.ts:47:5 › UAT-P5B-02 · savings goal on a savings account; goal note explains net worth is unchanged (2.1s)
+  ✓  50 [desktop] › tests/uat/phase5b.uat.spec.ts:56:5 › UAT-P5B-03 · an over-budget alert appears once and can be dismissed (4.4s)
+  ✓  51 [desktop] › tests/uat/phase5b.uat.spec.ts:68:5 › UAT-P5B-04 · review says when records are incomplete (3.2s)
+  ✓  52 [desktop] › tests/uat/phase5b.uat.spec.ts:75:5 › UAT-P5B-05 · what-if runs as a simulation and shows the card debt left (3.5s)
+  ✘  53 [desktop] › tests/uat/phase5c.uat.spec.ts:28:5 › UAT-P5C-01 · without permission Claude gets no figures and asks for them (20.1s)
+  -  54 [desktop] › tests/uat/phase5c.uat.spec.ts:46:5 › UAT-P5C-02 · after allowing balances the answer separates Finsight facts from Claude's interpretation
+  -  55 [desktop] › tests/uat/phase5c.uat.spec.ts:58:5 › UAT-P5C-03 · an attached CSV is read locally; its findings are labelled not verified
+  -  56 [desktop] › tests/uat/phase5c.uat.spec.ts:74:5 › UAT-P5C-04 · one AI page: a draft made in the conversation is saved only when confirmed
+
+
+  1) [desktop] › tests/uat/phase5c.uat.spec.ts:28:5 › UAT-P5C-01 · without permission Claude gets no figures and asks for them 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('The AI asked for:')
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('The AI asked for:') with timeout 15000ms
+      - waiting for getByText('The AI asked for:')
+
+
+      41 |   await page.getByLabel("Question").fill("uat ask balance");
+      42 |   await page.getByRole("button", { name: "Send" }).click();
+    > 43 |   await expect(page.getByText("The AI asked for:", { exact: false })).toBeVisible();
+         |                                                                       ^
+      44 | });
+      45 |
+      46 | test("UAT-P5C-02 · after allowing balances the answer separates Finsight facts from Claude's interpretation", async () => {
+        at /home/user/workspace/repo/apps/web/tests/uat/phase5c.uat.spec.ts:43:71
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/test-finished-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/error-context.md
+
+    Error Context: test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests/uat/phase5c.uat.spec.ts:28:5 › UAT-P5C-01 · without permission Claude gets no figures and asks for them 
+  3 did not run
+  52 passed (4.8m)

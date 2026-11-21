@@ -1,0 +1,48 @@
+Full pre-push verification and baseline comparison — 2026-11-21
+
+Implementation checked: 66e9250 (chore/orb-setup).
+Fetched/rebased origin/main: 2ad1a0e2139adc770bc3f4378f02b0468d865be1.
+No rebase conflicts. No application, dependency manifest/lockfile or browser-test
+source differs between these revisions. No product fixes were made during shipping.
+
+Full command: scripts/verify.sh orb-setup-full
+RESULT: FAILED, not an all-green verification or a new G2/G3 acceptance.
+- Backend: 332 passed, 7 live-AI tests skipped by design, 300 Hypothesis examples
+  per property; 1408.49 seconds.
+- PASS: lint, OCR, extraction accuracy, migrations up/down/up, S1-S8, bandit,
+  pip-audit, web typecheck, production build, pnpm audit at the existing high
+  threshold, and secrets scan. pnpm audit reports 3 moderate advisories.
+- Browser UAT: 52 passed; UAT-P5C-01 failed waiting for "The AI asked for:";
+  the next three serial tests did not run. See uat.txt and docs/qa/uat-results.json.
+- Combined coverage: missing .coverage.uat; no combined percentage is claimed.
+
+Baseline verification used a detached worktree at the exact origin/main above.
+The baseline's tracked API, web and runner source was verified unchanged.
+Existing installed dependencies were shared via symlinks; separate disposable
+databases and ports were used. External host-command adapters supplied Colima's
+status check using the already-running Linux Docker daemon, and translated the
+baseline's BSD mktemp spelling to GNU syntax. No baseline source was patched.
+
+1. Baseline full browser suite (UAT_COVERAGE=1): 54 passed, UAT-P45-02 failed,
+   one following serial test skipped. Thus the same Browser UAT gate fails on
+   untouched main, but its individual failing assertion differs by run.
+   See baseline-uat-full.txt.
+2. Phase 5c alone on baseline: 3 passed, UAT-P5C-04 failed on the draft label.
+   Phase 5c alone on this branch: 3 passed, UAT-P5C-04 failed on the draft title.
+   The original consent assertion passed in both targeted runs; it was not
+   reproduced as a baseline failure. AI browser failures are intermittent;
+   their cause was not established or fixed in this setup change.
+   See baseline-uat-isolated.txt and thread-uat-isolated.txt.
+3. Baseline coverage combine failed identically: "Couldn't combine from
+   non-existent path '.coverage.uat'". The backend coverage input was linked
+   from this thread (backend source is unchanged); combine fails before it can
+   merge data. See baseline-coverage-combined.txt. No baseline coverage
+   percentage or baseline backend-suite rerun is claimed.
+
+Shipping decision: the owner explicitly allowed ignoring a failing check only
+after the same check also fails on origin/main. The Browser UAT and combined
+coverage gates both meet that check-level comparison; the differing individual
+assertions and the passing consent rerun are recorded above, not hidden.
+These failures remain open; the failed SUMMARY.txt has not been rewritten green.
+No application changes, requirement weakening, dependency updates or owner
+acceptance were recorded to force a passing result.

@@ -1,12 +1,12 @@
 {
   "config": {
     "argv": [
-      "/Users/arifafeef/.hermes/node/bin/node",
-      "/Users/arifafeef/dev/finsight/apps/web/node_modules/@playwright/test/cli.js",
+      "/usr/local/lib/node_modules/node/bin/node",
+      "/home/user/workspace/repo/apps/web/node_modules/@playwright/test/cli.js",
       "test"
     ],
-    "configFile": "/Users/arifafeef/dev/finsight/apps/web/playwright.config.ts",
-    "rootDir": "/Users/arifafeef/dev/finsight/apps/web/tests/uat",
+    "configFile": "/home/user/workspace/repo/apps/web/playwright.config.ts",
+    "rootDir": "/home/user/workspace/repo/apps/web/tests/uat",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -22,7 +22,7 @@
     "preserveOutput": "always",
     "projects": [
       {
-        "outputDir": "/Users/arifafeef/dev/finsight/apps/web/test-results",
+        "outputDir": "/home/user/workspace/repo/apps/web/test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -30,7 +30,7 @@
         },
         "id": "desktop",
         "name": "desktop",
-        "testDir": "/Users/arifafeef/dev/finsight/apps/web/tests/uat",
+        "testDir": "/home/user/workspace/repo/apps/web/tests/uat",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -42,15 +42,15 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "/Users/arifafeef/dev/finsight/apps/web/test-results",
+        "outputDir": "/home/user/workspace/repo/apps/web/test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
           "actualWorkers": 1
         },
         "name": "desktop",
-        "testDir": "/Users/arifafeef/dev/finsight/apps/web/tests/uat",
-        "snapshotDir": "/Users/arifafeef/dev/finsight/apps/web/tests/uat",
+        "testDir": "/home/user/workspace/repo/apps/web/tests/uat",
+        "snapshotDir": "/home/user/workspace/repo/apps/web/tests/uat",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 120000,
@@ -127,7 +127,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -141,17 +141,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2339,
+                  "duration": 3649,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:27.913Z",
+                  "startTime": "2026-11-21T05:20:26.301Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -161,7 +161,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-01-·-passwo-88a81-n-correct-password-signs-in-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-01-·-passwo-88a81-n-correct-password-signs-in-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -185,7 +185,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -199,17 +199,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2178,
+                  "duration": 5323,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:32.526Z",
+                  "startTime": "2026-11-21T05:20:30.374Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -219,7 +219,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-02-·-guided-879c7--salary-source-first-salary-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-02-·-guided-879c7--salary-source-first-salary-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -243,7 +243,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -257,17 +257,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2063,
+                  "duration": 4328,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:34.717Z",
+                  "startTime": "2026-11-21T05:20:35.728Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -277,7 +277,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-03-·-TNG-to-987fb--is-not-spending-parking-is-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-03-·-TNG-to-987fb--is-not-spending-parking-is-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -301,7 +301,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -315,17 +315,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3037,
+                  "duration": 6703,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:36.793Z",
+                  "startTime": "2026-11-21T05:20:40.094Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -335,7 +335,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-04-·-ZUS-sp-96d1d-RM12-and-Ben-pays-back-RM18-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-04-·-ZUS-sp-96d1d-RM12-and-Ben-pays-back-RM18-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -359,7 +359,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -373,17 +373,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1897,
+                  "duration": 4145,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:39.842Z",
+                  "startTime": "2026-11-21T05:20:46.850Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -393,7 +393,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-05-·-card-p-ea324--statement-separate-figures-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-05-·-card-p-ea324--statement-separate-figures-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -417,7 +417,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -431,17 +431,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3269,
+                  "duration": 7117,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:41.751Z",
+                  "startTime": "2026-11-21T05:20:51.031Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -451,7 +451,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-06-·-Father-80001-paid-to-lawyer-→-RM500-gift-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-06-·-Father-80001-paid-to-lawyer-→-RM500-gift-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -475,7 +475,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -489,17 +489,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1551,
+                  "duration": 2768,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:45.029Z",
+                  "startTime": "2026-11-21T05:20:58.171Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -509,7 +509,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-07-·-paysli-afd2a-er-changes-the-bank-deposit-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-07-·-paysli-afd2a-er-changes-the-bank-deposit-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -533,7 +533,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -547,17 +547,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2717,
+                  "duration": 5665,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:46.591Z",
+                  "startTime": "2026-11-21T05:21:00.970Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -567,7 +567,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-08-·-housin-36e5b-provisional-until-breakdown-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-08-·-housin-36e5b-provisional-until-breakdown-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -591,7 +591,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -605,17 +605,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1306,
+                  "duration": 2085,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:49.319Z",
+                  "startTime": "2026-11-21T05:21:06.663Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -625,7 +625,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-09-·-Netfli-c5b84-is-a-plan-not-a-transaction-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-09-·-Netfli-c5b84-is-a-plan-not-a-transaction-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -649,7 +649,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -663,17 +663,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1132,
+                  "duration": 2246,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:50.638Z",
+                  "startTime": "2026-11-21T05:21:08.782Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -683,7 +683,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-10-·-dashboard-shows-the-expected-figures-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-10-·-dashboard-shows-the-expected-figures-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -707,7 +707,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -721,17 +721,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 911,
+                  "duration": 2207,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:51.783Z",
+                  "startTime": "2026-11-21T05:21:11.052Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -741,7 +741,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-11-·-switch-2f6d5-period-changes-reports-only-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-11-·-switch-2f6d5-period-changes-reports-only-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -765,7 +765,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -779,17 +779,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2450,
+                  "duration": 6081,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:52.706Z",
+                  "startTime": "2026-11-21T05:21:13.287Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -799,7 +799,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-12-·-revers-769db-ry-and-restores-the-balance-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-12-·-revers-769db-ry-and-restores-the-balance-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -823,7 +823,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -837,17 +837,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 263,
+                  "duration": 438,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:55.167Z",
+                  "startTime": "2026-11-21T05:21:19.412Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -857,7 +857,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-13-·-logout-ends-the-session-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-13-·-logout-ends-the-session-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -881,7 +881,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -895,17 +895,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1853,
+                  "duration": 9870,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:55.439Z",
+                  "startTime": "2026-11-21T05:21:19.884Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase1.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase1.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -915,7 +915,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase1.uat-UAT-14-·-repeated-wrong-passwords-lock-the-login-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase1.uat-UAT-14-·-repeated-wrong-passwords-lock-the-login-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -947,7 +947,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -961,17 +961,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 71349,
+                  "duration": 62656,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:52:57.356Z",
+                  "startTime": "2026-11-21T05:21:29.865Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -981,7 +981,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase2.uat-UAT-P2-01-·-sig-28cb2-ts-the-statements-belong-to-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase2.uat-UAT-P2-01-·-sig-28cb2-ts-the-statements-belong-to-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1005,7 +1005,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1019,17 +1019,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3442,
+                  "duration": 4985,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:09.279Z",
+                  "startTime": "2026-11-21T05:22:32.758Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1039,7 +1039,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase2.uat-UAT-P2-02-·-upl-8525e-conciled-nothing-posted-yet-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase2.uat-UAT-P2-02-·-upl-8525e-conciled-nothing-posted-yet-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1063,7 +1063,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1077,17 +1077,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1005,
+                  "duration": 503,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:12.736Z",
+                  "startTime": "2026-11-21T05:22:37.782Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1097,7 +1097,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase2.uat-UAT-P2-03-·-the-60dd4-never-defaulted-to-spending-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase2.uat-UAT-P2-03-·-the-60dd4-never-defaulted-to-spending-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1121,7 +1121,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1135,17 +1135,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 335,
+                  "duration": 686,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:13.754Z",
+                  "startTime": "2026-11-21T05:22:38.333Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1155,7 +1155,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase2.uat-UAT-P2-03b-·-th-56048-e-statement-G2-condition-2--desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase2.uat-UAT-P2-03b-·-th-56048-e-statement-G2-condition-2--desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1179,7 +1179,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1193,17 +1193,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2046,
+                  "duration": 3519,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:14.097Z",
+                  "startTime": "2026-11-21T05:22:39.047Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1213,7 +1213,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase2.uat-UAT-P2-04-·-dec-61bb1-transfer-like-rows-and-post-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase2.uat-UAT-P2-04-·-dec-61bb1-transfer-like-rows-and-post-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1237,7 +1237,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1251,17 +1251,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2703,
+                  "duration": 4960,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:16.150Z",
+                  "startTime": "2026-11-21T05:22:42.589Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1271,7 +1271,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase2.uat-UAT-P2-05-·-the-1d14f-statement-s-closing-balance-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase2.uat-UAT-P2-05-·-the-1d14f-statement-s-closing-balance-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1295,7 +1295,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1309,17 +1309,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 971,
+                  "duration": 1664,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:18.861Z",
+                  "startTime": "2026-11-21T05:22:47.570Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1329,7 +1329,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase2.uat-UAT-P2-06-·-upl-3a4bc--same-file-again-is-refused-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase2.uat-UAT-P2-06-·-upl-3a4bc--same-file-again-is-refused-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1353,7 +1353,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1367,17 +1367,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3777,
+                  "duration": 5523,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:19.841Z",
+                  "startTime": "2026-11-21T05:22:49.261Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1387,7 +1387,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase2.uat-UAT-P2-07-·-pas-83840--for-the-password-then-read-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase2.uat-UAT-P2-07-·-pas-83840--for-the-password-then-read-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1411,7 +1411,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1425,17 +1425,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3641,
+                  "duration": 5102,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:23.645Z",
+                  "startTime": "2026-11-21T05:22:54.811Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1445,7 +1445,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase2.uat-UAT-P2-08-·-sca-a9ab9-gh-local-OCR-and-reconciles-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase2.uat-UAT-P2-08-·-sca-a9ab9-gh-local-OCR-and-reconciles-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1469,7 +1469,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1483,17 +1483,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3289,
+                  "duration": 4371,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:27.314Z",
+                  "startTime": "2026-11-21T05:22:59.937Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1503,7 +1503,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase2.uat-UAT-P2-09-·-a-c-19cc4-t-sent-anywhere-with-AI-off-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase2.uat-UAT-P2-09-·-a-c-19cc4-t-sent-anywhere-with-AI-off-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1527,7 +1527,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1541,17 +1541,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 6352,
+                  "duration": 7862,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:30.615Z",
+                  "startTime": "2026-11-21T05:23:04.342Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase2.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase2.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1561,7 +1561,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase2.uat-UAT-P2-10-·-pay-ec8c2-September-salary-and-posted-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase2.uat-UAT-P2-10-·-pay-ec8c2-September-salary-and-posted-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1593,7 +1593,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase3.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase3.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1607,17 +1607,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2061,
+                  "duration": 3858,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:37.084Z",
+                  "startTime": "2026-11-21T05:23:12.300Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase3.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase3.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1627,7 +1627,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase3.uat-UAT-P3-01-·-sig-115cd-ity-accounts-card-transfer--desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase3.uat-UAT-P3-01-·-sig-115cd-ity-accounts-card-transfer--desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1651,7 +1651,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase3.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase3.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1665,17 +1665,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1566,
+                  "duration": 2507,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:39.905Z",
+                  "startTime": "2026-11-21T05:23:16.354Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase3.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase3.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1685,7 +1685,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase3.uat-UAT-P3-02-·-spe-3162c--essential-vs-discretionary-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase3.uat-UAT-P3-02-·-spe-3162c--essential-vs-discretionary-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1709,7 +1709,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase3.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase3.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1723,17 +1723,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4038,
+                  "duration": 5535,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:41.480Z",
+                  "startTime": "2026-11-21T05:23:18.890Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase3.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase3.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1743,7 +1743,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase3.uat-UAT-P3-03-·-unm-4066b-ing-drops-cash-is-unchanged-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase3.uat-UAT-P3-03-·-unm-4066b-ing-drops-cash-is-unchanged-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1767,7 +1767,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase3.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase3.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1781,17 +1781,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1570,
+                  "duration": 2985,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:45.528Z",
+                  "startTime": "2026-11-21T05:23:24.450Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase3.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase3.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1801,7 +1801,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase3.uat-UAT-P3-04-·-cas-7a2cf--out-until-the-card-is-paid-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase3.uat-UAT-P3-04-·-cas-7a2cf--out-until-the-card-is-paid-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1825,7 +1825,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase3.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase3.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1839,17 +1839,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2790,
+                  "duration": 4311,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:47.114Z",
+                  "startTime": "2026-11-21T05:23:27.466Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase3.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase3.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1859,7 +1859,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase3.uat-UAT-P3-05-·-dis-5bd0f-ound-confirmed-never-posted-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase3.uat-UAT-P3-05-·-dis-5bd0f-ound-confirmed-never-posted-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1891,7 +1891,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1905,17 +1905,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1744,
+                  "duration": 2753,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:49.951Z",
+                  "startTime": "2026-11-21T05:23:31.889Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1925,7 +1925,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase4.uat-UAT-P4-01-·-sig-e69cf-set-up-the-owner-s-accounts-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase4.uat-UAT-P4-01-·-sig-e69cf-set-up-the-owner-s-accounts-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -1949,7 +1949,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -1963,17 +1963,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3142,
+                  "duration": 5484,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:52.433Z",
+                  "startTime": "2026-11-21T05:23:34.807Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1983,7 +1983,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase4.uat-UAT-P4-02-·-an--14ec6-and-its-schedule-is-visible-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase4.uat-UAT-P4-02-·-an--14ec6-and-its-schedule-is-visible-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2007,7 +2007,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2021,17 +2021,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1730,
+                  "duration": 3223,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:55.594Z",
+                  "startTime": "2026-11-21T05:23:40.338Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2041,7 +2041,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase4.uat-UAT-P4-03-·-car-94d03-rt-from-the-planned-payment-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase4.uat-UAT-P4-03-·-car-94d03-rt-from-the-planned-payment-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2065,7 +2065,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2079,17 +2079,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2022,
+                  "duration": 3697,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:57.333Z",
+                  "startTime": "2026-11-21T05:23:43.609Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2099,7 +2099,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase4.uat-UAT-P4-04-·-cre-fb716-id-statement-proves-nothing-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase4.uat-UAT-P4-04-·-cre-fb716-id-statement-proves-nothing-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2123,7 +2123,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2137,17 +2137,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2477,
+                  "duration": 3461,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:54:59.386Z",
+                  "startTime": "2026-11-21T05:23:47.336Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2157,7 +2157,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase4.uat-UAT-P4-05-·-SLo-875a9-cost-the-loan-is-not-income-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase4.uat-UAT-P4-05-·-SLo-875a9-cost-the-loan-is-not-income-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2181,7 +2181,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2195,17 +2195,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2458,
+                  "duration": 2440,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:01.876Z",
+                  "startTime": "2026-11-21T05:23:50.824Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2215,7 +2215,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase4.uat-UAT-P4-06-·-Isl-7ad12-s-memo-figures-are-not-debt-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase4.uat-UAT-P4-06-·-Isl-7ad12-s-memo-figures-are-not-debt-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2239,7 +2239,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2253,17 +2253,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2577,
+                  "duration": 4990,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:04.344Z",
+                  "startTime": "2026-11-21T05:23:53.305Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2273,7 +2273,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase4.uat-UAT-P4-07-·-BNP-1d69f--the-debt-no-second-expense-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase4.uat-UAT-P4-07-·-BNP-1d69f--the-debt-no-second-expense-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2297,7 +2297,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2311,17 +2311,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1275,
+                  "duration": 3227,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:06.930Z",
+                  "startTime": "2026-11-21T05:23:58.320Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2331,7 +2331,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase4.uat-UAT-P4-08-·-deb-3d48c-s-stay-inside-the-card-line-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase4.uat-UAT-P4-08-·-deb-3d48c-s-stay-inside-the-card-line-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2355,7 +2355,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2369,17 +2369,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 84,
+                  "duration": 201,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:08.214Z",
+                  "startTime": "2026-11-21T05:24:01.576Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase4.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase4.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2389,7 +2389,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase4.uat-UAT-P4-09-·-the-books-still-balance-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase4.uat-UAT-P4-09-·-the-books-still-balance-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2421,7 +2421,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase45.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase45.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2435,17 +2435,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2020,
+                  "duration": 6449,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:08.346Z",
+                  "startTime": "2026-11-21T05:24:01.864Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase45.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase45.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2455,7 +2455,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase45.uat-UAT-P45-01-·-w-22b73-t-says-so-and-sends-nothing-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase45.uat-UAT-P45-01-·-w-22b73-t-says-so-and-sends-nothing-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2479,7 +2479,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase45.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase45.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2493,17 +2493,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1813,
+                  "duration": 2323,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:11.062Z",
+                  "startTime": "2026-11-21T05:24:08.507Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase45.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase45.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2513,7 +2513,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase45.uat-UAT-P45-02-·-s-08067-Confirm-all-for-setup-cards-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase45.uat-UAT-P45-02-·-s-08067-Confirm-all-for-setup-cards-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2537,7 +2537,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase45.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase45.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2551,17 +2551,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 806,
+                  "duration": 932,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:12.885Z",
+                  "startTime": "2026-11-21T05:24:10.857Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase45.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase45.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2571,7 +2571,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase45.uat-UAT-P45-03-·-c-c8b1e-rsonal-expense-confirm-once-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase45.uat-UAT-P45-03-·-c-c8b1e-rsonal-expense-confirm-once-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2603,7 +2603,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5a.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5a.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2617,17 +2617,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1342,
+                  "duration": 2957,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:13.723Z",
+                  "startTime": "2026-11-21T05:24:11.887Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5a.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5a.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2637,7 +2637,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5a.uat-UAT-P5A-01-·-s-0e830--salary-received-synthetic--desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5a.uat-UAT-P5A-01-·-s-0e830--salary-received-synthetic--desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2661,7 +2661,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5a.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5a.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2675,17 +2675,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3326,
+                  "duration": 3449,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:15.204Z",
+                  "startTime": "2026-11-21T05:24:15.080Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5a.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5a.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2695,7 +2695,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5a.uat-UAT-P5A-02-·-b-feeb9--can-be-changed-in-Settings-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5a.uat-UAT-P5A-02-·-b-feeb9--can-be-changed-in-Settings-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2719,7 +2719,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5a.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5a.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2733,17 +2733,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3765,
+                  "duration": 5025,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:18.547Z",
+                  "startTime": "2026-11-21T05:24:18.566Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5a.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5a.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2753,7 +2753,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5a.uat-UAT-P5A-03-·-f-a6068--safe-to-spend-until-payday-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5a.uat-UAT-P5A-03-·-f-a6068--safe-to-spend-until-payday-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2777,7 +2777,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5a.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5a.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2791,17 +2791,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 348,
+                  "duration": 678,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:22.357Z",
+                  "startTime": "2026-11-21T05:24:23.624Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5a.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5a.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2811,7 +2811,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5a.uat-UAT-P5A-04-·-c-cc75e-nd-a-non-guaranteed-verdict-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5a.uat-UAT-P5A-04-·-c-cc75e-nd-a-non-guaranteed-verdict-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2835,7 +2835,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5a.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5a.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2849,17 +2849,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3294,
+                  "duration": 6887,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:22.728Z",
+                  "startTime": "2026-11-21T05:24:24.332Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5a.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5a.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2869,7 +2869,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5a.uat-UAT-P5A-05-·-h-f3a65-lth-income-salary-dashboard-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5a.uat-UAT-P5A-05-·-h-f3a65-lth-income-salary-dashboard-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2901,7 +2901,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5b.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5b.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2915,17 +2915,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3278,
+                  "duration": 6738,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:26.070Z",
+                  "startTime": "2026-11-21T05:24:31.308Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5b.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5b.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2935,7 +2935,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5b.uat-UAT-P5B-01-·-a-414dc-ly-your-share-in-the-budget-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5b.uat-UAT-P5B-01-·-a-414dc-ly-your-share-in-the-budget-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -2959,7 +2959,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5b.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5b.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2973,17 +2973,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 820,
+                  "duration": 2104,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:29.879Z",
+                  "startTime": "2026-11-21T05:24:38.234Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5b.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5b.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2993,7 +2993,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5b.uat-UAT-P5B-02-·-s-d8b5c-ains-net-worth-is-unchanged-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5b.uat-UAT-P5B-02-·-s-d8b5c-ains-net-worth-is-unchanged-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -3017,7 +3017,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5b.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5b.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -3031,17 +3031,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4610,
+                  "duration": 4436,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:30.707Z",
+                  "startTime": "2026-11-21T05:24:40.374Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5b.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5b.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -3051,7 +3051,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5b.uat-UAT-P5B-03-·-a-a8fb6-s-once-and-can-be-dismissed-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5b.uat-UAT-P5B-03-·-a-a8fb6-s-once-and-can-be-dismissed-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -3075,7 +3075,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5b.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5b.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -3089,17 +3089,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1658,
+                  "duration": 3159,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:35.327Z",
+                  "startTime": "2026-11-21T05:24:44.845Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5b.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5b.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -3109,7 +3109,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5b.uat-UAT-P5B-04-·-r-bf9a1-when-records-are-incomplete-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5b.uat-UAT-P5B-04-·-r-bf9a1-when-records-are-incomplete-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -3133,7 +3133,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5b.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5b.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -3147,17 +3147,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2548,
+                  "duration": 3482,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:37.003Z",
+                  "startTime": "2026-11-21T05:24:48.036Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5b.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5b.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -3167,7 +3167,7 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5b.uat-UAT-P5B-05-·-w-8ff7a-nd-shows-the-card-debt-left-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5b.uat-UAT-P5B-05-·-w-8ff7a-nd-shows-the-card-debt-left-desktop/test-finished-1.png"
                     }
                   ]
                 }
@@ -3190,7 +3190,7 @@
       "specs": [
         {
           "title": "UAT-P5C-01 · without permission Claude gets no figures and asks for them",
-          "ok": true,
+          "ok": false,
           "tags": [],
           "tests": [
             {
@@ -3199,7 +3199,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5c.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5c.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -3212,18 +3212,37 @@
                 {
                   "workerIndex": 0,
                   "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 3165,
-                  "errors": [],
+                  "status": "failed",
+                  "duration": 20067,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('The AI asked for:')\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('The AI asked for:') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByText('The AI asked for:')\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('The AI asked for:')\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('The AI asked for:') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByText('The AI asked for:')\u001b[22m\n\n    at /home/user/workspace/repo/apps/web/tests/uat/phase5c.uat.spec.ts:43:71",
+                    "location": {
+                      "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5c.uat.spec.ts",
+                      "column": 71,
+                      "line": 43
+                    },
+                    "snippet": "  41 |   await page.getByLabel(\"Question\").fill(\"uat ask balance\");\n  42 |   await page.getByRole(\"button\", { name: \"Send\" }).click();\n> 43 |   await expect(page.getByText(\"The AI asked for:\", { exact: false })).toBeVisible();\n     |                                                                       ^\n  44 | });\n  45 |\n  46 | test(\"UAT-P5C-02 · after allowing balances the answer separates Finsight facts from Claude's interpretation\", async () => {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5c.uat.spec.ts",
+                        "column": 71,
+                        "line": 43
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('The AI asked for:')\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('The AI asked for:') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByText('The AI asked for:')\u001b[22m\n\n\n  41 |   await page.getByLabel(\"Question\").fill(\"uat ask balance\");\n  42 |   await page.getByRole(\"button\", { name: \"Send\" }).click();\n> 43 |   await expect(page.getByText(\"The AI asked for:\", { exact: false })).toBeVisible();\n     |                                                                       ^\n  44 | });\n  45 |\n  46 | test(\"UAT-P5C-02 · after allowing balances the answer separates Finsight facts from Claude's interpretation\", async () => {\n    at /home/user/workspace/repo/apps/web/tests/uat/phase5c.uat.spec.ts:43:71"
+                    }
+                  ],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:39.591Z",
+                  "startTime": "2026-11-21T05:24:51.598Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5c.uat.spec.ts",
+                        "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5c.uat.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -3233,12 +3252,32 @@
                     {
                       "name": "screenshot",
                       "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/test-finished-1.png"
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/test-finished-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/user/workspace/repo/apps/web/test-results/phase5c.uat-UAT-P5C-01-·-w-405c3-o-figures-and-asks-for-them-desktop/trace.zip"
                     }
-                  ]
+                  ],
+                  "errorLocation": {
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5c.uat.spec.ts",
+                    "column": 71,
+                    "line": 43
+                  }
                 }
               ],
-              "status": "expected"
+              "status": "unexpected"
             }
           ],
           "id": "bb4c04cb0ff842a90552-85767a8091fd2e318806",
@@ -3257,7 +3296,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5c.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5c.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -3268,35 +3307,20 @@
               "projectName": "desktop",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 287,
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:43.421Z",
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5c.uat.spec.ts",
-                        "line": 0,
-                        "column": 0
-                      }
-                    }
-                  ],
-                  "attachments": [
-                    {
-                      "name": "screenshot",
-                      "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5c.uat-UAT-P5C-02-·-a-c21e3-rom-Claude-s-interpretation-desktop/test-finished-1.png"
-                    }
-                  ]
+                  "startTime": "2026-11-21T05:25:12.310Z",
+                  "annotations": [],
+                  "attachments": []
                 }
               ],
-              "status": "expected"
+              "status": "skipped"
             }
           ],
           "id": "bb4c04cb0ff842a90552-0b130a4de7fee9869f81",
@@ -3315,7 +3339,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5c.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5c.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -3326,35 +3350,20 @@
               "projectName": "desktop",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 384,
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:43.717Z",
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5c.uat.spec.ts",
-                        "line": 0,
-                        "column": 0
-                      }
-                    }
-                  ],
-                  "attachments": [
-                    {
-                      "name": "screenshot",
-                      "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5c.uat-UAT-P5C-03-·-a-5a5a1-s-are-labelled-not-verified-desktop/test-finished-1.png"
-                    }
-                  ]
+                  "startTime": "2026-11-21T05:25:12.310Z",
+                  "annotations": [],
+                  "attachments": []
                 }
               ],
-              "status": "expected"
+              "status": "skipped"
             }
           ],
           "id": "bb4c04cb0ff842a90552-f6f748d4127d5df9d0e5",
@@ -3373,7 +3382,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5c.uat.spec.ts",
+                    "file": "/home/user/workspace/repo/apps/web/tests/uat/phase5c.uat.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -3384,35 +3393,20 @@
               "projectName": "desktop",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 2499,
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-09T06:55:44.108Z",
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "/Users/arifafeef/dev/finsight/apps/web/tests/uat/phase5c.uat.spec.ts",
-                        "line": 0,
-                        "column": 0
-                      }
-                    }
-                  ],
-                  "attachments": [
-                    {
-                      "name": "screenshot",
-                      "contentType": "image/png",
-                      "path": "/Users/arifafeef/dev/finsight/apps/web/test-results/phase5c.uat-UAT-P5C-04-·-o-1248a-s-saved-only-when-confirmed-desktop/test-finished-1.png"
-                    }
-                  ]
+                  "startTime": "2026-11-21T05:25:12.310Z",
+                  "annotations": [],
+                  "attachments": []
                 }
               ],
-              "status": "expected"
+              "status": "skipped"
             }
           ],
           "id": "bb4c04cb0ff842a90552-11a00883cf821a713642",
@@ -3425,11 +3419,11 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-09T06:52:27.615Z",
-    "duration": 199395.211,
-    "expected": 56,
-    "skipped": 0,
-    "unexpected": 0,
+    "startTime": "2026-11-21T05:20:24.986Z",
+    "duration": 287517.658,
+    "expected": 52,
+    "skipped": 3,
+    "unexpected": 1,
     "flaky": 0
   }
 }
