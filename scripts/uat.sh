@@ -43,14 +43,22 @@ done
 if [ -n "$STALE" ]; then echo "Stale UAT worker(s) from an earlier run in this folder:$STALE — stop them with: kill$STALE"; exit 1; fi
 rm -rf "$WEB/.next-uat"   # fresh dev build each run (a synced Desktop folder can leave "file 2" duplicates)
 if [ "${UAT_COVERAGE:-0}" = "1" ]; then   # measure API coverage while the UI is exercised
+  rm -f "$API/.coverage.uat" "$API/.coverage.uat-worker"
   (cd "$API" && exec env COVERAGE_FILE="$API/.coverage.uat" .venv/bin/coverage run --branch --source=finsight -m uvicorn finsight.main:app --host 127.0.0.1 --port $AP >"$LOG/api.log" 2>&1) & API_PID=$!
   (cd "$API" && exec env COVERAGE_FILE="$API/.coverage.uat-worker" .venv/bin/coverage run --branch --source=finsight -m finsight.cli worker --uat >"$LOG/worker.log" 2>&1) & WORKER_PID=$!
 else
   (cd "$API" && exec .venv/bin/uvicorn finsight.main:app --host 127.0.0.1 --port $AP >"$LOG/api.log" 2>&1) & API_PID=$!
   (cd "$API" && exec .venv/bin/python -m finsight.cli worker --uat >"$LOG/worker.log" 2>&1) & WORKER_PID=$!
 fi
-(cd "$WEB" && exec env FINSIGHT_API_INTERNAL_URL=http://127.0.0.1:$AP NEXT_DIST_DIR=.next-uat pnpm exec next dev -p $WP >"$LOG/web.log" 2>&1) & WEB_PID=$!
-cleanup() { kill -TERM $WORKER_PID 2>/dev/null || true; wait $WORKER_PID 2>/dev/null || true; kill $API_PID $WEB_PID 2>/dev/null || true; pkill -INT -f "uvicorn finsight.main:app --host 127.0.0.1 --port $AP" 2>/dev/null || true; sleep 2; pkill -f "uvicorn finsight.main:app --host 127.0.0.1 --port $AP" 2>/dev/null || true; pkill -f "next dev -p $WP" 2>/dev/null || true; kill -9 $WORKER_PID 2>/dev/null || true; rm -rf "$FINSIGHT_UPLOAD_DIR"; }
+(cd "$WEB" && exec env FINSIGHT_API_INTERNAL_URL=http://127.0.0.1:$AP NEXT_DIST_DIR=.next-uat node node_modules/next/dist/bin/next dev -p $WP >"$LOG/web.log" 2>&1) & WEB_PID=$!
+cleanup() {
+  # Wait for graceful shutdown so coverage is saved before verify combines it.
+  kill -TERM "$WORKER_PID" "$API_PID" "$WEB_PID" 2>/dev/null || true
+  wait "$WORKER_PID" 2>/dev/null || true
+  wait "$API_PID" 2>/dev/null || true
+  wait "$WEB_PID" 2>/dev/null || true
+  rm -rf "$FINSIGHT_UPLOAD_DIR"
+}
 trap cleanup EXIT
 wait_for() { for _ in $(seq 180); do curl -sf -o /dev/null "$1" && return 0; sleep 1; done; echo "UAT: $1 did not come up — see $LOG/"; tail -5 "$LOG/api.log" "$LOG/web.log"; exit 1; }
 wait_for http://127.0.0.1:$AP/api/v1/health

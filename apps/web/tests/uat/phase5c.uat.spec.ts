@@ -4,6 +4,7 @@
  * answer blocks.
  */
 import { expect, Page, test } from "@playwright/test";
+import { holdInitialSessionRead } from "./session-read";
 
 const PW = process.env.UAT_PASSWORD || "uat-password-12345";
 const ORIGIN = process.env.UAT_BASE_URL || "http://localhost:3001";
@@ -38,8 +39,11 @@ test("UAT-P5C-01 · without permission Claude gets no figures and asks for them"
   await page.goto("/ask");
   await page.waitForLoadState("networkidle");
   await expect(page.getByText("Nothing shared")).toBeVisible();
+  const releaseRead = await holdInitialSessionRead(page);
   await page.getByLabel("Question").fill("uat ask balance");
   await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("The AI asked for:", { exact: false })).toBeVisible();
+  await releaseRead();
   await expect(page.getByText("The AI asked for:", { exact: false })).toBeVisible();
 });
 
@@ -56,6 +60,7 @@ test("UAT-P5C-02 · after allowing balances the answer separates Finsight facts 
 });
 
 test("UAT-P5C-03 · an attached CSV is read locally; its findings are labelled not verified", async () => {
+  await page.getByRole("button", { name: "New conversation", exact: true }).first().click();
   await page.getByLabel("Attach file").setInputFiles({
     name: "uat-statement.csv",
     mimeType: "text/csv",
@@ -76,11 +81,18 @@ test("UAT-P5C-04 · one AI page: a draft made in the conversation is saved only 
   await page.goto("/ask");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("link", { name: "AI assistant" })).toBeVisible(); // one AI entry in the sidebar
+  const releaseRead = await holdInitialSessionRead(page);
   await page.getByLabel("Question").fill("uat ask add wallet");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("New account · a1")).toBeVisible();
+  await releaseRead();
+  await expect(page.getByText("New account · a1")).toBeVisible();
   await expect(page.getByText("Draft — not saved").last()).toBeVisible();
   await expect(page.getByText("UAT Ask Wallet").first()).toBeVisible();
+  await page.reload();
+  await page.getByRole("listitem").getByRole("button", { name: "New conversation", exact: true }).first().click();
+  await expect(page.getByText("New account · a1")).toBeVisible();
+  await expect(page.getByText("Draft — not saved").last()).toBeVisible();
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(page.getByText("Saved through the normal Finsight rules.").last()).toBeVisible();
   await page.goto("/accounts");

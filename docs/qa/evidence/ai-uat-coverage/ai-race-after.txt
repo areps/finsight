@@ -1,0 +1,16 @@
+ Container finsight-db-1 Running 
+
+Running 7 tests using 1 worker
+
+(node:66211) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/uat/phase45.uat.spec.ts:29:5 › UAT-P45-01 · with AI off the assistant says so and sends nothing (3.6s)
+  ✓  2 [desktop] › tests/uat/phase45.uat.spec.ts:45:5 › UAT-P45-02 · setup by chat: drafts appear, nothing saved until confirmed, Confirm all for setup cards (3.2s)
+  ✓  3 [desktop] › tests/uat/phase45.uat.spec.ts:65:5 › UAT-P45-03 · card-style reload by chat: preview shows RM0 personal expense, confirm once (533ms)
+  ✓  4 [desktop] › tests/uat/phase5c.uat.spec.ts:29:5 › UAT-P5C-01 · without permission Claude gets no figures and asks for them (4.2s)
+  ✓  5 [desktop] › tests/uat/phase5c.uat.spec.ts:50:5 › UAT-P5C-02 · after allowing balances the answer separates Finsight facts from Claude's interpretation (516ms)
+  ✓  6 [desktop] › tests/uat/phase5c.uat.spec.ts:62:5 › UAT-P5C-03 · an attached CSV is read locally; its findings are labelled not verified (914ms)
+  ✓  7 [desktop] › tests/uat/phase5c.uat.spec.ts:79:5 › UAT-P5C-04 · one AI page: a draft made in the conversation is saved only when confirmed (4.9s)
+
+  7 passed (19.8s)
+All ledger invariants hold.

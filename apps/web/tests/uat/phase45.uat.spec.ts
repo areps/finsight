@@ -3,6 +3,7 @@
  * provider (FINSIGHT_AI_FAKE_PROVIDER, localhost only): fixed phrases → fixed drafts. No network, no real Claude.
  */
 import { expect, Page, test } from "@playwright/test";
+import { holdInitialSessionRead } from "./session-read";
 
 const PW = process.env.UAT_PASSWORD || "uat-password-12345";
 const ORIGIN = process.env.UAT_BASE_URL || "http://localhost:3001";
@@ -45,13 +46,20 @@ test("UAT-P45-02 · setup by chat: drafts appear, nothing saved until confirmed,
   await api("PATCH", "/settings", { ai_enabled: true });
   await page.goto("/assistant");
   await page.waitForLoadState("networkidle");
+  const releaseRead = await holdInitialSessionRead(page);
   await page.getByLabel("Message").fill("uat assistant setup");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("New account · a1")).toBeVisible({ timeout: 30_000 });
+  await releaseRead();
+  await expect(page.getByText("New account · a1")).toBeVisible();
   await expect(page.getByText("New account · a2")).toBeVisible();
   await expect(page.getByText("Draft — not saved").first()).toBeVisible();
   await page.getByRole("button", { name: "Confirm all 2 ready setup cards" }).click();
   await expect(page.getByText("Confirmed 2 setup card(s).", { exact: false })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "uat assistant setup", exact: true }).click();
+  await expect(page.getByText("New account · a1")).toBeVisible();
+  await expect(page.getByText("Saved through the normal Finsight rules.").first()).toBeVisible();
 });
 
 test("UAT-P45-03 · card-style reload by chat: preview shows RM0 personal expense, confirm once", async () => {

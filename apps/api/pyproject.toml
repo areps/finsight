@@ -50,6 +50,9 @@ pythonpath = ["src", "."]
 addopts = "-q"
 markers = ["req(*ids): requirement IDs covered by the test"]
 
+[tool.coverage.run]
+sigterm = true
+
 [tool.ruff]
 line-length = 120
 target-version = "py314"

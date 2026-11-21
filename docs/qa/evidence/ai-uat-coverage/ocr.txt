@@ -1,0 +1,13 @@
+tesseract 5.5.0
+eng msa osd 
+============================= test session starts ==============================
+platform linux -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/user/workspace/repo/apps/api
+configfile: pyproject.toml
+plugins: cov-7.1.0, hypothesis-6.170.17, anyio-4.16.0, platformdirs-4.14.8
+collected 64 items / 56 deselected / 8 selected
+
+tests/test_imports_extraction.py ......                                  [ 75%]
+tests/test_imports_e2e.py ..                                             [100%]
+
+====================== 8 passed, 56 deselected in 19.96s =======================

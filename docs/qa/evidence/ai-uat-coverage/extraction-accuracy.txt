@@ -1,0 +1,25 @@
+Finsight extraction accuracy (no AI calls; ground truth = *.truth.json)
+
+document                                     tier outcome   ready      rows(t/r)  date   amount dir    desc
+alliance_card_replica/oct.pdf                T1   claimed   ready        5/5      100.0% 100.0% 100.0% 100.0%
+maybank_2cards_replica/oct.pdf               T1   claimed   ready        8/8      100.0% 100.0% 100.0% 100.0%
+maybank_card_replica/oct.pdf                 T1   claimed   ready        6/6      100.0% 100.0% 100.0% 100.0%
+maybank_savings_replica/oct.pdf              T1   claimed   ready       15/15     100.0% 100.0% 100.0% 100.0%
+reference_bank/oct_balances.csv              T0   claimed   ready       10/10     100.0% 100.0% 100.0% 100.0%
+reference_bank/oct_encrypted.pdf             T1   claimed   ready       10/10     100.0% 100.0% 100.0% 100.0%
+reference_bank/oct_no_balances.csv           T0   claimed   unanchored  10/10     100.0% 100.0% 100.0% 100.0%
+reference_bank/oct_photo.jpg                 T2   claimed   ready       10/10     100.0% 100.0% 100.0% 100.0%
+reference_bank/oct_photo_degraded.jpg        T2   claimed   failed      10/9       90.0%  90.0%  90.0%  80.0%
+reference_bank/oct_scan.pdf                  T2   claimed   ready       10/10     100.0% 100.0% 100.0% 100.0%
+reference_bank/oct_text.pdf                  T1   claimed   ready       10/10     100.0% 100.0% 100.0% 100.0%
+reference_card/oct_photo_degraded.jpg        T2   claimed   ready        7/7      100.0% 100.0% 100.0% 100.0%
+reference_card/oct_scan.pdf                  T2   claimed   ready        7/7      100.0% 100.0% 100.0% 100.0%
+reference_card/oct_text.pdf                  T1   claimed   ready        7/7      100.0% 100.0% 100.0% 100.0%
+uob_card_replica/sep.pdf                     T1   claimed   ready        7/7      100.0% 100.0% 100.0% 100.0%
+
+Per tier (field accuracy over all ground-truth rows):
+  T0: 2 document(s), 20 rows — date 100.0%, amount 100.0%, direction 100.0%, description 100.0%; 1/2 reconciled ready; runtime AI calls: 0
+  T1: 8 document(s), 68 rows — date 100.0%, amount 100.0%, direction 100.0%, description 100.0%; 8/8 reconciled ready; runtime AI calls: 0
+  T2: 5 document(s), 44 rows — date 97.7%, amount 97.7%, direction 97.7%, description 95.5%; 4/5 reconciled ready; runtime AI calls: 0
+
+Bank-specific parsers exercised on SYNTHETIC replicas of real layouts: 5 document(s). This is not real-bank accuracy (see real-samples.txt for the owner's documents).
