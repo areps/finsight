@@ -27,7 +27,8 @@ it creates a private, orb-local development configuration with a fresh session s
 Existing `.env` files are left untouched. No owner login, AI key or real financial documents are
 installed in the snapshot. Set an app password with `make password` only when a preview needs one.
 
-These hooks target Amp's Debian/systemd orbs with passwordless sudo; they do not change your Mac's
+These hooks target Debian/systemd orbs and Ubuntu/systemd custom orbs with passwordless sudo;
+setup selects the distribution's Docker package names and installs `uv` if missing. They do not change your Mac's
 setup or choose an orb provider. To validate them manually, run `.agents/setup` twice followed by
 `.agents/resume`. Use `make verify` for the existing local quality gate; it does not require Colima
 on Linux. For a dev preview, use Amp's supervised services rather than background shell processes.

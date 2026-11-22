@@ -7,7 +7,16 @@ SECONDS=0
 
 echo "[setup ${SECONDS}s] System dependencies"
 packages=()
-for package in docker-compose-plugin docker-buildx-plugin acl tesseract-ocr tesseract-ocr-eng tesseract-ocr-msa; do
+# Ubuntu's archive uses different names from Docker's upstream repository.
+source /etc/os-release
+docker_packages=(docker-compose-plugin docker-buildx-plugin)
+if [ "$ID" = ubuntu ]; then
+  docker_packages=(docker-compose-v2 docker-buildx)
+fi
+if ! command -v docker >/dev/null 2>&1; then
+  docker_packages+=(docker.io)
+fi
+for package in "${docker_packages[@]}" curl ca-certificates make lsof ripgrep acl tesseract-ocr tesseract-ocr-eng tesseract-ocr-msa; do
   if ! dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'install ok installed'; then
     packages+=("$package")
   fi
@@ -20,11 +29,19 @@ sudo systemctl enable --now docker
 sudo setfacl -m "u:$(id -un):rw" /var/run/docker.sock
 
 echo "[setup ${SECONDS}s] Python 3.14 and backend dependencies"
+if ! command -v uv >/dev/null 2>&1; then
+  installer="$(mktemp)"
+  curl --fail --silent --show-error --location https://astral.sh/uv/install.sh -o "$installer"
+  sudo env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh "$installer"
+  rm -f "$installer"
+fi
 uv python install --default 3.14
 if [ ! -x apps/api/.venv/bin/python ] || [ "$(apps/api/.venv/bin/python -c 'import sys; print(sys.version_info[:2])')" != '(3, 14)' ]; then
   uv venv --python 3.14 --clear apps/api/.venv
 fi
-uv pip install --python apps/api/.venv/bin/python -e 'apps/api[dev]' bandit pip-audit
+# Avoid restarting large wheel downloads on bandwidth-limited custom orbs.
+UV_HTTP_TIMEOUT="${UV_HTTP_TIMEOUT:-300}" UV_CONCURRENT_DOWNLOADS="${UV_CONCURRENT_DOWNLOADS:-4}" \
+  uv pip install --python apps/api/.venv/bin/python -e 'apps/api[dev]' bandit pip-audit
 
 echo "[setup ${SECONDS}s] Node 22, pinned pnpm and frontend dependencies"
 if [ "$(node -p 'process.versions.node.split(".")[0]')" != 22 ]; then
@@ -32,7 +49,7 @@ if [ "$(node -p 'process.versions.node.split(".")[0]')" != 22 ]; then
   sudo npm install --global --force node@22
 fi
 PNPM_VERSION="$(node -p "require('./apps/web/package.json').packageManager.split('@')[1]")"
-if [ "$(pnpm --version)" != "$PNPM_VERSION" ]; then
+if ! command -v pnpm >/dev/null 2>&1 || [ "$(pnpm --version)" != "$PNPM_VERSION" ]; then
   sudo npm install --global "pnpm@$PNPM_VERSION"
 fi
 pnpm --dir apps/web install --frozen-lockfile
